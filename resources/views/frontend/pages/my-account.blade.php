@@ -15,6 +15,7 @@
     $isAuthor = \App\Support\AccountRole::has($user, 'author') || !empty($author);
     $isPublisher = \App\Support\AccountRole::has($user, 'publisher');
     $isSeller = \App\Support\AccountRole::has($user, 'seller');
+    $sellsHere = $isSeller && !$user->isAdmin() && in_array('seller', \App\Support\AccountRole::granted($user), true) && $user->isApproved() && Route::has('subadmin.books');
     $isAdmin = $user->isAdmin();
     $regData = is_array($user->reg_data) ? $user->reg_data : [];
     $portalRoles = ['author', 'publisher', 'seller'];
@@ -157,6 +158,18 @@
                     <a href="{{ route('book.index') }}" class="amz-btn-gold">বই খুঁজুন</a>
                 </div>
             </div>
+
+            @if($sellsHere)
+                <section class="acc-sell" aria-label="সেলারের কাজ">
+                    <div><b>বই বিক্রি করুন</b><small>বিল, বইয়ের তালিকা ও আপনার বিক্রির হিসাব সেলার প্যানেলে।</small></div>
+                    <div class="acc-sell-keys">
+                        <a href="{{ route('subadmin.quick') }}" class="amz-btn-gold">দ্রুত বিক্রি</a>
+                        <a href="{{ route('subadmin.books') }}" class="amz-btn-silver">বইয়ের তালিকা</a>
+                        <a href="{{ route('subadmin.bills.create') }}" class="amz-btn-silver">নতুন বিল</a>
+                        <a href="{{ route('subadmin.bills.index') }}" class="amz-btn-silver">আমার বিক্রি</a>
+                    </div>
+                </section>
+            @endif
 
             {{-- Live stats with animated sparkline graphics --}}
             <div class="amz-stats-strip">
@@ -374,6 +387,9 @@
                 <span class="acc-count-pill">মোট {{ $myOrders->total() ?? 0 }}টি</span>
             </div>
 
+            @if($sellsHere)
+                <p class="acc-sell-note">এখানে শুধু আপনার নিজের কেনা অর্ডার থাকে। আপনার বিক্রি দেখতে <a href="{{ route('subadmin.bills.index') }}">আমার বিক্রি</a>, নতুন বিক্রি করতে <a href="{{ route('subadmin.quick') }}">দ্রুত বিক্রি</a> খুলুন।</p>
+            @endif
             <form action="{{ route('my-account') }}" method="GET" class="acc-filter-bar">
                 <input type="hidden" name="tab" value="orders">
                 <input type="search" name="order_search" class="form-control form-control-sm acc-filter-input" aria-label="অর্ডার খুঁজুন" placeholder="অর্ডার নম্বর বা পণ্যের নাম" value="{{ $orderSearch ?? '' }}">

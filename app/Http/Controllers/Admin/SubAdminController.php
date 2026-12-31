@@ -75,6 +75,13 @@ class SubAdminController extends Controller
             'password' => 'পাসওয়ার্ড',
         ]);
 
+        if ($data['role'] === User::ROLE_SELLER) {
+            $user = User::create([...$data, 'role' => User::ROLE_CUSTOMER, 'reg_type' => 'seller', 'reg_status' => User::STATUS_PENDING, 'is_active' => true]);
+
+            return redirect()->route('admin.registrations.show', $user)
+                ->with('success', "{$user->name} — সেলার প্রার্থী হিসেবে যোগ হয়েছে। প্রতিনিধি হলে নিয়োগপত্র দিন; দোকান হলে ধরন \"প্রতিষ্ঠান / বুকশপ\" বেছে অনুমোদন দিন।");
+        }
+
         $user = User::create([
             ...$data,
             'is_active'  => true,

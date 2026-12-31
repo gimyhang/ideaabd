@@ -1089,27 +1089,23 @@ class AdminController extends Controller
         return back()->with('success', $done);
     }
 
+    /** Name, address and phone on the papers of an online order: the same saved settings as on every other bill. */
+    private static function orderPaperSettings(): array
+    {
+        $s = \App\Http\Controllers\Admin\IdeaAccountingController::getInvoiceSettings();
+        foreach (['sender_name' => 'business_name', 'sender_address' => 'address', 'sender_phone' => 'phone', 'sender_email' => 'email'] as $old => $saved) {
+            $s[$old] = ($s[$saved] ?? '') ?: ($s[$old] ?? '');
+        }
+        $s['sender_website'] = ($s['sender_website'] ?? '') ?: preg_replace('#^https?://#', '', (string) config('app.url'));
+
+        return $s;
+    }
+
     public function ecommerceOrderInvoice(\App\Models\Order $order): View
     {
         $order->load(['book', 'user', 'affiliate']);
         
-        $invoiceSettings = [
-            'sender_name'    => 'আইডিয়া প্রকাশন',
-            'sender_address' => 'সেন্ট্রাল রোড, রংপুর ৫৪০০, বাংলাদেশ',
-            'sender_phone'   => '01558712870',
-            'sender_email'   => 'ideapbd@gmail.com',
-            'sender_website' => 'www.ideaabd.com',
-            'invoice_title'  => 'ক্যাশ মেমো / ইনভয়েস',
-            'invoice_terms'  => 'পণ্য গ্রহণের সময় অনুগ্রহ করে চেক করে নিন। কোনো ত্রুটি থাকলে ডেলিভারি ম্যানের সামনেই হেল্পলাইনে যোগাযোগ করুন।',
-            'invoice_footer' => 'বই পড়ার আনন্দ ছড়িয়ে পড়ুক সবার মাঝে। ideaabd-এর সাথে থাকার জন্য ধন্যবাদ!',
-        ];
-
-        if (\App\Support\SchemaCache::has('admin_dashboard_settings')) {
-            $settingRow = \App\Models\AdminDashboardSetting::where('key', 'invoice_settings')->first();
-            if ($settingRow && !empty($settingRow->value)) {
-                $invoiceSettings = array_merge($invoiceSettings, $settingRow->value);
-            }
-        }
+        $invoiceSettings = self::orderPaperSettings();
 
         return view('admin.orders.ecommerce-invoice', compact('order', 'invoiceSettings'));
     }
@@ -1118,20 +1114,7 @@ class AdminController extends Controller
     {
         $order->load(['book', 'user', 'affiliate']);
 
-        $invoiceSettings = [
-            'sender_name'    => 'আইডিয়া প্রকাশন',
-            'sender_address' => 'সেন্ট্রাল রোড, রংপুর ৫৪০০, বাংলাদেশ',
-            'sender_phone'   => '01558712870',
-            'sender_email'   => 'ideapbd@gmail.com',
-            'sender_website' => 'www.ideaabd.com',
-        ];
-
-        if (\App\Support\SchemaCache::has('admin_dashboard_settings')) {
-            $settingRow = \App\Models\AdminDashboardSetting::where('key', 'invoice_settings')->first();
-            if ($settingRow && !empty($settingRow->value)) {
-                $invoiceSettings = array_merge($invoiceSettings, $settingRow->value);
-            }
-        }
+        $invoiceSettings = self::orderPaperSettings();
 
         return view('admin.orders.ecommerce-slip', compact('order', 'invoiceSettings'));
     }

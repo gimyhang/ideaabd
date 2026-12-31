@@ -280,8 +280,8 @@ class User extends Authenticatable
 
     public function payPlan()
     {
-        // the newest one: plans are only ever dated this month or earlier
-        return $this->hasOne(\App\Models\SellerPayPlan::class)->orderByDesc('effective_month');
+        // the one in force: a plan for the next fair may already be waiting
+        return $this->hasOne(\App\Models\SellerPayPlan::class)->where('effective_month', '<=', now()->format('Y-m'))->orderByDesc('effective_month');
     }
 
     public function wishlists()

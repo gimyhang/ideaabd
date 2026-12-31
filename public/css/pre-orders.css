@@ -1,0 +1,60 @@
+/* The pre-order register (admin/accounting/pre-orders). Buttons come from admin-keys.css. */
+.po { --po-line: #e2e8f0; --po-card: #fff; --po-soft: #f8fafc; --po-ink: #0f172a; --po-mute: #64748b; --po-red: #b91c1c; --po-green: #047857; display: grid; gap: 16px; color: var(--po-ink); }
+:where(.dark-mode body, body.dark-mode) .po { --po-line: #334155; --po-card: #1e293b; --po-soft: #172033; --po-ink: #f1f5f9; --po-mute: #a8b5c8; --po-red: #fca5a5; --po-green: #6ee7b7; }
+.po > * { min-width: 0; }
+.po small, .po-note { color: var(--po-mute); font-size: 13px; }
+
+.po-sums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.po-sums > div { padding: 14px 16px; border: 1px solid var(--po-line); border-left: 4px solid var(--c); border-radius: 12px; background: var(--po-card); box-shadow: 0 3px 0 var(--po-line); }
+.po-sums dt { font-size: 14px; font-weight: 600; color: var(--po-mute); }
+.po-sums dd { margin: 2px 0; font-size: 22px; font-weight: 700; }
+.po-sums .is-blue { --c: #2563eb; } .po-sums .is-amber { --c: #d97706; } .po-sums .is-red { --c: #dc2626; } .po-sums .is-slate { --c: #64748b; }
+
+.po-box { padding: 16px; border: 1px solid var(--po-line); border-radius: 14px; background: var(--po-card); }
+.po-box h2 { margin: 0 0 10px; font-size: 17px; font-weight: 700; }
+.po-box.is-ask { border-color: #60a5fa; } .po-box.is-warn { border-color: #f59e0b; }
+.po-box summary { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; cursor: pointer; }
+.po-box summary span { color: var(--po-mute); font-size: 14px; }
+.po-box[open] summary { margin-bottom: 12px; }
+.po-pick-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-bottom: 10px; }
+.po-day, .po-check { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.po-picks, .po-twins { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; }
+.po-picks label, .po-twins li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 9px 4px; border-top: 1px solid var(--po-line); cursor: pointer; }
+.po-twins li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto; cursor: auto; }
+.po-links { display: grid; gap: 3px; }
+.po-num { text-align: right; font-weight: 700; white-space: nowrap; }
+.po-num small { font-weight: 400; }
+.po-note { margin: 10px 0 0; }
+
+.po-find { display: grid; grid-template-columns: minmax(0, 1fr) 240px auto auto auto; gap: 8px; margin-bottom: 12px; }
+.po-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.po-tabs a { padding: 6px 12px; border: 1px solid var(--po-line); border-radius: 9px; background: var(--po-soft); color: var(--po-ink); font-size: 14px; text-decoration: none; }
+.po-tabs a.is-on { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+
+.po-row { display: grid; grid-template-columns: minmax(150px, 1.2fr) minmax(150px, 1.4fr) minmax(130px, .9fr) 220px minmax(200px, auto); gap: 14px; align-items: start; padding: 13px 4px 13px 12px; border-top: 1px solid var(--po-line); border-left: 4px solid transparent; }
+.po-row.is-late { border-left-color: #dc2626; } .po-row.is-noday { border-left-color: #94a3b8; } .po-row.is-waiting { border-left-color: #2563eb; }
+.po-row.is-sent { border-left-color: #7c3aed; } .po-row.is-delivered { border-left-color: #059669; }
+.po-who, .po-what, .po-when { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.po-state { font-weight: 700; } .is-late .po-state { color: var(--po-red); } .is-delivered .po-state { color: var(--po-green); }
+.po-cash { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; }
+.po-cash dt { font-size: 13px; font-weight: 400; color: var(--po-mute); } .po-cash dd { margin: 0; font-weight: 700; white-space: nowrap; }
+.po-cash .is-in { color: var(--po-green); } .po-cash .is-due { color: var(--po-red); }
+.po-do { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+.po-none { padding: 34px 0; margin: 0; text-align: center; color: var(--po-mute); border-top: 1px solid var(--po-line); }
+
+.po-dialog { width: min(420px, calc(100vw - 24px)); padding: 20px; border: 1px solid var(--po-line); border-radius: 16px; background: var(--po-card); color: var(--po-ink); box-shadow: 0 24px 60px rgba(15, 23, 42, .35); }
+.po-dialog::backdrop { background: rgba(15, 23, 42, .55); }
+.po-dialog h2 { font-size: 18px; font-weight: 700; margin: 0; }
+.po-dialog form { display: grid; gap: 11px; } .po-dialog p { margin: 0; } .po-dialog label { display: grid; gap: 4px; }
+.po-dialog-do { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+.po-error { color: var(--po-red); font-weight: 600; }
+
+@media (max-width: 1399.98px) { .po-row { grid-template-columns: 1.2fr 1.4fr 1fr; } .po-cash, .po-do { grid-column: span 1; } .po-do { grid-column: span 2; } }
+@media (max-width: 991.98px) { .po-sums { grid-template-columns: 1fr 1fr; } .po-find { grid-template-columns: 1fr 1fr; } .po-find input { grid-column: 1 / -1; } }
+@media (max-width: 767.98px) {
+    .po-row { grid-template-columns: minmax(0, 1fr); gap: 9px; } .po-do { grid-column: auto; justify-content: flex-start; }
+    .po-box { padding: 12px; } .po-sums dd { font-size: 18px; } .po-sums > div { padding: 11px 12px; }
+    .po-tabs { flex-wrap: nowrap; overflow-x: auto; } .po-tabs a { white-space: nowrap; }
+    .po-twins li { grid-template-columns: minmax(0, 1fr); }
+    .po-num { text-align: left; } .po-picks .po-num { text-align: right; }
+}

@@ -441,7 +441,7 @@
                                     <td class="text-muted">{{ $royalty->created_at->format('d M, Y') }}</td>
                                     <td>
                                         <strong class="text-dark">{{ $royalty->ebook?->title ?? 'E-Book' }}</strong>
-                                        <small class="d-block text-muted">অর্ডার নম্বর{{ $royalty->order?->order_number ?? $royalty->order_id }}</small>
+                                        <small class="d-block text-muted">অর্ডার নম্বর {{ $royalty->order?->order_number ?? $royalty->order_id }}</small>
                                     </td>
                                     <td class="font-monospace">৳{{ number_format($royalty->sale_price, 2) }}</td>
                                     <td>
@@ -481,7 +481,7 @@
                             <div class="d-flex align-items-start justify-content-between gap-2 mb-1.5">
                                 <div class="overflow-hidden">
                                     <h6 class="small fw-bold mb-0 text-dark text-truncate">{{ $royalty->ebook?->title ?? 'E-Book' }}</h6>
-                                    <small class="text-muted" style="font-size: 10.5px;">অর্ডার নম্বর{{ $royalty->order?->order_number ?? $royalty->order_id }}</small>
+                                    <small class="text-muted" style="font-size: 10.5px;">অর্ডার নম্বর {{ $royalty->order?->order_number ?? $royalty->order_id }}</small>
                                 </div>
                                 <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 10px;">Earned</span>
                             </div>

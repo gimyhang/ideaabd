@@ -1,1396 +1,213 @@
+@php
+    use App\Support\SiteSetting;
+    $register = request('mode') === 'register';
+    $needPhone = !empty($isPhoneVerificationEnabled) || SiteSetting::isPhoneVerificationEnabled();
+    $needEmail = !empty($isEmailVerificationEnabled) || SiteSetting::isEmailVerificationEnabled();
+    $siteName = SiteSetting::siteName() ?: 'আইডিয়া প্রকাশন';
+    $modeUrl = fn (?string $mode) => request()->fullUrlWithQuery(['mode' => $mode]);
+
+    $icon = fn (string $paths, string $class = '', int $size = 20) => new \Illuminate\Support\HtmlString('<svg class="' . $class . '" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $paths . '</svg>');
+    $eye = $icon('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 'on')
+        . $icon('<path d="M9.9 5.2A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3 3.8M6.2 6.7A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 5-1.4M3 3l18 18"/>', 'off');
+    $check = $icon('<path d="M5 13l4 4L19 7"/>');
+
+    $roleCards = [
+        'buyer'     => ['ক্রেতা', '<path d="M6 8h12l1 12H5L6 8zM9 8V6a3 3 0 0 1 6 0v2"/>', '#475569'],
+        'author'    => ['লেখক', '<path d="M4 20l4-1L20 7l-3-3L5 16l-1 4zM14 7l3 3"/>', '#15803d'],
+        'publisher' => ['প্রকাশক', '<path d="M5 21V4h14v17M3 21h18M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/>', '#0e7490'],
+        'seller'    => ['সেলার', '<path d="M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM10 20v-5h4v5"/>', '#1d4ed8'],
+    ];
+    $chosen = isset($roleCards[$r = (string) (is_string($c = request('category', request('role'))) ? $c : '')]) ? $r : 'buyer';
+@endphp
 <!DOCTYPE html>
-<html lang="en" class="notranslate" translate="no">
+<html lang="bn" class="notranslate" translate="no">
 <head>
     <meta charset="UTF-8">
     <meta name="google" content="notranslate">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ request()->routeIs('register*') ? 'Create Account' : 'Sign In' }} — {{ \App\Support\SiteSetting::siteName() ?? 'Idea' }}</title>
-    <meta name="description" content="আইডিয়া প্রকাশন অ্যাকাউন্টে লগইন করুন বা নতুন অ্যাকাউন্ট খুলুন — অর্ডার, ই-বুক লাইব্রেরি ও লয়্যালটি পয়েন্ট এক জায়গায়।">
+    <meta name="theme-color" content="#eef3f8">
+    <title>{{ $register ? 'নতুন অ্যাকাউন্ট' : 'লগইন' }} — {{ $siteName }}</title>
+    <meta name="description" content="{{ $siteName }} অ্যাকাউন্টে লগইন করুন বা নতুন অ্যাকাউন্ট খুলুন।">
     <meta name="robots" content="noindex, follow">
     <link rel="canonical" href="{{ url()->current() }}">
-
-    {{-- Favicon --}}
-    @php $siteFaviconUrl = \App\Support\SiteSetting::faviconUrl(); @endphp
-    @if ($siteFaviconUrl)
-        <link rel="icon" href="{{ $siteFaviconUrl }}">
-    @else
-        <link rel="icon" href="{{ asset('favicon.ico') }}">
-    @endif
-
-    <!-- Bootstrap 5 CSS -->
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
-    
-    <!-- Font Awesome 6 Pro / Free -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    {{-- Google reCAPTCHA is loaded only when the form asks for it (after repeated wrong passwords): renderGoogleRecaptcha() --}}
-    <link rel="preconnect" href="https://www.google.com">
-
-
-
-    <style>
-        /* ══════════════════════════════════════════════════════════════════
-           PREMIUM SKY-BLUE INTERNATIONAL AUTHENTICATION ARCHITECTURE
-           ══════════════════════════════════════════════════════════════════ */
-        @font-face {
-            font-family: 'Kalpurush';
-            src: url('{{ asset("fonts/kalpurush/kalpurush.woff2") }}') format('woff2'),
-                 url('{{ asset("fonts/kalpurush/kalpurush.ttf") }}') format('truetype');
-            font-weight: normal;
-            font-style: normal;
-            font-display: swap;
-        }
-
-        .font-kalpurush {
-            font-family: 'Kalpurush', 'SolaimanLipi', 'Hind Siliguri', sans-serif !important;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Kalpurush', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-        }
-
-        html, body {
-            min-height: 100%;
-            background-color: #ffffff;
-            color: #0f1111;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        .auth-container {
-            width: 100%;
-            max-width: 380px;
-            margin: 0 auto;
-            padding: 16px 16px 36px 16px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            transition: max-width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .auth-container.register-mode {
-            max-width: 460px;
-        }
-
-        @media (max-width: 576px) {
-            .auth-container.register-mode {
-                max-width: 100%;
-                padding-left: 12px;
-                padding-right: 12px;
-            }
-        }
-
-        /* 1. Header Logo */
-        .auth-header {
-            margin-top: 12px;
-            margin-bottom: 18px;
-            text-align: center;
-        }
-
-        .brand-link {
-            display: inline-flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            text-decoration: none;
-            color: #0f1111;
-        }
-
-        .brand-logo-img {
-            max-height: 48px;
-            width: auto;
-            object-fit: contain;
-            display: block;
-        }
-
-        .brand-title-text {
-            font-size: 15px;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-            color: #0f172a;
-            text-transform: uppercase;
-            line-height: 1.2;
-            display: block;
-            text-align: center;
-        }
-
-        /* 2. Main Box Card */
-        .auth-box {
-            width: 100%;
-            background: #ffffff;
-            border: 1px solid #d5d9d9;
-            border-radius: 12px;
-            padding: 26px 28px;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
-            margin-bottom: 18px;
-            position: relative;
-        }
-
-        .auth-heading {
-            font-size: 28px;
-            font-weight: 600;
-            line-height: 1.2;
-            color: #0f1111;
-            margin-bottom: 18px;
-            letter-spacing: -0.3px;
-        }
-
-        /* Form Controls */
-        .form-group-item {
-            margin-bottom: 16px;
-        }
-
-        .form-label-custom {
-            display: block;
-            font-size: 14.5px;
-            font-weight: 600;
-            color: #0f1111;
-            margin-bottom: 6px;
-            line-height: 1.35;
-        }
-
-        .input-text-custom {
-            width: 100%;
-            height: 44px;
-            background-color: #ffffff;
-            border: 1.5px solid #94a3b8;
-            border-radius: 8px;
-            box-shadow: 0 1px 2px rgba(15, 17, 17, 0.08) inset;
-            font-size: 15px;
-            padding: 8px 14px;
-            color: #0f1111;
-            outline: 0;
-            transition: all 0.15s ease;
-        }
-
-        .input-text-custom:focus {
-            border-color: #0369a1;
-            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.25), 0 1px 2px rgba(15, 17, 17, 0.08) inset;
-        }
-
-        .pwd-field-wrap {
-            position: relative;
-            display: flex;
-            align-items: center;
-        }
-
-        .pwd-field-wrap .input-text-custom {
-            padding-right: 42px;
-        }
-
-        .pwd-eye-btn {
-            position: absolute;
-            right: 2px;
-            top: 2px;
-            bottom: 2px;
-            width: 38px;
-            background: transparent;
-            border: none;
-            color: #64748b;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            font-size: 15px;
-        }
-
-        .pwd-eye-btn:hover {
-            color: #0f1111;
-        }
-
-        .custom-link {
-            color: #0369a1;
-            text-decoration: none;
-            font-size: 13.5px;
-            transition: color 0.15s;
-        }
-
-        .custom-link:hover {
-            color: #0369a1;
-            text-decoration: underline;
-        }
-
-        /* 3. Primary Button (Sky-Blue Action) */
-        .btn-action-primary {
-            width: 100%;
-            height: 44px;
-            background: linear-gradient(180deg, #0284c7 0%, #0369a1 100%);
-            border: 1px solid #0369a1;
-            border-radius: 8px;
-            box-shadow: 0 2px 6px 0 rgba(2, 132, 199, 0.35);
-            color: #ffffff;
-            font-size: 15.5px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            cursor: pointer;
-            transition: all 0.15s ease;
-            margin-top: 18px;
-            text-decoration: none;
-        }
-
-        .btn-action-primary:hover:not(:disabled) {
-            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-            border-color: #0369a1;
-            color: #ffffff;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 10px 0 rgba(2, 132, 199, 0.4);
-        }
-
-        .btn-action-primary:active:not(:disabled) {
-            background: #0369a1;
-            box-shadow: none;
-            transform: translateY(0);
-        }
-
-        .btn-action-primary:disabled {
-            opacity: 0.75;
-            cursor: not-allowed;
-        }
-
-        /* Legal Notice */
-        .legal-notice-text {
-            font-size: 13px;
-            color: #334155;
-            line-height: 1.6;
-            margin-top: 16px;
-            margin-bottom: 14px;
-        }
-
-        /* Keep me signed in */
-        .checkbox-row-custom {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 14px;
-            color: #0f1111;
-            cursor: pointer;
-            user-select: none;
-            margin-top: 10px;
-        }
-
-        .checkbox-row-custom input {
-            accent-color: #0369a1;
-            width: 16px;
-            height: 16px;
-            cursor: pointer;
-        }
-
-        /* Need Help Expander */
-        .help-expander-toggle {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 13.5px;
-            color: #0369a1;
-            cursor: pointer;
-            text-decoration: none;
-            margin-top: 16px;
-            padding-top: 12px;
-            border-top: 1px solid #e2e8f0;
-            width: 100%;
-        }
-
-        .help-expander-toggle:hover {
-            color: #0369a1;
-            text-decoration: underline;
-        }
-
-        .help-expander-panel {
-            display: none;
-            padding-top: 8px;
-            font-size: 13.5px;
-        }
-
-        .help-expander-panel.show {
-            display: block;
-        }
-
-        /* 4. Section Divider */
-        .divider-wrapper {
-            width: 100%;
-            text-align: center;
-            position: relative;
-            margin: 16px 0 14px 0;
-        }
-
-        .divider-wrapper::before {
-            content: "";
-            position: absolute;
-            top: 50%;
-            left: 0;
-            right: 0;
-            height: 1px;
-            background-color: #e7e7e7;
-            z-index: 1;
-        }
-
-        .divider-label {
-            position: relative;
-            z-index: 2;
-            background-color: #ffffff;
-            padding: 0 10px;
-            color: #767676;
-            font-size: 12px;
-            display: inline-block;
-        }
-
-        /* Secondary White Button */
-        .btn-action-secondary {
-            width: 100%;
-            height: 33px;
-            background: #ffffff;
-            border: 1px solid #d5d9d9;
-            border-radius: 8px;
-            box-shadow: 0 2px 5px 0 rgba(213,217,217,.5);
-            color: #0f1111;
-            font-size: 13px;
-            font-weight: 500;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-decoration: none;
-            margin-bottom: 8px;
-            transition: all 0.15s ease;
-            cursor: pointer;
-        }
-
-        .btn-action-secondary:hover {
-            background: #f7fafa;
-            border-color: #d5d9d9;
-            color: #0f1111;
-        }
-
-        /* Highly Attractive & Prominent Featured Create Account Button */
-        .btn-create-account-featured {
-            width: 100%;
-            min-height: 44px;
-            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
-            border: 1.5px solid #cbd5e1;
-            border-radius: 10px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
-            color: #0f172a;
-            font-size: 14px;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-            text-decoration: none;
-            cursor: pointer;
-            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
-            position: relative;
-            overflow: hidden;
-            padding: 8px 16px;
-        }
-
-        .btn-create-account-featured::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(2, 132, 199, 0.09), transparent);
-            transition: left 0.55s ease;
-        }
-
-        .btn-create-account-featured:hover {
-            background: #ffffff;
-            border-color: #0369a1;
-            color: #0369a1;
-            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.18);
-            transform: translateY(-1.5px);
-        }
-
-        .btn-create-account-featured:hover::before {
-            left: 100%;
-        }
-
-        .btn-create-account-featured:active {
-            transform: translateY(0);
-            box-shadow: 0 2px 5px rgba(2, 132, 199, 0.12);
-        }
-
-        .btn-create-account-featured .btn-icon-wrap {
-            width: 28px;
-            height: 28px;
-            border-radius: 7px;
-            background: rgba(2, 132, 199, 0.1);
-            color: #0369a1;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 13px;
-            transition: all 0.2s ease;
-            flex-shrink: 0;
-        }
-
-        .btn-create-account-featured:hover .btn-icon-wrap {
-            background: #0284c7;
-            color: #ffffff;
-            transform: scale(1.05);
-        }
-
-        .btn-create-account-featured .btn-arrow-icon {
-            font-size: 12px;
-            color: #94a3b8;
-            margin-left: auto;
-            transition: transform 0.2s ease, color 0.2s ease;
-        }
-
-        .btn-create-account-featured:hover .btn-arrow-icon {
-            color: #0369a1;
-            transform: translateX(3px);
-        }
-
-        .create-account-roles-hint {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            font-size: 11.5px;
-            color: #64748b;
-            font-weight: 500;
-            margin-top: 8px;
-            text-align: center;
-        }
-
-        /* Alert Box */
-        .alert-custom-box {
-            border: 1px solid #c40000;
-            background: #ffffff;
-            border-radius: 8px;
-            padding: 12px 14px;
-            margin-bottom: 14px;
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            box-shadow: 0 0 0 4px rgba(221, 0, 0, 0.05);
-            font-size: 12.5px;
-            color: #0f1111;
-            line-height: 1.4;
-        }
-
-        .alert-custom-box.d-none {
-            display: none !important;
-        }
-
-        .alert-custom-box.alert-success-theme {
-            border-color: #007600;
-            box-shadow: 0 0 0 4px rgba(0, 118, 0, 0.05);
-        }
-
-        /* Dynamic Step Panels (Hidden/Shown via JS) */
-        .auth-flow-panel {
-            display: none;
-            animation: fadeInAuth 0.25s ease;
-        }
-
-        .auth-flow-panel.active {
-            display: block;
-        }
-
-        @keyframes fadeInAuth {
-            from { opacity: 0; transform: translateY(4px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Modern Server-Side Image CAPTCHA Widget */
-        .captcha-card-box {
-            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 16px;
-            margin-bottom: 16px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.03);
-            transition: all 0.25s ease;
-        }
-        .captcha-card-box:hover {
-            border-color: #cbd5e1;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        }
-        .captcha-img-wrapper {
-            position: relative;
-            background: #ffffff;
-            border: 1.5px solid #cbd5e1;
-            border-radius: 10px;
-            padding: 6px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 88px;
-            box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
-            user-select: none;
-            -webkit-user-select: none;
-            overflow: hidden;
-            transition: all 0.2s ease;
-        }
-        .captcha-img-wrapper:hover {
-            border-color: #0369a1;
-            background: #fafafa;
-        }
-        .captcha-img-element {
-            max-width: 100%;
-            height: auto;
-            display: block;
-            border-radius: 6px;
-            pointer-events: none;
-            transition: opacity 0.2s ease, transform 0.2s ease;
-        }
-        .captcha-refresh-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 12px;
-            font-weight: 600;
-            color: #0369a1;
-            background: #ffffff;
-            border: 1px solid #bae6fd;
-            border-radius: 6px;
-            padding: 5px 11px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            box-shadow: 0 1px 2px rgba(2,132,199,0.08);
-            text-decoration: none;
-        }
-        .captcha-refresh-btn:hover {
-            color: #0369a1;
-            background: #f0f9ff;
-            border-color: #38bdf8;
-            transform: translateY(-1px);
-        }
-        .captcha-refresh-btn.spinning i {
-            animation: spinCaptchaRefresh 0.6s linear infinite;
-        }
-        @keyframes spinCaptchaRefresh {
-            from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
-        }
-        .captcha-case-hint {
-            font-size: 11.5px;
-            color: #64748b;
-            margin-top: 6px;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        /* 6-Digit OTP Box */
-        .otp-inputs-wrapper {
-            display: flex;
-            gap: 8px;
-            justify-content: center;
-            margin: 14px 0;
-        }
-
-        .otp-digit-field {
-            width: 44px;
-            height: 48px;
-            text-align: center;
-            font-size: 20px;
-            font-weight: 700;
-            border: 1.5px solid #888c8c;
-            border-radius: 6px;
-            outline: none;
-            transition: all 0.15s ease;
-        }
-
-        .otp-digit-field:focus {
-            border-color: #0369a1;
-            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.35);
-        }
-
-        /* Phone field: country code + number in one control */
-        .phone-field {
-            display: flex;
-            align-items: stretch;
-            height: 46px;
-            background: #fff;
-            border: 1.5px solid #94a3b8;
-            border-radius: 10px;
-            overflow: hidden;
-            transition: border-color .15s ease, box-shadow .15s ease;
-        }
-        .phone-field:focus-within { border-color: #0369a1; box-shadow: 0 0 0 3px rgba(14, 165, 233, .22); }
-        .phone-field.is-valid { border-color: #16a34a; }
-        .phone-field.is-invalid { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, .12); }
-        .phone-field select {
-            appearance: none;
-            -webkit-appearance: none;
-            min-width: 98px;
-            border: 0;
-            border-right: 1px solid #e2e8f0;
-            padding: 0 26px 0 12px;
-            font-size: 14px;
-            font-weight: 600;
-            color: #0f1111;
-            cursor: pointer;
-            outline: 0;
-            background: #f8fafc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2364748b' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center / 10px;
-        }
-        .phone-field select:focus-visible { background-color: #e0f2fe; }
-        .phone-field input {
-            flex: 1;
-            min-width: 0;
-            border: 0;
-            outline: 0;
-            padding: 0 12px;
-            font-size: 15.5px;
-            letter-spacing: .4px;
-            font-variant-numeric: tabular-nums;
-            color: #0f1111;
-            background: transparent;
-        }
-        .phone-field .phone-state {
-            display: flex;
-            align-items: center;
-            padding: 0 12px;
-            color: #16a34a;
-            opacity: 0;
-            transform: scale(.6);
-            transition: opacity .15s ease, transform .15s ease;
-        }
-        .phone-field.is-valid .phone-state { opacity: 1; transform: none; }
-        .phone-hint { display: block; min-height: 17px; margin-top: 4px; font-size: 12px; color: #64748b; }
-        .phone-hint.is-error { color: #dc2626; font-weight: 600; }
-        @media (prefers-reduced-motion: reduce) { .phone-field, .phone-field .phone-state { transition: none; } }
-
-        /* Role Selection Cards */
-        .role-select-box {
-            border: 1.5px solid #cbd5e1 !important;
-            background: #ffffff;
-            cursor: pointer;
-            transition: all 0.18s ease-in-out;
-            user-select: none;
-        }
-        .role-select-box:hover {
-            border-color: #0284c7 !important;
-            background: #f8fafc;
-            transform: translateY(-1px);
-        }
-        .role-select-box.active-role-buyer {
-            border-color: #f59e0b !important;
-            background: rgba(245, 158, 11, 0.08) !important;
-            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
-        }
-        .role-select-box.active-role-author {
-            border-color: #10b981 !important;
-            background: rgba(16, 185, 129, 0.08) !important;
-            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
-        }
-        .role-select-box.active-role-publisher {
-            border-color: #ef4444 !important;
-            background: rgba(239, 68, 68, 0.08) !important;
-            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
-        }
-        .role-select-box.active-role-seller {
-            border-color: #0284c7 !important;
-            background: rgba(2, 132, 199, 0.08) !important;
-            box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.25);
-        }
-
-        /* 5. Footer */
-        .auth-footer-wrap {
-            width: 100%;
-            margin-top: 28px;
-            padding-top: 20px;
-            background: linear-gradient(to bottom, rgba(0,0,0,.14), rgba(0,0,0,.03) 1px, transparent 1px);
-            text-align: center;
-        }
-
-        .auth-footer-links {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 24px;
-            margin-bottom: 10px;
-            flex-wrap: wrap;
-        }
-
-        .auth-footer-link {
-            font-size: 11px;
-            color: #0066c0;
-            text-decoration: none;
-        }
-
-        .auth-footer-link:hover {
-            color: #c45500;
-            text-decoration: underline;
-        }
-
-        /* Interactive Password Strength Meter */
-        .pwd-strength-wrap {
-            margin-top: 6px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 8px 10px;
-        }
-        .pwd-strength-bar-bg {
-            height: 5px;
-            background: #e2e8f0;
-            border-radius: 3px;
-            overflow: hidden;
-            margin-bottom: 6px;
-        }
-        .pwd-strength-bar-fill {
-            height: 100%;
-            width: 0%;
-            border-radius: 3px;
-            transition: width 0.3s ease, background-color 0.3s ease;
-        }
-        .pwd-hint-text {
-            font-size: 11.5px;
-            color: #64748b;
-            margin-top: 5px;
-            line-height: 1.4;
-            transition: color 0.2s ease;
-        }
-        .pwd-hint-text.has-missing {
-            color: #dc2626;
-            font-weight: 500;
-        }
-        .pwd-hint-text.is-valid {
-            color: #16a34a;
-            font-weight: 600;
-        }
-
-        /* ── Multi-Step Registration Stepper ── */
-        .reg-stepper {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            width: 100%;
-            margin-bottom: 20px;
-            padding: 2px 6px;
-        }
-        .step-node {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-            position: relative;
-            z-index: 2;
-        }
-        .step-circle {
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-            background: #f1f5f9;
-            color: #64748b;
-            font-size: 11.5px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.25s ease;
-            border: 2px solid #ffffff;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
-        .step-text {
-            font-size: 11px;
-            font-weight: 600;
-            color: #64748b;
-            white-space: nowrap;
-        }
-        .step-line {
-            flex: 1;
-            height: 3px;
-            background: #e2e8f0;
-            margin: 0 4px -14px 4px;
-            transition: background-color 0.3s ease;
-            z-index: 1;
-        }
-        @keyframes activeStepPulse {
-            0% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.5); }
-            70% { box-shadow: 0 0 0 7px rgba(2, 132, 199, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0); }
-        }
-        .step-node.active .step-circle {
-            background: #0284c7;
-            color: #ffffff;
-            animation: activeStepPulse 2.2s infinite;
-        }
-        .step-node.active .step-text {
-            color: #0369a1;
-            font-weight: 700;
-        }
-        .step-node.completed {
-            cursor: pointer;
-        }
-        .step-node.completed .step-circle {
-            background: #10b981;
-            color: #ffffff;
-            border-color: #10b981;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .step-node.completed:hover .step-circle {
-            transform: scale(1.12);
-            box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35);
-        }
-        .step-node.completed .step-text {
-            color: #10b981;
-        }
-        .step-line.completed {
-            background: #10b981;
-        }
-
-        /* ── Role Banner & Partner KYC Components ── */
-        .category-indicator-banner {
-            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-            border: 1px solid #bae6fd;
-            border-radius: 8px;
-            padding: 10px 12px;
-        }
-        .badge-role-icon {
-            width: 32px;
-            height: 32px;
-            border-radius: 50%;
-            background: #0284c7;
-            color: #ffffff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 14px;
-            flex-shrink: 0;
-        }
-        .partner-kyc-box {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 12px;
-        }
-        .genre-chips-container {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-        .genre-chip {
-            display: inline-block;
-            padding: 3px 10px;
-            border-radius: 16px;
-            font-size: 11.5px;
-            background: #ffffff;
-            color: #334155;
-            border: 1px solid #cbd5e1;
-            cursor: pointer;
-            user-select: none;
-            transition: all 0.15s ease;
-        }
-        .genre-chip:hover {
-            border-color: #0369a1;
-            background: #f0f9ff;
-            color: #0369a1;
-        }
-        .genre-chip.selected {
-            background: #0284c7;
-            color: #ffffff;
-            border-color: #0369a1;
-            box-shadow: 0 1px 2px rgba(2, 132, 199, 0.3);
-        }
-
-        /* ── Sign-up: two steps, mobile first ── */
-        .reg-steps { display: flex; gap: 8px; list-style: none; padding: 0; margin: 0 0 18px; counter-reset: none; }
-        .reg-step { flex: 1; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: #f1f5f9; color: #64748b; font-size: 13px; font-weight: 600; position: relative; overflow: hidden; }
-        .reg-step::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: #0284c7; transition: width .3s ease; }
-        .reg-step.active { background: #e0f2fe; color: #0369a1; }
-        .reg-step.active::after { width: 100%; }
-        .reg-step.completed { background: #dcfce7; color: #15803d; }
-        .reg-step.completed::after { width: 100%; background: #16a34a; }
-        .reg-step-dot { width: 24px; height: 24px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #fff; font-size: 12px; font-weight: 700; box-shadow: 0 1px 2px rgba(15, 23, 42, .12); }
-        .reg-step.active .reg-step-dot { background: #0284c7; color: #fff; }
-        .reg-step.completed .reg-step-dot { background: #16a34a; color: #fff; }
-
-        .reg-grid { display: grid; grid-template-columns: 1fr; column-gap: 14px; align-items: start; }
-        .reg-grid .form-group-item { min-width: 0; }
-
-        .pwd-strength-wrap { margin-top: 6px; background: none; border: 0; padding: 0; }
-        .pwd-strength-wrap.is-empty { display: none; }
-        .phone-hint:empty { min-height: 0; margin-top: 0; }
-        .legal-notice-text .custom-link { min-height: 0; display: inline; }
-        .pwd-strength-bar-bg { height: 4px; border-radius: 4px; background: #e2e8f0; overflow: hidden; }
-        .pwd-strength-bar-fill { height: 100%; width: 0; transition: width .2s ease, background-color .2s ease; }
-        .pwd-strength-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; font-size: 11.5px; line-height: 1.35; }
-        .pwd-strength-label { font-weight: 700; white-space: nowrap; }
-        .pwd-hint-text { color: #b45309; }
-        .pwd-hint-text.is-valid { color: #15803d; }
-
-        .captcha-inline { display: flex; gap: 8px; align-items: stretch; }
-        .captcha-inline .captcha-img-wrapper { position: relative; flex: 0 0 160px; min-height: 50px; padding: 0; border: 1.5px solid #e2e8f0; border-radius: 12px; background: #f8fafc; display: grid; place-items: center; overflow: hidden; cursor: pointer; }
-        .captcha-inline .captcha-img-element { width: 100%; height: 100%; object-fit: contain; }
-        .captcha-inline .captcha-reload { position: absolute; inset: auto 6px 6px auto; font-size: 10.5px; font-weight: 700; color: #0369a1; background: rgba(255, 255, 255, .92); border-radius: 6px; padding: 1px 6px; opacity: .85; transition: opacity .2s ease; }
-        .captcha-inline .captcha-img-wrapper:hover .captcha-reload { opacity: 1; }
-        .captcha-inline .captcha-img-wrapper.spinning img { opacity: .4; transition: opacity .2s ease; }
-        .captcha-inline .captcha-code { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; text-align: center; }
-
-
-        /* what the account is for */
-        .role-cards { border: 0; padding: 0; margin: 0 0 14px; min-width: 0; }
-        .role-cards__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .role-card { display: block; cursor: pointer; margin: 0; }
-        .role-card input { position: absolute; opacity: 0; pointer-events: none; }
-        .role-card__face { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; align-content: start; height: 100%; padding: 10px 12px; border: 1.5px solid #cbd5e1; border-radius: 14px; background: #fff; color: #0f172a; box-shadow: 0 3px 0 #dbe3ee; transition: border-color .15s, box-shadow .15s, transform .12s; }
-        .role-card__face i { color: var(--k); font-size: 17px; }
-        .role-card__face b { font-size: 15px; }
-        .role-card__face small { grid-column: 1 / -1; margin-top: 3px; font-size: 12px; line-height: 1.4; color: #475569; }
-        .role-card:hover .role-card__face { border-color: var(--k); }
-        .role-card:active .role-card__face { transform: translateY(2px); box-shadow: 0 1px 0 #dbe3ee; }
-        .role-card input:checked + .role-card__face { border-color: var(--k); background: color-mix(in srgb, var(--k) 9%, #fff); box-shadow: 0 3px 0 var(--k); }
-        .role-card input:focus-visible + .role-card__face { outline: 3px solid rgba(14, 165, 233, .45); outline-offset: 2px; }
-        .role-cards__need { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: #f1f5f9; color: #334155; font-size: 12.5px; line-height: 1.5; }
-
-        /* flat, smooth buttons */
-        .btn-action-primary { background: #0284c7; border: 0; border-radius: 12px; box-shadow: 0 1px 2px rgba(2, 132, 199, .25); letter-spacing: .1px;
-            transition: background-color .2s ease, box-shadow .2s ease, transform .12s ease; }
-        .btn-action-primary:hover:not(:disabled) { background: #0369a1; transform: none; box-shadow: 0 6px 18px -6px rgba(2, 132, 199, .55); }
-        .btn-action-primary:active:not(:disabled) { background: #075985; transform: scale(.985); box-shadow: none; }
-        .btn-action-primary:focus-visible { outline: 0; box-shadow: 0 0 0 4px rgba(14, 165, 233, .3); }
-        .btn-action-primary:disabled { opacity: .7; }
-        .btn-action-primary .swap { animation: btnTextSwap .25s ease; display: inline-block; }
-        @keyframes btnTextSwap { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-        .btn-create-account-featured { justify-content: center; }
-
-        /* inputs ease into focus */
-        .input-text-custom, .phone-field, .otp-input { transition: border-color .2s ease, box-shadow .2s ease, background-color .2s ease; }
-
-        /* steps slide: forward from the right, back from the left */
-        .auth-box[data-dir="next"] .auth-flow-panel.active { animation: panelNext .32s cubic-bezier(.2, .8, .2, 1); }
-        .auth-box[data-dir="back"] .auth-flow-panel.active { animation: panelBack .32s cubic-bezier(.2, .8, .2, 1); }
-        @keyframes panelNext { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
-        @keyframes panelBack { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
-        .reg-step, .reg-step-dot { transition: background-color .3s ease, color .3s ease; }
-        .reg-switch { margin-top: 14px; padding-top: 12px; border-top: 1px solid #eef2f7; font-size: 13.5px; text-align: center; color: #475569; }
-        .link-btn { border: 0; background: none; padding: 4px 2px; color: #0369a1; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 32px; }
-        .link-btn:hover { text-decoration: underline; }
-
-        .otp-block { border: 1.5px solid #e2e8f0; border-radius: 14px; padding: 12px; margin-bottom: 12px; background: #fff; transition: border-color .15s, background .15s; }
-        .otp-block:focus-within { border-color: #0369a1; }
-        .otp-block.is-done { border-color: #86efac; background: #f0fdf4; }
-        .otp-block-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 13.5px; color: #334155; }
-        .otp-block-head strong { word-break: break-all; }
-        .otp-block-head small { display: block; font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: .4px; }
-        .otp-input { width: 100%; height: 56px; border: 1.5px solid #cbd5e1; border-radius: 12px; text-align: center; font-size: 26px; font-weight: 700; letter-spacing: .5em; padding-left: .5em; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #0f172a; background: #fff; outline: 0; }
-        .otp-input:focus { border-color: #0369a1; box-shadow: 0 0 0 4px rgba(14, 165, 233, .15); }
-        .otp-input.is-invalid { border-color: #dc2626; box-shadow: 0 0 0 4px rgba(220, 38, 38, .12); }
-        .otp-input:disabled { background: #f0fdf4; border-color: #86efac; color: #15803d; }
-        .otp-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin-top: 6px; font-size: 12.5px; }
-        .otp-done { color: #15803d; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
-        .otp-done::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, .18); }
-
-        @media (max-width: 380px) {
-            .captcha-inline .captcha-img-wrapper { flex-basis: 120px; }
-            .otp-input { font-size: 22px; letter-spacing: .35em; }
-        }
-    </style>
-    <link rel="stylesheet" href="{{ asset('css/auth-login-polish.css') }}?v={{ @filemtime(public_path('css/auth-login-polish.css')) ?: 1 }}">
-    <link rel="stylesheet" href="{{ asset('css/ui-3d.css') }}?v={{ @filemtime(public_path('css/ui-3d.css')) ?: 1 }}">
+    <link rel="icon" href="{{ SiteSetting::faviconUrl() ?: asset('favicon.ico') }}">
+    <link rel="preload" href="{{ asset('fonts/kalpurush/kalpurush.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <style>@font-face { font-family: "Kalpurush"; src: url("{{ asset('fonts/kalpurush/kalpurush.woff2') }}") format("woff2"), url("{{ asset('fonts/kalpurush/kalpurush.ttf') }}") format("truetype"); font-display: swap; }</style>
+    <link rel="stylesheet" href="{{ asset('css/auth-page.css') }}?v={{ @filemtime(public_path('css/auth-page.css')) ?: 1 }}">
 </head>
 <body>
+<main class="auth-page {{ $register ? 'is-register' : '' }}" id="authContainer">
+    <a href="{{ url('/') }}" class="auth-brand">
+        <img src="{{ SiteSetting::logoUrl() ?: (SiteSetting::loginLogoUrl() ?: asset('images/logo.png')) }}" alt="" data-spare="{{ asset('images/logo.png') }}" onerror="if (this.src !== this.dataset.spare) this.src = this.dataset.spare; else this.remove();">
+        <span>{{ $siteName }}</span>
+    </a>
 
-<div class="auth-container {{ request('mode') === 'register' ? 'register-mode' : '' }}" id="authContainer">
-    {{-- 1. Centered Header Logo --}}
-    <div class="auth-header">
-        <a href="{{ url('/') }}" class="brand-link" title="আইডিয়া প্রকাশন">
-            <img src="{{ \App\Support\SiteSetting::logoUrl() ?: (\App\Support\SiteSetting::loginLogoUrl() ?: asset('images/logo.png')) }}" 
-                 alt="IDEA PROKASHON" 
-                 class="brand-logo-img" 
-                 onerror="this.src='{{ asset('images/logo.png') }}';">
-            <span class="brand-title-text">আইডিয়া প্রকাশন</span>
-        </a>
-    </div>
+    <div class="auth-card">
+        <nav class="auth-tabs" aria-label="লগইন বা নতুন অ্যাকাউন্ট">
+            <a href="{{ $modeUrl(null) }}" id="tabSignIn" @if (!$register) aria-current="page" @endif onclick="switchAuthMode('signin'); return false;">লগইন</a>
+            <a href="{{ $modeUrl('register') }}" id="btnOpenCreateAccount" @if ($register) aria-current="page" @endif onclick="switchAuthMode('register'); return false;">নতুন অ্যাকাউন্ট</a>
+        </nav>
 
-    {{-- 2. Main Box Card --}}
-    <div class="auth-box">
+        @php $problem = isset($errors) && $errors->any() ? $errors->first() : session('error'); @endphp
+        <div id="authAlertBox" class="auth-alert {{ $problem ? '' : 'd-none' }}" role="alert"><span id="alertMessage">{{ $problem }}</span></div>
+        @if (session('status'))<div class="auth-alert is-ok" role="status">{{ session('status') }}</div>@endif
+        <noscript><div class="auth-alert">নতুন অ্যাকাউন্ট খুলতে ব্রাউজারের JavaScript চালু থাকতে হবে।</div></noscript>
 
-        @php
-            $isEmailVerActive = !empty($isEmailVerificationEnabled) || \App\Support\SiteSetting::isEmailVerificationEnabled();
-            $isPhoneVerActive = !empty($isPhoneVerificationEnabled) || \App\Support\SiteSetting::isPhoneVerificationEnabled();
-        @endphp
-        {{-- Sign-up is two steps: account → verify. Everything else is filled later on My Account → KYC. --}}
-        <ol class="reg-steps {{ request('mode') === 'register' ? '' : 'd-none' }}" id="regProgressStepper" aria-label="নিবন্ধনের ধাপ">
-            <li class="reg-step active" id="stepNode1"><span class="reg-step-dot">1</span><span class="reg-step-text">অ্যাকাউন্ট</span></li>
-            <li class="reg-step" id="stepNode2"><span class="reg-step-dot">2</span><span class="reg-step-text">যাচাই করুন</span></li>
-        </ol>
-
-        {{-- Flash / Error Alert --}}
-        <div id="authAlertBox" class="alert-custom-box {{ (isset($errors) && $errors->any()) || session('error') ? '' : 'd-none' }}">
-            <i class="fa-solid fa-triangle-exclamation" style="color: #c40000; font-size: 16px; margin-top: 1px;" id="alertIcon"></i>
-            <div>
-                <div class="fw-bold" style="color: #c40000; margin-bottom: 2px;" id="alertHeader">একটি সমস্যা হয়েছে</div>
-                <div id="alertMessage">
-                    @if(isset($errors) && $errors->any())
-                        {{ $errors->first() }}
-                    @elseif(session('error'))
-                        {{ session('error') }}
-                    @endif
-                </div>
-            </div>
-        </div>
-
-        @if(session('status'))
-            <div class="alert-custom-box alert-success-theme">
-                <i class="fa-solid fa-circle-check" style="color: #007600; font-size: 16px;"></i>
-                <div>
-                    <div>{{ session('status') }}</div>
-                </div>
-            </div>
-        @endif
-
-        {{-- ═════════════════════════════════════════════════════════════════════ --}}
-        {{-- PANEL 1: SIGN IN MODE (Standard Password & Mobile OTP / Set Password)  --}}
-        {{-- ═════════════════════════════════════════════════════════════════════ --}}
-        <div class="auth-flow-panel {{ request('mode') === 'register' ? '' : 'active' }}" id="panelSignIn">
-            <h1 class="auth-heading mb-2">লগইন</h1>
-
-            {{-- Method Switcher Tabs --}}
-            <div class="d-flex align-items-center mb-3 border-bottom" style="gap: 6px;">
-                <button type="button" class="btn btn-sm login-method-tab active fw-bold flex-fill text-center" id="tabPasswordLogin" onclick="switchLoginMethod('password')" style="border:none; background:none; color:#0284c7; border-bottom: 2.5px solid #0284c7; border-radius:0; padding:9px 10px; font-size:14px; white-space:nowrap;">
-                    <i class="fa-solid fa-key me-1"></i> পাসওয়ার্ড
-                </button>
-                <button type="button" class="btn btn-sm login-method-tab text-muted fw-bold flex-fill text-center" id="tabOtpLogin" onclick="switchLoginMethod('otp')" style="border:none; background:none; border-bottom: 2.5px solid transparent; border-radius:0; padding:9px 10px; font-size:14px; white-space:nowrap;">
-                    <i class="fa-solid fa-mobile-screen-button me-1"></i> কোড দিয়ে লগইন
-                </button>
-            </div>
-
-            {{-- 1. Standard Password Sign In Form --}}
+        {{-- Sign in --}}
+        <section class="auth-flow-panel {{ $register ? '' : 'active' }}" id="panelSignIn">
+            <h1 class="sr">লগইন</h1>
             <div id="subPanelPasswordLogin">
-                <form method="POST" action="{{ route('login') }}" id="loginForm" autocomplete="on">
+                <form method="POST" action="{{ route('login') }}" id="loginForm" class="fields" novalidate>
                     @csrf
-                    <div style="display:none !important;" aria-hidden="true">
+                    <div hidden aria-hidden="true">
                         <input type="text" name="website_url_hp" tabindex="-1" autocomplete="off">
                         <input type="checkbox" name="b_check_field" tabindex="-1" autocomplete="off">
                     </div>
                     <input type="hidden" name="g-recaptcha-response" id="gRecaptchaResponseInput" value="">
 
-                    <div class="form-group-item">
-                        <label class="form-label-custom" for="loginEmailInput">ই-মেইল বা মোবাইল নম্বর</label>
-                        <input type="text" 
-                               name="email" 
-                               id="loginEmailInput" 
-                               class="input-text-custom" 
-                               value="{{ old('email') }}" 
-                               required 
-                               autofocus 
-                               autocomplete="username"
-                               autocorrect="off" 
-                               autocapitalize="none"
-                               placeholder="e.g. 01712345678 or name@example.com">
+                    <div class="field">
+                        <label for="loginEmailInput">মোবাইল নম্বর বা ই-মেইল</label>
+                        <input type="text" name="email" id="loginEmailInput" class="in" value="{{ old('email') }}" maxlength="150" required autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false">
                     </div>
-
-                    <div class="form-group-item">
-                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-                            <label class="form-label-custom" for="loginPasswordInput" style="margin-bottom: 0;">পাসওয়ার্ড</label>
-                            <a href="{{ route('password.request') }}" class="custom-link" style="font-size: 13.5px;">পাসওয়ার্ড ভুলে গেছেন?</a>
-                        </div>
-                        <div class="pwd-field-wrap">
-                            <input type="password" 
-                                   name="password" 
-                                   id="loginPasswordInput" 
-                                   class="input-text-custom" 
-                                   required 
-                                   autocomplete="current-password">
-                            <button type="button" class="pwd-eye-btn" onclick="togglePasswordVisibility('loginPasswordInput', this)" title="পাসওয়ার্ড দেখুন" aria-label="পাসওয়ার্ড দেখুন">
-                                <i class="fa-regular fa-eye"></i>
-                            </button>
+                    <div class="field">
+                        <div class="field-top"><label for="loginPasswordInput">পাসওয়ার্ড</label><a href="{{ route('password.request') }}">ভুলে গেছেন?</a></div>
+                        <div class="pwd">
+                            <input type="password" name="password" id="loginPasswordInput" class="in" required autocomplete="current-password">
+                            <button type="button" class="pwd-eye-btn" aria-pressed="false" aria-label="পাসওয়ার্ড দেখুন" onclick="togglePasswordVisibility('loginPasswordInput', this)">{!! $eye !!}</button>
                         </div>
                     </div>
+                    <label class="tick" for="remember"><input type="checkbox" name="remember" id="remember" value="1" @checked(old('remember'))> এই ডিভাইসে লগইন রাখুন</label>
 
-                    {{-- Google reCAPTCHA v2 (Inline when required) --}}
-                    <div id="captchaWrapper" class="{{ ($requiresCaptcha ?? false) ? '' : 'd-none' }}" style="margin-bottom: 14px;">
-                        <div style="padding: 8px; border: 1px solid #d5d9d9; border-radius: 4px; text-align: center; background: #fcfcfc;">
-                            <div id="googleRecaptchaInlineWidget" style="display: inline-block;"></div>
-                            <div style="font-size: 11px; color: #555; margin-top: 4px;">যাচাই দরকার</div>
-                        </div>
-                    </div>
+                    {{-- Google reCAPTCHA, only after repeated wrong passwords --}}
+                    <div id="captchaWrapper" class="{{ ($requiresCaptcha ?? false) ? '' : 'd-none' }}"><p class="small">আপনি মানুষ কি না, একবার যাচাই করুন</p><div id="googleRecaptchaInlineWidget"></div></div>
 
-                    <button type="submit" class="btn-action-primary" id="loginSubmitBtn">
-                        <span>লগইন</span>
-                    </button>
-
-                    <div class="legal-notice-text">
-                        এগিয়ে গেলে ধরে নেওয়া হবে আপনি আমাদের <a href="{{ route('terms') }}" class="custom-link">ব্যবহারের শর্ত</a> ও <a href="{{ route('privacy') }}" class="custom-link">গোপনীয়তা</a> মেনে নিয়েছেন।
-                    </div>
-
-                    <label class="checkbox-row-custom" for="remember">
-                        <input type="checkbox" name="remember" id="remember" value="1" @checked(old('remember'))>
-                        <span>এই ডিভাইসে লগইন রাখুন</span>
-                    </label>
-
-                    <a href="javascript:void(0)" class="help-expander-toggle" onclick="toggleHelpExpander()">
-                        <i class="fa-solid fa-caret-right" id="helpExpanderIcon"></i>
-                        <span>সাহায্য দরকার?</span>
-                    </a>
-                    <div class="help-expander-panel" id="helpExpanderPanel">
-                        <div style="margin-top: 4px;"><a href="javascript:void(0)" onclick="switchLoginMethod('otp')" class="custom-link fw-semibold">পাসওয়ার্ড নেই? কোড দিয়ে বানান</a></div>
-                        <div style="margin-top: 4px;"><a href="{{ route('password.request') }}" class="custom-link">পাসওয়ার্ড ভুলে গেছেন?</a></div>
-                        <div style="margin-top: 4px;"><a href="{{ route('contact') }}" class="custom-link">লগইনে অন্য সমস্যা</a></div>
-                    </div>
+                    <button type="submit" class="go" id="loginSubmitBtn">লগইন করুন</button>
+                    <div class="or">পাসওয়ার্ড নেই?</div>
+                    <button type="button" class="plain" id="tabOtpLogin" onclick="switchLoginMethod('otp')">মোবাইলে কোড নিয়ে লগইন</button>
                 </form>
             </div>
 
-            {{-- 2. OTP Login & Set Password Sub-Panel --}}
             <div id="subPanelOtpLogin" class="d-none">
-                <div class="alert alert-info border-0 rounded-3 py-2.5 px-3 mb-3" style="background: #f0f9ff; font-size: 12.5px; line-height: 1.55; color: #0369a1; border-left: 3.5px solid #0284c7 !important;">
-                    <i class="fa-solid fa-shield-halved me-1 text-primary"></i>
-                    <strong>অনুষ্ঠান বা লাইব্রেরি?</strong> কোড দিয়ে পাসওয়ার্ড বানান।
-                </div>
-
-                {{-- Step A: Send OTP --}}
-                <div id="otpStepSend">
-                    <div class="form-group-item">
-                        <label class="form-label-custom" for="otpPhoneInput">মোবাইল <span style="color: #c40000;">*</span></label>
+                <form id="otpStepSend" class="fields" novalidate onsubmit="event.preventDefault(); sendLoginOtpAction();">
+                    <p class="small">মোবাইলে ৬ সংখ্যার কোড যাবে। কোড দিয়ে নতুন পাসওয়ার্ড বানালেই লগইন হবে।</p>
+                    <div class="field">
+                        <label for="otpPhoneInput">মোবাইল নম্বর</label>
                         <div class="phone-field" data-phone-field>
                             <select id="otpCountryCodeSelect" aria-label="দেশের কোড">@include('partials.country-code-options')</select>
-                            <input type="tel" id="otpPhoneInput" inputmode="tel" autocomplete="tel" maxlength="20" spellcheck="false" aria-describedby="otpPhoneHint" required>
-                            <span class="phone-state" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+                            <input type="tel" id="otpPhoneInput" inputmode="tel" autocomplete="tel-national" maxlength="20" aria-describedby="otpPhoneHint" required>
+                            <span class="phone-state">{{ $check }}</span>
                         </div>
                         <small id="otpPhoneHint" class="phone-hint" aria-live="polite"></small>
                     </div>
+                    <button type="submit" class="go" id="btnSendLoginOtp">কোড পাঠান</button>
+                    <button type="button" class="link-btn" onclick="switchLoginMethod('password')">পাসওয়ার্ড দিয়ে লগইন করব</button>
+                </form>
 
-                    <button type="button" class="btn-action-primary mt-3" id="btnSendLoginOtp" onclick="sendLoginOtpAction()">
-                        <i class="fa-solid fa-paper-plane me-1"></i>
-                        <span>কোড পাঠান</span>
-                    </button>
-                </div>
-
-                {{-- Step B: Verify OTP & Set Password --}}
-                <div id="otpStepVerifySet" class="d-none">
-                    <div class="p-2.5 mb-3 bg-light rounded border text-center" style="font-size: 13px;">
-                        <span class="text-muted">কোড পাঠানো হয়েছে:</span>
-                        <strong class="font-monospace text-dark d-block fs-6" id="otpTargetPhoneDisplay"></strong>
-                        <a href="javascript:void(0)" onclick="resetOtpLoginStep()" class="small text-primary text-decoration-underline" style="font-size: 12px;">মোবাইল নম্বর বদলান</a>
+                <form id="otpStepVerifySet" class="fields d-none" novalidate onsubmit="event.preventDefault(); verifyOtpAndSetPasswordAction();">
+                    <p class="sent">কোড গেছে <strong id="otpTargetPhoneDisplay"></strong> নম্বরে। <button type="button" class="link-btn" onclick="resetOtpLoginStep()">নম্বর বদলান</button></p>
+                    <div class="field">
+                        <label for="otpVerificationCodeInput">৬ সংখ্যার কোড</label>
+                        <input type="text" id="otpVerificationCodeInput" class="in otp-input" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required>
+                        <div class="otp-meta"><span id="otpCountdownText">আবার পাঠাতে পারবেন <span id="otpCountdownTimer"></span></span>
+                            <button type="button" id="btnResendLoginOtp" class="link-btn d-none" onclick="sendLoginOtpAction(true)">কোড আসেনি, আবার পাঠান</button></div>
                     </div>
-
-                    <div class="form-group-item">
-                        <label class="form-label-custom" for="otpVerificationCodeInput">ওটিপি <span style="color: #c40000;">*</span></label>
-                        <input type="text" id="otpVerificationCodeInput" class="input-text-custom font-monospace text-center fs-5 fw-bold letter-spacing-2" placeholder="• • • • • •" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required>
-                    </div>
-
-                    <div class="form-group-item">
-                        <label class="form-label-custom" for="otpNewPasswordInput">নতুন পাসওয়ার্ড <span style="color: #c40000;">*</span></label>
-                        <div class="pwd-field-wrap">
-                            <input type="password" id="otpNewPasswordInput" class="input-text-custom" placeholder="কমপক্ষে ৮টি" minlength="8" maxlength="64" autocomplete="new-password" required>
-                            <button type="button" class="pwd-eye-btn" onclick="togglePasswordVisibility('otpNewPasswordInput', this)" title="পাসওয়ার্ড দেখুন">
-                                <i class="fa-regular fa-eye"></i>
-                            </button>
+                    <div class="field">
+                        <label for="otpNewPasswordInput">নতুন পাসওয়ার্ড</label>
+                        <div class="pwd">
+                            <input type="password" id="otpNewPasswordInput" class="in" placeholder="কমপক্ষে ৮টি অক্ষর" minlength="8" maxlength="64" autocomplete="new-password" required>
+                            <button type="button" class="pwd-eye-btn" aria-pressed="false" aria-label="পাসওয়ার্ড দেখুন" onclick="togglePasswordVisibility('otpNewPasswordInput', this)">{!! $eye !!}</button>
                         </div>
                     </div>
-
-                    <div class="form-group-item">
-                        <label class="form-label-custom" for="otpConfirmPasswordInput">পাসওয়ার্ড আবার লিখুন <span style="color: #c40000;">*</span></label>
-                        <div class="pwd-field-wrap">
-                            <input type="password" id="otpConfirmPasswordInput" class="input-text-custom" minlength="8" maxlength="64" autocomplete="new-password" required>
-                            <button type="button" class="pwd-eye-btn" onclick="togglePasswordVisibility('otpConfirmPasswordInput', this)" title="পাসওয়ার্ড দেখুন">
-                                <i class="fa-regular fa-eye"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <button type="button" class="btn-action-primary mt-3" id="btnVerifySetPassword" onclick="verifyOtpAndSetPasswordAction()">
-                        <i class="fa-solid fa-circle-check me-1"></i>
-                        <span>যাচাই করে লগইন</span>
-                    </button>
-
-                    <div class="text-center mt-3" style="font-size: 13px;">
-                        <span class="text-muted" id="otpCountdownText">আবার কোড চাইতে পারবেন: <span id="otpCountdownTimer" class="fw-bold font-monospace">120</span>s</span>
-                        <button type="button" id="btnResendLoginOtp" class="btn btn-link btn-sm text-primary p-0 d-none text-decoration-underline fw-semibold" onclick="sendLoginOtpAction(true)">
-                            কোড আসেনি? আবার পাঠান
-                        </button>
-                    </div>
-                </div>
-
+                    <button type="submit" class="go" id="btnVerifySetPassword">পাসওয়ার্ড রেখে লগইন করুন</button>
+                </form>
             </div>
-        </div>
+        </section>
 
-        {{-- ═════════════════════════════════════════════════════════════════════ --}}
-        {{-- PANEL 2: CREATE ACCOUNT (Step 1 of Multi-Step Registration)           --}}
-        {{-- ═════════════════════════════════════════════════════════════════════ --}}
-        <div class="auth-flow-panel {{ request('mode') === 'register' ? 'active' : '' }}" id="panelCreateAccount">
-            <h1 class="auth-heading">নতুন অ্যাকাউন্ট</h1>
-
-            <form id="createAccountForm" novalidate onsubmit="event.preventDefault(); submitAccountStep();">
-                <div class="reg-grid">
-                    @php
-                        $needs = fn (string $role) => implode(', ', \App\Support\ProfileCompletion::needs($role));
-                        $waits = ' এগুলো অ্যাকাউন্ট খোলার পরেও দেওয়া যাবে। অ্যাডমিন অনুমোদন দিলে ড্যাশবোর্ড চালু হবে।';
-                        $roleCards = [
-                            'buyer'     => ['ক্রেতা', 'বই ও পণ্য কিনুন, অর্ডারের খবর দেখুন', 'fa-bag-shopping', '#475569', 'কোনো কাগজ বা অনুমোদন লাগবে না।'],
-                            'author'    => ['লেখক', 'লেখা জমা দিন, নিজের বইয়ের হিসাব দেখুন', 'fa-pen-fancy', '#16a34a', 'লাগবে: ছবি, ঠিকানা, ' . $needs('author') . '।' . $waits],
-                            'publisher' => ['প্রকাশক', 'প্রকাশনীর বই ও বিক্রির হিসাব রাখুন', 'fa-building', '#0891b2', 'লাগবে: ছবি, ঠিকানা, ' . $needs('publisher') . '।' . $waits],
-                            'seller'    => ['সেলার', 'বিক্রয় প্রতিনিধি বা বুকশপ হিসেবে বিক্রি করুন', 'fa-store', '#2563eb', 'প্রতিনিধির লাগবে: ছবি, ঠিকানা, ' . $needs('seller') . '। দোকান হলে জরুরি যোগাযোগ ও জামিনদারের বদলে দোকানের নাম ও ট্রেড লাইসেন্স।' . $waits],
-                        ];
-                    @endphp
-                    <fieldset class="form-group-item role-cards" id="regRoleCards">
-                        <legend class="form-label-custom">কী হিসেবে অ্যাকাউন্ট খুলবেন?</legend>
-                        <div class="role-cards__grid">
-                            @foreach ($roleCards as $value => [$name, $gain, $icon, $colour, $need])
-                                <label class="role-card" style="--k: {{ $colour }};">
-                                    <input type="radio" name="category" value="{{ $value }}" data-need="{{ $need }}" @checked($value === 'buyer') onchange="onRegistrationTypeDropdownChange(this.value)">
-                                    <span class="role-card__face"><i class="fa-solid {{ $icon }}" aria-hidden="true"></i><b>{{ $name }}</b><small>{{ $gain }}</small></span>
-                                </label>
-                            @endforeach
-                        </div>
-                        <p class="role-cards__need" id="regRoleNeed" aria-live="polite">{{ $roleCards['buyer'][4] }}</p>
-                    </fieldset>
-
-                    <div class="form-group-item">
-                        <label class="form-label-custom" for="regNameInput">নাম</label>
-                        <input type="text" id="regNameInput" class="input-text-custom" autocomplete="name" autocapitalize="words" maxlength="100" required>
+        {{-- Sign up: details, then the codes when verification is switched on. The rest is filled in on My Account → KYC. --}}
+        <section class="auth-flow-panel {{ $register ? 'active' : '' }}" id="panelCreateAccount">
+            <h1 class="sr">নতুন অ্যাকাউন্ট</h1>
+            <form id="createAccountForm" class="fields" novalidate onsubmit="event.preventDefault(); submitAccountStep();">
+                <fieldset class="role-cards wide" id="regRoleCards">
+                    <legend class="sr">অ্যাকাউন্টের ধরন</legend>
+                    <div class="role-cards__grid">
+                        @foreach ($roleCards as $value => [$name, $paths, $colour])
+                            <label class="role-card" style="--k: {{ $colour }};"><input type="radio" name="category" value="{{ $value }}" @checked($value === $chosen) onchange="onRegistrationTypeDropdownChange(this.value)"><span>{{ $icon($paths) }}{{ $name }}</span></label>
+                        @endforeach
                     </div>
+                </fieldset>
 
-                    <div class="form-group-item">
-                        <label class="form-label-custom" for="regPhoneInput">মোবাইল</label>
-                        <div class="phone-field" data-phone-field>
-                            <select id="regCountryCodeSelect" aria-label="দেশের কোড">@include('partials.country-code-options')</select>
-                            <input type="tel" id="regPhoneInput" inputmode="tel" autocomplete="tel" maxlength="20" spellcheck="false" aria-describedby="regPhoneHint" required>
-                            <span class="phone-state" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
-                        </div>
-                        <small id="regPhoneHint" class="phone-hint" aria-live="polite"></small>
-                        <div id="phoneConflictNoticeBox" class="d-none mt-2 alert alert-warning py-2 px-3 rounded-3 small">
-                            <div id="phoneConflictMsg" class="mb-1.5 fw-semibold text-dark"></div>
-                            <button type="button" class="btn btn-sm btn-dark fw-bold rounded-pill px-3 py-1" onclick="switchAuthModeWithPhone(regData.phone || document.getElementById('regPhoneInput')?.value)">
-                                লগইন
-                            </button>
-                        </div>
+                <div class="field">
+                    <label for="regNameInput">নাম</label>
+                    <input type="text" id="regNameInput" class="in" autocomplete="name" autocapitalize="words" maxlength="100" required>
+                </div>
+                <div class="field">
+                    <label for="regPhoneInput">মোবাইল নম্বর</label>
+                    <div class="phone-field" data-phone-field>
+                        <select id="regCountryCodeSelect" aria-label="দেশের কোড">@include('partials.country-code-options')</select>
+                        <input type="tel" id="regPhoneInput" inputmode="tel" autocomplete="tel-national" maxlength="20" aria-describedby="regPhoneHint" required>
+                        <span class="phone-state">{{ $check }}</span>
                     </div>
-
-                    <div class="form-group-item">
-                        <label class="form-label-custom" for="regEmailInput">ই-মেইল</label>
-                        <input type="email" id="regEmailInput" class="input-text-custom" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="150" required>
+                    <small id="regPhoneHint" class="phone-hint" aria-live="polite"></small>
+                    <div id="phoneConflictNoticeBox" class="conflict d-none" role="status"><span id="phoneConflictMsg"></span>
+                        <button type="button" class="link-btn" onclick="switchAuthModeWithPhone(document.getElementById('regPhoneInput').value)">এই নম্বরে লগইন করুন</button></div>
+                </div>
+                <div class="field">
+                    <label for="regEmailInput">ই-মেইল</label>
+                    <input type="email" id="regEmailInput" class="in" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="150" required>
+                </div>
+                <div class="field">
+                    <label for="regPasswordInput">পাসওয়ার্ড</label>
+                    <div class="pwd">
+                        <input type="password" id="regPasswordInput" class="in" placeholder="কমপক্ষে ৮টি অক্ষর" minlength="8" maxlength="64" autocomplete="new-password" required oninput="evaluatePasswordStrength(this.value)" aria-describedby="pwdHintMsg">
+                        <button type="button" class="pwd-eye-btn" aria-pressed="false" aria-label="পাসওয়ার্ড দেখুন" onclick="togglePasswordVisibility('regPasswordInput', this)">{!! $eye !!}</button>
                     </div>
-
-                    <div class="form-group-item">
-                        <label class="form-label-custom" for="regPasswordInput">পাসওয়ার্ড</label>
-                        <div class="pwd-field-wrap">
-                            <input type="password" id="regPasswordInput" class="input-text-custom" placeholder="কমপক্ষে ৮টি" minlength="8" maxlength="64" autocomplete="new-password" required oninput="evaluatePasswordStrength(this.value)" aria-describedby="pwdHintMsg">
-                            <button type="button" class="pwd-eye-btn" onclick="togglePasswordVisibility('regPasswordInput', this)" title="পাসওয়ার্ড দেখুন" aria-label="পাসওয়ার্ড দেখুন">
-                                <i class="fa-regular fa-eye"></i>
-                            </button>
-                        </div>
-                        <div class="pwd-strength-wrap is-empty" id="pwdStrengthWrapper">
-                            <div class="pwd-strength-bar-bg"><div class="pwd-strength-bar-fill" id="pwdStrengthBar"></div></div>
-                            <div class="pwd-strength-row">
-                                <span id="pwdHintMsg" class="pwd-hint-text d-none" aria-live="polite"></span>
-                                <span id="pwdStrengthLabel" class="pwd-strength-label"></span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {{-- CAPTCHA: image + code in one row --}}
-                    <div class="form-group-item" id="captchaInlineBox">
-                        <label class="form-label-custom" for="captchaCodeInput">ছবির অক্ষর</label>
-                        <div class="captcha-inline">
-                            <button type="button" class="captcha-img-wrapper" id="btnRefreshCaptcha" onclick="refreshCaptchaChallenge()" title="নতুন ছবি" aria-label="নতুন ছবি">
-                                <span class="spinner-border spinner-border-sm text-primary" role="status" id="captchaLoadingSpinner"><span class="visually-hidden">আসছে</span></span>
-                                <img src="" alt="CAPTCHA" id="captchaImageElement" class="captcha-img-element d-none" draggable="false">
-                                <span class="captcha-reload" aria-hidden="true">নতুন</span>
-                            </button>
-                            <input type="text" id="captchaCodeInput" class="input-text-custom captcha-code" maxlength="8" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" required oninput="onCaptchaInput(this)" aria-label="ছবির অক্ষরগুলো">
-                        </div>
-                        <input type="hidden" id="captchaTokenInput" value="">
+                    <div class="pwd-strength-wrap is-empty" id="pwdStrengthWrapper">
+                        <div class="pwd-strength-bar-bg"><div class="pwd-strength-bar-fill" id="pwdStrengthBar"></div></div>
+                        <div class="pwd-strength-row"><span id="pwdHintMsg" aria-live="polite"></span><span id="pwdStrengthLabel" class="pwd-strength-label"></span></div>
                     </div>
                 </div>
 
-                <button type="submit" class="btn-action-primary" id="btnContinueReg">
-                    <span id="btnContinueText">এগিয়ে যান</span>
-                </button>
-
-                <div class="legal-notice-text">
-                    এগিয়ে গেলে ধরে নেওয়া হবে আপনি আমাদের <a href="{{ route('terms') }}" class="custom-link">ব্যবহারের শর্ত</a> ও <a href="{{ route('privacy') }}" class="custom-link">গোপনীয়তা</a> মেনে নিয়েছেন।
+                <div class="field" id="captchaInlineBox">
+                    <label for="captchaCodeInput">ছবির অক্ষরগুলো লিখুন</label>
+                    <div class="captcha">
+                        <div class="captcha-pic"><span class="spinner-border" id="captchaLoadingSpinner"></span><span class="d-none" id="captchaFailed">ছবি আসেনি</span>
+                            <img alt="ছবিতে লেখা পাঁচটি অক্ষর" id="captchaImageElement" class="d-none" draggable="false" width="138" height="46"></div>
+                        <button type="button" class="captcha-new" id="btnRefreshCaptcha" onclick="refreshCaptchaChallenge()" aria-label="অন্য ছবি দিন" title="অন্য ছবি দিন">{{ $icon('<path d="M20 11a8 8 0 1 0-2.3 6.2M20 4v7h-7"/>') }}</button>
+                        <input type="text" id="captchaCodeInput" class="in" maxlength="8" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" required oninput="onCaptchaInput(this)">
+                    </div>
+                    <input type="hidden" id="captchaTokenInput" value="">
                 </div>
-
-                <div class="reg-switch">
-                    অ্যাকাউন্ট আছে?
-                    <a href="javascript:void(0)" class="custom-link fw-bold" onclick="switchAuthMode('signin')">লগইন</a>
-                </div>
+                <div class="send"><button type="submit" class="go" id="btnContinueReg">{{ $needPhone || $needEmail ? 'এগিয়ে যান' : 'অ্যাকাউন্ট খুলুন' }}</button></div>
+                <p class="small wide">অ্যাকাউন্ট খুললে <a href="{{ route('terms') }}" target="_blank" rel="noopener">শর্ত</a> ও <a href="{{ route('privacy') }}" target="_blank" rel="noopener">গোপনীয়তা নীতি</a> মেনে নিচ্ছেন।</p>
             </form>
-        </div>
+        </section>
 
-        {{-- ═════════════════════════════════════════════════════════════════════ --}}
-        {{-- STEP 2: VERIFY — mobile code (and email code when that is switched on) --}}
-        {{-- ═════════════════════════════════════════════════════════════════════ --}}
-        <div class="auth-flow-panel" id="panelVerify">
-            <h1 class="auth-heading">যাচাই করুন</h1>
-
-            <div class="otp-block" id="phoneOtpBlock">
-                <div class="otp-block-head">
-                    <span><small>মোবাইল</small><strong id="displayMobileTarget"></strong></span>
-                    <button type="button" class="link-btn" onclick="goToStep(1)">বদলান</button>
-                </div>
-                <input type="text" id="phoneOtpInput" class="otp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="মোবাইলের কোড">
-                <div class="otp-meta">
-                    <span class="otp-done d-none" id="phoneOtpDone">যাচাই করা</span>
-                    <span id="phoneOtpTimer" class="text-muted"></span>
-                    <button type="button" id="phoneOtpResend" class="link-btn d-none" onclick="sendPhoneCode()">আবার পাঠান</button>
-                </div>
+        <section class="auth-flow-panel" id="panelVerify">
+            <h1 class="sr">কোড দিয়ে যাচাই</h1>
+            <div class="otp-pair {{ $needPhone && $needEmail ? 'is-two' : '' }}">
+                @foreach (['phone' => ['মোবাইলে পাঠানো কোড', 'displayMobileTarget', 'sendPhoneCode'], 'email' => ['ই-মেইলে পাঠানো কোড', 'displayEmailTarget', 'sendEmailCode']] as $kind => [$label, $target, $send])
+                    <div class="otp-block field" id="{{ $kind }}OtpBlock">
+                        <div class="otp-block-head"><label for="{{ $kind }}OtpInput"><small>{{ $label }}</small><strong id="{{ $target }}"></strong></label>
+                            <button type="button" class="link-btn" onclick="goToStep(1)">বদলান</button></div>
+                        <input type="text" id="{{ $kind }}OtpInput" class="in otp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+                        <div class="otp-meta"><span class="otp-done d-none" id="{{ $kind }}OtpDone">যাচাই হয়েছে</span><span id="{{ $kind }}OtpTimer"></span>
+                            <button type="button" id="{{ $kind }}OtpResend" class="link-btn d-none" onclick="{{ $send }}()">আবার পাঠান</button></div>
+                    </div>
+                @endforeach
             </div>
-
-            <div class="otp-block" id="emailOtpBlock">
-                <div class="otp-block-head">
-                    <span><small>ই-মেইল</small><strong id="displayEmailTarget"></strong></span>
-                    <button type="button" class="link-btn" onclick="goToStep(1)">বদলান</button>
-                </div>
-                <input type="text" id="emailOtpInput" class="otp-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="ই-মেইলের কোড">
-                <div class="otp-meta">
-                    <span class="otp-done d-none" id="emailOtpDone">যাচাই করা</span>
-                    <span id="emailOtpTimer" class="text-muted"></span>
-                    <button type="button" id="emailOtpResend" class="link-btn d-none" onclick="sendEmailCode()">আবার পাঠান</button>
-                </div>
-            </div>
-
-            <button type="button" class="btn-action-primary" id="btnFinishRegistration" onclick="finishRegistration()">
-                <span>নতুন অ্যাকাউন্ট</span>
-            </button>
-
-            <div class="reg-switch">
-                <a href="https://api.whatsapp.com/send?phone=8801558712810&text=Need+help+with+sign-up+OTP" target="_blank" rel="noopener" id="whatsappSupportBtn" class="custom-link text-success fw-semibold">
-                    সাহায্য
-                </a>
-            </div>
-        </div>
-
+            <button type="button" class="go" id="btnFinishRegistration" onclick="finishRegistration()">যাচাই করে অ্যাকাউন্ট খুলুন</button>
+            <p class="small" style="margin-top: 10px; text-align: center;">কোড আসছে না? <a href="https://wa.me/88{{ preg_replace('/^88/', '', preg_replace('/\D/', '', SiteSetting::whatsappNumber())) }}?text={{ rawurlencode('অ্যাকাউন্ট খোলার কোড আসছে না') }}" target="_blank" rel="noopener noreferrer" id="whatsappSupportBtn">হোয়াটসঅ্যাপে জানান</a></p>
+        </section>
     </div>
 
-    {{-- 3. "New to Idea?" Section (When on Sign-In mode) --}}
-    <div id="newToIdeaSection" class="{{ request('mode') === 'register' ? 'd-none' : '' }}" style="width: 100%;">
-        <div class="divider-wrapper">
-            <span class="divider-label">আইডিয়ায় নতুন?</span>
-        </div>
-
-        <button type="button" class="btn-create-account-featured" onclick="switchAuthMode('register')" id="btnOpenCreateAccount">
-            <span class="fw-semibold">নতুন অ্যাকাউন্ট খুলুন</span>
-        </button>
-        <div class="create-account-roles-hint">
-            Customer · Author · Publisher · Seller
-        </div>
-    </div>
-
-    {{-- 4. Footer --}}
-    <footer class="auth-footer-wrap">
-        <div class="auth-footer-links">
-            <a href="{{ route('terms') }}" class="auth-footer-link">ব্যবহারের শর্ত</a>
-            <a href="{{ route('privacy') }}" class="auth-footer-link">গোপনীয়তা</a>
-            <a href="{{ route('contact') }}" class="auth-footer-link">সাহায্য</a>
-        </div>
-        <p class="auth-footer-copy">
-            &copy; 2020-26, Shakil Masud, idea prokashon
-        </p>
-    </footer>
-</div>
+    <footer class="auth-foot"><a href="{{ route('contact') }}">সাহায্য</a></footer>
+</main>
 
 <script>
-window.isEmailVerificationEnabled = {{ (!empty($isEmailVerificationEnabled) || \App\Support\SiteSetting::isEmailVerificationEnabled()) ? 'true' : 'false' }};
-window.isPhoneVerificationEnabled = {{ (!empty($isPhoneVerificationEnabled) || \App\Support\SiteSetting::isPhoneVerificationEnabled()) ? 'true' : 'false' }};
+window.isEmailVerificationEnabled = {{ $needEmail ? 'true' : 'false' }};
+window.isPhoneVerificationEnabled = {{ $needPhone ? 'true' : 'false' }};
+const SITE_NAME = @json($siteName);
 let recaptchaWidgetId = null;
 let isRecaptchaReady = false;
 let recaptchaSiteKey = '{{ $recaptchaSiteKey ?? "6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI" }}';
@@ -1487,38 +304,20 @@ function restoreRegState() {
 /** Sign-up has two steps: 1 = account details (+ CAPTCHA), 2 = verify the codes. */
 const REG_ROLES = ['buyer', 'author', 'publisher', 'seller'];
 
-function updateRegStepper(step) {
-    [1, 2].forEach(i => {
-        const node = document.getElementById('stepNode' + i);
-        if (!node) return;
-        node.classList.toggle('active', i === step);
-        node.classList.toggle('completed', i < step);
-        const dot = node.querySelector('.reg-step-dot');
-        if (dot) dot.innerHTML = i < step ? '<i class="fa-solid fa-check"></i>' : String(i);
-    });
-}
-
 function goToStep(step) {
     hideAlert();
-    const box = document.querySelector('.auth-box');
-    if (box) box.dataset.dir = step === 2 ? 'next' : 'back';
+    const box = document.querySelector('.auth-card');
     document.querySelectorAll('.auth-flow-panel').forEach(p => p.classList.remove('active'));
     if (step === 2) {
         document.getElementById('panelVerify').classList.add('active');
-        updateRegStepper(2);
         const first = [document.getElementById('phoneOtpInput'), document.getElementById('emailOtpInput')]
             .find(el => el && !el.closest('.otp-block').classList.contains('d-none') && !el.disabled);
         setTimeout(() => first && first.focus(), 80);
     } else {
         document.getElementById('panelCreateAccount').classList.add('active');
-        updateRegStepper(1);
         syncCaptchaBox();
     }
     if (box && box.getBoundingClientRect().top < 0) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function onStepNodeClick(step) {
-    if (step === 1) goToStep(1);
 }
 
 function getRole() {
@@ -1529,27 +328,14 @@ function getRole() {
 function setRole(role) {
     if (!REG_ROLES.includes(role)) role = 'buyer';
     const el = document.querySelector(`#regRoleCards input[value="${role}"]`);
-    if (el) {
-        el.checked = true;
-        document.getElementById('regRoleNeed').textContent = el.dataset.need;
-    }
+    if (el) el.checked = true;
     regData.category = role;
-    const label = { buyer: 'এগিয়ে যান', author: 'লেখক হিসেবে এগিয়ে যান', publisher: 'প্রকাশক হিসেবে এগিয়ে যান', seller: 'সেলার হিসেবে এগিয়ে যান' }[role];
-    const text = document.getElementById('btnContinueText');
-    if (text && text.textContent !== label) {
-        text.classList.remove('swap');
-        void text.offsetWidth;            // restart the fade
-        text.textContent = label;
-        text.classList.add('swap');
-    }
 }
 
 function onRegistrationTypeDropdownChange(role) {
     setRole(role);
     saveRegState();
 }
-const selectUnifiedRole = onRegistrationTypeDropdownChange;
-const onRegistrationCategoryChange = setRole;
 
 function updateCategoryBanner() {
     const p = new URLSearchParams(window.location.search);
@@ -1562,52 +348,33 @@ function updateCategoryBanner() {
  */
 function switchAuthMode(mode) {
     hideAlert();
+    const register = mode === 'register';
     document.querySelectorAll('.auth-flow-panel').forEach(p => p.classList.remove('active'));
-    const newSection = document.getElementById('newToIdeaSection');
-    const authContainer = document.getElementById('authContainer');
-    const stepper = document.getElementById('regProgressStepper');
+    document.getElementById('authContainer').classList.toggle('is-register', register);
+    document.getElementById(register ? 'panelCreateAccount' : 'panelSignIn').classList.add('active');
+    [['tabSignIn', !register], ['btnOpenCreateAccount', register]].forEach(([id, on]) => {
+        const tab = document.getElementById(id);
+        if (on) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
+    });
+    document.title = (register ? 'নতুন অ্যাকাউন্ট' : 'লগইন') + ' — ' + SITE_NAME;
+    const url = new URL(location.href);
+    if (register) url.searchParams.set('mode', 'register'); else url.searchParams.delete('mode');
+    history.replaceState(null, '', url);
 
-    if (mode === 'register') {
-        if (authContainer) authContainer.classList.add('register-mode');
-        if (stepper) stepper.classList.remove('d-none');
-        document.getElementById('panelCreateAccount').classList.add('active');
-        if (newSection) newSection.classList.add('d-none');
-        updateRegStepper(1);
-        updateCategoryBanner();
+    if (register) {
         restoreRegState();
+        updateCategoryBanner();
         syncCaptchaBox();
-    } else {
-        if (authContainer) authContainer.classList.remove('register-mode');
-        if (stepper) stepper.classList.add('d-none');
-        document.getElementById('panelSignIn').classList.add('active');
-        if (newSection) newSection.classList.remove('d-none');
     }
 }
 
-/**
- * Password Visibility Toggle
- */
 function togglePasswordVisibility(inputId, btn) {
     const input = document.getElementById(inputId);
-    if (!input) return;
-    const button = btn || input.closest('.pwd-field-wrap')?.querySelector('.pwd-eye-btn');
-    const icon = button ? button.querySelector('i') : null;
-
-    if (input.type === 'password') {
-        input.type = 'text';
-        if (icon) {
-            icon.className = 'fa-solid fa-eye-slash';
-        }
-        if (button) button.setAttribute('title', 'পাসওয়ার্ড লুকান');
-    } else {
-        input.type = 'password';
-        if (icon) {
-            icon.className = 'fa-regular fa-eye';
-        }
-        if (button) button.setAttribute('title', 'পাসওয়ার্ড দেখুন');
-    }
+    const show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    btn.setAttribute('aria-pressed', show);
+    btn.setAttribute('aria-label', show ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন');
 }
-window.togglePasswordVisibility = togglePasswordVisibility;
 
 /**
  * Real-Time Password Strength Evaluator
@@ -1625,10 +392,7 @@ function evaluatePasswordStrength(pwd) {
         bar.style.backgroundColor = '#dc2626';
         label.textContent = '';
         label.style.color = '#dc2626';
-        if (hint) {
-            hint.className = 'pwd-hint-text d-none';
-            hint.textContent = '';
-        }
+        if (hint) hint.textContent = '';
         return;
     }
 
@@ -1638,23 +402,8 @@ function evaluatePasswordStrength(pwd) {
     const hasNumber = /[0-9]/.test(pwd);
     const hasSpecial = /[^A-Za-z0-9]/.test(pwd);
 
-    const missing = [];
-    if (!hasLength) missing.push('8+');
-    if (!hasUpper) missing.push('A-Z');
-    if (!hasLower) missing.push('a-z');
-    if (!hasNumber) missing.push('0-9');
-    if (!hasSpecial) missing.push('!@#');
-
-    if (hint) {
-        hint.classList.remove('d-none');
-        if (missing.length > 0) {
-            hint.className = 'pwd-hint-text has-missing';
-            hint.textContent = 'Add: ' + missing.join(' · ');
-        } else {
-            hint.className = 'pwd-hint-text is-valid';
-            hint.textContent = 'OK';
-        }
-    }
+    const missing = passwordMisses(pwd);
+    hint.textContent = missing.length ? 'আরও লাগবে: ' + missing.join(', ') : '';
 
     let score = 0;
     if (hasLength) score += 25;
@@ -1681,72 +430,38 @@ function evaluatePasswordStrength(pwd) {
     } else if (score < 50) {
         bar.style.width = score + '%';
         bar.style.backgroundColor = '#ea580c';
-        label.textContent = 'Weak';
+        label.textContent = 'দুর্বল';
         label.style.color = '#ea580c';
     } else if (score < 75) {
         bar.style.width = score + '%';
         bar.style.backgroundColor = '#d97706';
-        label.textContent = 'Fair';
+        label.textContent = 'মোটামুটি';
         label.style.color = '#d97706';
     } else if (score < 90 || missing.length > 0) {
         bar.style.width = score + '%';
         bar.style.backgroundColor = '#2563eb';
-        label.textContent = 'Good';
+        label.textContent = 'ভালো';
         label.style.color = '#2563eb';
     } else {
         bar.style.width = '100%';
         bar.style.backgroundColor = '#059669';
-        label.textContent = 'Strong';
+        label.textContent = 'শক্ত';
         label.style.color = '#059669';
     }
 }
 
-/**
- * Need Help Expander
- */
-function toggleHelpExpander() {
-    const panel = document.getElementById('helpExpanderPanel');
-    const icon = document.getElementById('helpExpanderIcon');
-    if (panel.classList.contains('show')) {
-        panel.classList.remove('show');
-        icon.className = 'fa-solid fa-caret-right';
-    } else {
-        panel.classList.add('show');
-        icon.className = 'fa-solid fa-caret-down';
-    }
-}
-
-/**
- * Show / Hide Alerts
- */
-function showAlert(msg, isSuccess = false) {
+/** One line at the top of the card, for what belongs to no single field. */
+function showAlert(msg) {
     const box = document.getElementById('authAlertBox');
-    const msgEl = document.getElementById('alertMessage');
-    const header = document.getElementById('alertHeader');
-    const icon = document.getElementById('alertIcon');
-
-    if (box && msgEl) {
-        msgEl.textContent = msg;
-        if (isSuccess) {
-            box.className = 'alert-custom-box alert-success-theme';
-            header.style.color = '#007600';
-            header.textContent = 'Success';
-            icon.className = 'fa-solid fa-circle-check';
-            icon.style.color = '#007600';
-        } else {
-            box.className = 'alert-custom-box';
-            header.style.color = '#c40000';
-            header.textContent = 'একটি সমস্যা হয়েছে';
-            icon.className = 'fa-solid fa-triangle-exclamation';
-            icon.style.color = '#c40000';
-        }
-        box.classList.remove('d-none');
-    }
+    document.getElementById('alertMessage').textContent = msg;
+    box.classList.remove('d-none');
+    if (box.getBoundingClientRect().top < 0) box.scrollIntoView({ block: 'center' });
 }
 
 function hideAlert() {
-    const box = document.getElementById('authAlertBox');
-    if (box) box.classList.add('d-none');
+    document.getElementById('authAlertBox').classList.add('d-none');
+    document.querySelectorAll('.field-error').forEach(e => e.remove());
+    document.querySelectorAll('.in[aria-invalid]').forEach(e => { e.removeAttribute('aria-invalid'); e.removeAttribute('aria-errormessage'); });
 }
 
 /**
@@ -1805,85 +520,52 @@ async function fetchWithCsrfRetry(url, options = {}) {
  * ═════════════════════════════════════════════════════════════════════════
  */
 let isCaptchaLoading = false;
-let currentCaptchaLength = 4;
-
-function updateCaptchaCharCounter(currentLen, maxLen) {
-    const counter = document.getElementById('captchaCharCount');
-    if (!counter) return;
-    const target = maxLen || currentCaptchaLength || 4;
-    if (currentLen === target && target > 0) {
-        counter.className = 'badge bg-success text-white border border-success font-monospace';
-        counter.innerHTML = '<i class="fa-solid fa-check me-1"></i>' + currentLen + ' / ' + target;
-    } else {
-        counter.className = 'badge bg-light text-secondary border font-monospace';
-        counter.textContent = currentLen + ' / ' + target;
-    }
-}
+let captchaTimer = null;
 
 function onCaptchaInput(el) {
     el.value = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    updateCaptchaCharCounter(el.value.length, currentCaptchaLength);
 }
 
-async function loadCaptchaChallenge(forceRefresh = false) {
-    const tokenInput = document.getElementById('captchaTokenInput');
-    const imgEl = document.getElementById('captchaImageElement');
+function showCaptcha(token, image, seconds) {
+    const img = document.getElementById('captchaImageElement');
+    document.getElementById('captchaTokenInput').value = token;
+    document.getElementById('captchaCodeInput').value = '';
+    img.src = image;
+    img.classList.remove('d-none');
+    document.getElementById('captchaFailed').classList.add('d-none');
+    // a picture that has run out is changed before it is answered
+    clearTimeout(captchaTimer);
+    captchaTimer = setTimeout(() => { if (!regData.captcha_proof_token) loadCaptchaChallenge(true); }, Math.max(30, (seconds || 300) - 15) * 1000);
+}
+
+async function loadCaptchaChallenge(force = false) {
+    if (isCaptchaLoading || (!force && document.getElementById('captchaTokenInput').value)) return;
+    const img = document.getElementById('captchaImageElement');
     const spinner = document.getElementById('captchaLoadingSpinner');
-    const refreshBtn = document.getElementById('btnRefreshCaptcha');
-    const codeInput = document.getElementById('captchaCodeInput');
-
-    if (!forceRefresh && tokenInput && tokenInput.value && imgEl && imgEl.src && !imgEl.classList.contains('d-none')) {
-        return;
-    }
-
-    if (isCaptchaLoading) return;
+    const button = document.getElementById('btnRefreshCaptcha');
     isCaptchaLoading = true;
-
-    if (spinner) spinner.classList.remove('d-none');
-    if (imgEl) imgEl.classList.add('d-none');
-    if (refreshBtn) refreshBtn.classList.add('spinning');
-
+    img.classList.add('d-none');
+    document.getElementById('captchaFailed').classList.add('d-none');
+    spinner.classList.remove('d-none');
+    button.classList.add('spinning');
     try {
-        const response = await fetchWithCsrfRetry('{{ route("auth.captcha.generate") }}', {
-            method: 'GET'
-        });
-
-        const data = await response.json();
-        if (data && data.success && data.token && data.image) {
-            if (tokenInput) tokenInput.value = data.token;
-            if (imgEl) {
-                imgEl.src = data.image;
-                imgEl.classList.remove('d-none');
-            }
-            if (data.length) {
-                currentCaptchaLength = data.length;
-            }
-            if (codeInput) {
-                updateCaptchaCharCounter(codeInput.value.length, currentCaptchaLength);
-            }
-            if (data.csrf_token) {
-                const meta = document.querySelector('meta[name="csrf-token"]');
-                if (meta) meta.setAttribute('content', data.csrf_token);
-            }
-        }
-    } catch (err) {
-        console.error('Failed to load CAPTCHA:', err);
+        const data = await (await fetchWithCsrfRetry('{{ route("auth.captcha.generate") }}', { method: 'GET', cache: 'no-store' })).json();
+        if (!data.token || !data.image) throw new Error('no picture');
+        showCaptcha(data.token, data.image, data.expires_in);
+    } catch (e) {
+        document.getElementById('captchaTokenInput').value = '';
+        document.getElementById('captchaFailed').classList.remove('d-none');
     } finally {
-        if (spinner) spinner.classList.add('d-none');
-        if (refreshBtn) refreshBtn.classList.remove('spinning');
+        spinner.classList.add('d-none');
+        button.classList.remove('spinning');
         isCaptchaLoading = false;
     }
 }
 
 function refreshCaptchaChallenge() {
     hideAlert();
-    const codeInput = document.getElementById('captchaCodeInput');
-    if (codeInput) {
-        codeInput.value = '';
-        codeInput.focus();
-        updateCaptchaCharCounter(0, currentCaptchaLength);
-    }
     loadCaptchaChallenge(true);
+    document.getElementById('captchaCodeInput').focus();
 }
 
 /**
@@ -1911,10 +593,20 @@ async function postJson(url, body) {
     return { ok: res.ok && data.success !== false, status: res.status, data };
 }
 
+/** Says what is wrong right under its field. */
 function fieldError(id, msg) {
-    showAlert(msg);
     const el = document.getElementById(id);
-    if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); }
+    const field = el.closest('.field');
+    field.querySelectorAll('.field-error').forEach(e => e.remove());
+    const note = document.createElement('small');
+    note.className = 'field-error';
+    note.id = id + 'Error';
+    note.setAttribute('role', 'alert');
+    note.textContent = msg;
+    field.appendChild(note);
+    el.setAttribute('aria-invalid', 'true');
+    el.setAttribute('aria-errormessage', note.id);
+    el.focus();
     return false;
 }
 
@@ -1923,21 +615,21 @@ function setBusy(btn, busy, html) {
     if (busy) {
         btn.dataset.html = btn.dataset.html || btn.innerHTML;
         btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status"></span><span>' + html + '</span>';
+        btn.innerHTML = '<span class="spinner-border " role="status"></span><span>' + html + '</span>';
     } else {
         btn.disabled = false;
         if (btn.dataset.html) btn.innerHTML = btn.dataset.html;
     }
 }
 
+function passwordMisses(pwd) {
+    return [[pwd.length >= 8, '৮টি অক্ষর'], [/[A-Z]/.test(pwd), 'বড় হাতের অক্ষর (A-Z)'], [/[a-z]/.test(pwd), 'ছোট হাতের অক্ষর (a-z)'], [/[0-9]/.test(pwd), 'সংখ্যা (0-9)'],
+        [/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(pwd), 'চিহ্ন (@ # !)']].filter(([ok]) => !ok).map(([, word]) => word);
+}
+
 function passwordProblem(pwd) {
-    const miss = [];
-    if (pwd.length < 8) miss.push('8+');
-    if (!/[A-Z]/.test(pwd)) miss.push('A-Z');
-    if (!/[a-z]/.test(pwd)) miss.push('a-z');
-    if (!/[0-9]/.test(pwd)) miss.push('0-9');
-    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(pwd)) miss.push('!@#');
-    if (pwd.length > 64) return 'Max 64 characters.';
+    if (pwd.length > 64) return 'পাসওয়ার্ড ৬৪ অক্ষরের বেশি হবে না।';
+    const miss = passwordMisses(pwd);
     return miss.length ? 'পাসওয়ার্ডে লাগবে: ' + miss.join(', ') : '';
 }
 
@@ -1979,7 +671,6 @@ function switchAuthModeWithPhone(phone) {
 async function submitAccountStep() {
     hideAlert();
     document.getElementById('phoneConflictNoticeBox')?.classList.add('d-none');
-    document.querySelectorAll('#createAccountForm [aria-invalid="true"]').forEach(el => el.removeAttribute('aria-invalid'));
 
     const name = (document.getElementById('regNameInput')?.value || '').trim();
     const email = (document.getElementById('regEmailInput')?.value || '').trim().toLowerCase();
@@ -1988,10 +679,11 @@ async function submitAccountStep() {
 
     if (!name) return fieldError('regNameInput', 'আপনার নাম লিখুন।');
     const phoneCheck = Phone.validateField(document.getElementById('regPhoneInput'), document.getElementById('regCountryCodeSelect'), document.getElementById('regPhoneHint'));
-    if (!phoneCheck.ok) { showAlert(phoneCheck.message); return; }
+    if (!phoneCheck.ok) return;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return fieldError('regEmailInput', 'সঠিক ইমেইল লিখুন।');
     const pwdMsg = passwordProblem(pwd);
-    if (pwdMsg) return fieldError('regPasswordInput', pwdMsg);
+    evaluatePasswordStrength(pwd);      // lists what is missing
+    if (pwdMsg) return fieldError('regPasswordInput', pwd && pwd.length <= 64 ? 'উপরের জিনিসগুলো পাসওয়ার্ডে যোগ করুন।' : (pwd ? pwdMsg : 'পাসওয়ার্ড লিখুন।'));
 
     const captchaCode = (document.getElementById('captchaCodeInput')?.value || '').trim();
     if (!regData.captcha_proof_token && !captchaCode) return fieldError('captchaCodeInput', 'ছবির অক্ষরগুলো লিখুন।');
@@ -2002,14 +694,13 @@ async function submitAccountStep() {
 
     const btn = document.getElementById('btnContinueReg');
     let leaving = false;
-    setBusy(btn, true, 'Checking…');
+    setBusy(btn, true, 'দেখা হচ্ছে…');
     try {
         const [conflict, pass] = await Promise.all([
             postJson('{{ route("register.check-phone") }}', { phone: phoneCheck.value, country_code: phoneCheck.code, role }),
             postJson('{{ route("register.check-password") }}', { password: pwd, name, email, phone: phoneCheck.value }),
         ]);
         if (conflict.data.exists && !conflict.data.can_upgrade) {
-            showAlert(conflict.data.message || 'এই নম্বরে আগেই অ্যাকাউন্ট আছে।');
             showPhoneConflictAction(phoneCheck.value, conflict.data.message);
             return;
         }
@@ -2021,18 +712,8 @@ async function submitAccountStep() {
                 captcha_code: captchaCode,
             });
             if (!cap.ok || !cap.data.proof_token) {
-                showAlert(cap.data.message || 'Wrong CAPTCHA. Try again.');
-                const tokenInput = document.getElementById('captchaTokenInput');
-                const img = document.getElementById('captchaImageElement');
-                const codeInput = document.getElementById('captchaCodeInput');
-                if (codeInput) { codeInput.value = ''; codeInput.focus(); }
-                if (cap.data.fresh_token && cap.data.fresh_image && tokenInput && img) {
-                    tokenInput.value = cap.data.fresh_token;
-                    img.src = cap.data.fresh_image;
-                    img.classList.remove('d-none');
-                } else {
-                    loadCaptchaChallenge(true);
-                }
+                if (cap.data.fresh_token) showCaptcha(cap.data.fresh_token, cap.data.fresh_image); else loadCaptchaChallenge(true);
+                fieldError('captchaCodeInput', cap.data.message || 'অক্ষর মেলেনি। নতুন ছবি দেখে আবার লিখুন।');
                 return;
             }
             regData.captcha_proof_token = cap.data.proof_token;
@@ -2075,7 +756,7 @@ function prepareVerifyStep() {
         block.classList.toggle('d-none', !needed);
         if (shown) shown.textContent = target || '';
         markOtpDone(kind, !!done);
-        if (input && !done) { input.value = ''; input.classList.remove('is-invalid'); }
+        if (input && !done) { input.value = ''; }
     });
 }
 
@@ -2153,7 +834,6 @@ async function finishRegistration() {
         const input = document.getElementById(kind + 'OtpInput');
         if (input) input.value = normalizeDigits(input.value);
         if (!input || input.value.length !== 6) {
-            input?.classList.add('is-invalid');
             return fieldError(kind + 'OtpInput', kind === 'phone' ? 'মোবাইলে আসা ৬ সংখ্যার কোড দিন।' : 'ইমেইলে আসা ৬ সংখ্যার কোড দিন।');
         }
     }
@@ -2161,7 +841,7 @@ async function finishRegistration() {
     const btn = document.getElementById('btnFinishRegistration');
     let leaving = false;
     finishing = true;
-    setBusy(btn, true, 'Verifying…');
+    setBusy(btn, true, 'যাচাই হচ্ছে…');
     try {
         for (const kind of need) {
             const input = document.getElementById(kind + 'OtpInput');
@@ -2169,16 +849,15 @@ async function finishRegistration() {
                 ? await postJson('{{ route("register.verify-otp") }}', { phone: regData.phone, country_code: regData.countryCode || '+880', otp: input.value })
                 : await postJson('{{ route("register.verify-email-otp") }}', { email: regData.email, otp: input.value });
             if (!r.ok) {
-                input.classList.add('is-invalid');
+                fieldError(kind + 'OtpInput', r.data.message || 'কোড ভুল বা মেয়াদ শেষ।');
                 input.select();
-                showAlert(r.data.message || 'কোড ভুল বা মেয়াদ শেষ।');
                 return;
             }
             regData[kind + 'Verified'] = true;
             markOtpDone(kind, true);
         }
         setBusy(btn, false);
-        setBusy(btn, true, 'Creating…');
+        setBusy(btn, true, 'অ্যাকাউন্ট খোলা হচ্ছে…');
         leaving = await createAccount();
     } catch (e) {
         console.error('Sign-up step 2:', e);
@@ -2237,7 +916,6 @@ function setupRegOtpInputs() {
         input.addEventListener('input', () => {
             const clean = normalizeDigits(input.value).slice(0, 6);
             if (clean !== input.value) input.value = clean;
-            input.classList.remove('is-invalid');
             const ready = ['phone', 'email'].every(kind => {
                 const needed = kind === 'phone' ? NEED_PHONE_CODE : NEED_EMAIL_CODE;
                 if (!needed || regData[kind + 'Verified']) return true;
@@ -2259,45 +937,16 @@ let currentOtpPhone = '';
 
 function switchLoginMethod(method) {
     hideAlert();
-    const tabPassword = document.getElementById('tabPasswordLogin');
-    const tabOtp = document.getElementById('tabOtpLogin');
-    const panelPassword = document.getElementById('subPanelPasswordLogin');
-    const panelOtp = document.getElementById('subPanelOtpLogin');
-
-    if (method === 'otp') {
-        if (tabPassword) {
-            tabPassword.classList.remove('active');
-            tabPassword.style.color = '#565959';
-            tabPassword.style.borderBottomColor = 'transparent';
-        }
-        if (tabOtp) {
-            tabOtp.classList.add('active');
-            tabOtp.style.color = '#0284c7';
-            tabOtp.style.borderBottomColor = '#0284c7';
-        }
-        if (panelPassword) panelPassword.classList.add('d-none');
-        if (panelOtp) panelOtp.classList.remove('d-none');
-
-        // Pre-fill phone if entered in standard login
-        const loginEmailVal = document.getElementById('loginEmailInput')?.value?.trim();
-        const otpPhoneInput = document.getElementById('otpPhoneInput');
-        if (loginEmailVal && otpPhoneInput && /^01[0-9]{9}$/.test(loginEmailVal) && !otpPhoneInput.value) {
-            otpPhoneInput.value = loginEmailVal;
-        }
-    } else {
-        if (tabOtp) {
-            tabOtp.classList.remove('active');
-            tabOtp.style.color = '#565959';
-            tabOtp.style.borderBottomColor = 'transparent';
-        }
-        if (tabPassword) {
-            tabPassword.classList.add('active');
-            tabPassword.style.color = '#0284c7';
-            tabPassword.style.borderBottomColor = '#0284c7';
-        }
-        if (panelOtp) panelOtp.classList.add('d-none');
-        if (panelPassword) panelPassword.classList.remove('d-none');
-    }
+    const otp = method === 'otp';
+    document.getElementById('subPanelPasswordLogin').classList.toggle('d-none', otp);
+    document.getElementById('subPanelOtpLogin').classList.toggle('d-none', !otp);
+    if (!otp) return;
+    // the number typed for the password is used here too
+    const typed = document.getElementById('loginEmailInput').value.trim();
+    const phone = document.getElementById('otpPhoneInput');
+    if (typed && !typed.includes('@') && !phone.value) phone.value = typed;
+    if (phone._phoneCheck && phone.value) phone._phoneCheck();
+    phone.focus();
 }
 
 function resetOtpLoginStep() {
@@ -2316,11 +965,12 @@ function startOtpCountdown(seconds = 120) {
 
     if (countdownText) countdownText.classList.remove('d-none');
     if (resendBtn) resendBtn.classList.add('d-none');
-    if (timerSpan) timerSpan.textContent = remaining;
+    const paint = () => { if (timerSpan) timerSpan.textContent = formatTimerDisplay(remaining); };
+    paint();
 
     otpCountdownInterval = setInterval(() => {
         remaining--;
-        if (timerSpan) timerSpan.textContent = remaining;
+        paint();
         if (remaining <= 0) {
             clearInterval(otpCountdownInterval);
             if (countdownText) countdownText.classList.add('d-none');
@@ -2336,10 +986,7 @@ async function sendLoginOtpAction(isResend = false) {
     let rawPhone = (isResend && currentOtpPhone) ? currentOtpPhone : '';
     if (!rawPhone) {
         const checked = Phone.validateField(phoneInput, document.getElementById('otpCountryCodeSelect'), document.getElementById('otpPhoneHint'));
-        if (!checked.ok) {
-            showAlert(checked.message);
-            return;
-        }
+        if (!checked.ok) return;
         rawPhone = checked.value;
         countryCode = checked.code;
     }
@@ -2348,7 +995,7 @@ async function sendLoginOtpAction(isResend = false) {
     const originalText = btn ? btn.innerHTML : '';
     if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> কোড যাচ্ছে…';
+        btn.innerHTML = '<span class="spinner-border " role="status"></span> কোড যাচ্ছে…';
     }
 
     try {
@@ -2389,36 +1036,18 @@ async function sendLoginOtpAction(isResend = false) {
 async function verifyOtpAndSetPasswordAction() {
     hideAlert();
     const codeInput = document.getElementById('otpVerificationCodeInput');
-    const pwdInput = document.getElementById('otpNewPasswordInput');
-    const confirmPwdInput = document.getElementById('otpConfirmPasswordInput');
+    const otpCode = codeInput.value = normalizeDigits(codeInput.value);
+    const password = document.getElementById('otpNewPasswordInput').value;
+    if (otpCode.length !== 6) return fieldError('otpVerificationCodeInput', 'মোবাইলে পাঠানো ৬ সংখ্যার কোডটি লিখুন।');
+    const problem = passwordProblem(password);
+    if (problem) return fieldError('otpNewPasswordInput', problem);
 
-    const otpCode = codeInput?.value?.trim();
-    const password = pwdInput?.value;
-    const confirmPassword = confirmPwdInput?.value;
-
-    if (!otpCode || otpCode.length < 4) {
-        showAlert('মোবাইলে পাঠানো ৬ সংখ্যার কোডটি লিখুন।');
-        codeInput?.focus();
-        return;
-    }
-
-    if (!password || password.length < 8) {
-        showAlert('কমপক্ষে ৮টি অক্ষর দিন।');
-        pwdInput?.focus();
-        return;
-    }
-
-    if (password !== confirmPassword) {
-        showAlert('দুটি পাসওয়ার্ড এক নয়, আবার দেখুন।');
-        confirmPwdInput?.focus();
-        return;
-    }
-
+    let leaving = false;
     const btn = document.getElementById('btnVerifySetPassword');
     const originalText = btn ? btn.innerHTML : '';
     if (btn) {
         btn.disabled = true;
-        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> যাচাই হচ্ছে…';
+        btn.innerHTML = '<span class="spinner-border " role="status"></span> যাচাই হচ্ছে…';
     }
 
     try {
@@ -2426,7 +1055,7 @@ async function verifyOtpAndSetPasswordAction() {
         formData.append('phone', currentOtpPhone);
         formData.append('otp', otpCode);
         formData.append('password', password);
-        formData.append('password_confirmation', confirmPassword);
+        formData.append('password_confirmation', password);
 
         const res = await fetchWithCsrfRetry('{{ route("login.otp.verify-set-password") }}', {
             method: 'POST',
@@ -2436,17 +1065,17 @@ async function verifyOtpAndSetPasswordAction() {
         const data = await res.json();
 
         if (res.ok && data.success) {
-            if (btn) btn.innerHTML = '<i class="fa-solid fa-check me-1"></i> Success!';
+            leaving = true;
             window.location.href = data.redirect_url || '{{ route("my-account") }}';
             return;
         }
 
-        showAlert(data.message || 'OTP verification failed. Please check the code.');
+        showAlert(data.message || 'কোড মেলেনি। আবার দেখে লিখুন।');
     } catch (err) {
         console.error('Verify OTP error:', err);
         showAlert('সার্ভারে সমস্যা হয়েছে, আবার চেষ্টা করুন।');
     } finally {
-        if (btn) {
+        if (btn && !leaving) {
             btn.disabled = false;
             btn.innerHTML = originalText;
         }
@@ -2620,6 +1249,9 @@ document.addEventListener('DOMContentLoaded', function() {
         setRole(initialCategory);
     }
 
+    // on a phone the keyboard would jump up and hide the page
+    if (initialMode !== 'register' && initialTab !== 'otp' && matchMedia('(pointer: fine)').matches) document.getElementById('loginEmailInput').focus();
+
     const captchaBox = document.getElementById('captchaWrapper');
     if (captchaBox && !captchaBox.classList.contains('d-none')) renderGoogleRecaptcha();
 
@@ -2634,14 +1266,14 @@ document.addEventListener('DOMContentLoaded', function() {
             const emailInput = document.getElementById('loginEmailInput');
             const passwordInput = document.getElementById('loginPasswordInput');
 
-            if (!emailInput.value.trim() || !passwordInput.value) {
-                showAlert('ই-মেইল বা মোবাইল নম্বর ও পাসওয়ার্ড লিখুন।');
-                return;
-            }
+            hideAlert();
+            if (!emailInput.value.trim()) return fieldError('loginEmailInput', 'মোবাইল নম্বর বা ই-মেইল লিখুন।');
+            if (!passwordInput.value) return fieldError('loginPasswordInput', 'পাসওয়ার্ড লিখুন।');
+            let leaving = false;
 
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status"></span> লগইন হচ্ছে…';
+                submitBtn.innerHTML = '<span class="spinner-border " role="status"></span> লগইন হচ্ছে…';
             }
 
             const formData = new FormData(form);
@@ -2655,7 +1287,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const data = await response.json();
 
                 if (response.ok && data.success) {
-                    if (submitBtn) submitBtn.innerHTML = 'Success';
+                    leaving = true;
                     window.location.href = data.redirect || '{{ route("my-account") }}';
                     return;
                 }
@@ -2688,11 +1320,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
             } catch (err) {
                 console.error('Login error:', err);
-                form.submit();
+                showAlert('সংযোগ পাওয়া যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।');
             } finally {
-                if (submitBtn) {
+                if (submitBtn && !leaving) {
                     submitBtn.disabled = false;
-                    submitBtn.innerHTML = '<span>লগইন</span>';
+                    submitBtn.textContent = 'লগইন করুন';
                 }
             }
         });

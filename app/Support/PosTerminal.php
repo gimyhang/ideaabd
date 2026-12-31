@@ -244,6 +244,23 @@ class PosTerminal
         return ['subtotal' => $subtotal, 'discount' => $discount, 'percent' => $percent, 'total' => round($subtotal - $discount, 2)];
     }
 
+    /**
+     * The least a seller may take for these lines: the shop's price of each book, or the printed price less the
+     * seller's own discount limit when that is lower. An item typed in by hand counts at the price typed.
+     */
+    public static function sellerFloor(array $lines, int $sellerId): float
+    {
+        $keep = 1 - SellerMoney::maxDiscount($sellerId) / 100;
+        $books = Book::whereIn('id', array_filter(array_column($lines, 'id')))->get()->keyBy('id');
+
+        return round(array_sum(array_map(function ($l) use ($books, $keep) {
+            $book = $books[$l['id'] ?? 0] ?? null;
+            $least = $book ? min(self::unitPrice($book), $book->active_regular_price * $keep) : $l['price'] * $keep;
+
+            return $least * $l['quantity'];
+        }, $lines)), 2);
+    }
+
     public static function newReceiptNo(string $prefix = 'POS'): string
     {
         do {
@@ -270,10 +287,11 @@ class PosTerminal
         return PosRegister::where('status', 'open')->latest('id')->first();
     }
 
-    /** Today's figures for the strip at the top of the terminal. */
-    public static function today(): array
+    /** Today's figures for the strip at the top of the terminal; $only: of one seller (the drawer is always the whole drawer). */
+    public static function today(?int $only = null): array
     {
-        $done = PosSale::whereDate('created_at', today())->where('status', '!=', 'voided');
+        $all = PosSale::whereDate('created_at', today())->when($only, fn ($q) => $q->mine($only));
+        $done = (clone $all)->where('status', '!=', 'voided');
         $register = self::openRegister();
 
         $copies = 0;
@@ -290,15 +308,49 @@ class PosTerminal
             'cash'     => (float) (clone $done)->sum('paid_cash'),
             'online'   => (float) (clone $done)->sum('paid_online'),
             'discount' => (float) (clone $done)->sum('discount'),
-            'voided'   => (int) PosSale::whereDate('created_at', today())->where('status', 'voided')->count(),
+            'voided'   => (int) (clone $all)->where('status', 'voided')->count(),
             'drawer'   => $register ? (float) $register->current_cash : null,
         ];
     }
 
-    public static function recentSales(int $limit = 60): Collection
+    /** False until the database update has run: the counter sells as before, without sellers. */
+    public static function sellersReady(): bool
     {
-        return PosSale::with('cashier:id,name')
+        return SchemaCache::hasColumn('pos_sales', 'seller_id') && SchemaCache::hasColumn('seller_collections', 'pos_sale_id');
+    }
+
+    /** Who a sale can be given to. @return array<int, string> id => name */
+    public static function sellers(): array
+    {
+        if (!self::sellersReady()) {
+            return [];
+        }
+
+        return \App\Models\User::where('role', \App\Models\User::ROLE_SELLER)->where('is_active', true)->where('reg_status', \App\Models\User::STATUS_APPROVED)->orderBy('name')->pluck('name', 'id')->all();
+    }
+
+    /** Today, seller by seller: at the counter and on their own bills. $only: that seller alone. */
+    public static function sellersToday(?int $only = null): array
+    {
+        if (!self::sellersReady()) {
+            return [];
+        }
+        $day = today()->toDateString();
+        $sum = fn ($q) => $q->toBase()->selectRaw('seller_id, COUNT(*) AS n, SUM(total) AS total')->groupBy('seller_id')->get()->keyBy('seller_id');
+        $counter = $sum(PosSale::ofSellers($only, $day, $day));
+        $own = $sum(\App\Models\Bill::sales()->dated($day, $day)->whereIn('seller_id', $only ? [$only] : CashFigures::sellerIds()));
+        $names = \App\Models\User::withTrashed()->whereIn('id', $counter->keys()->merge($own->keys())->unique())->pluck('name', 'id');
+
+        return $names->map(fn ($name, $id) => ['id' => $id, 'name' => $name, 'counter' => (float) ($counter[$id]->total ?? 0), 'counter_bills' => (int) ($counter[$id]->n ?? 0),
+            'own' => (float) ($own[$id]->total ?? 0), 'own_bills' => (int) ($own[$id]->n ?? 0)])->sortByDesc(fn ($p) => $p['counter'] + $p['own'])->values()->all();
+    }
+
+    /** Today's bills; $only: those of one seller. */
+    public static function recentSales(int $limit = 60, ?int $only = null): Collection
+    {
+        return PosSale::with(self::sellersReady() ? ['cashier:id,name', 'seller:id,name'] : ['cashier:id,name'])
             ->whereDate('created_at', today())
+            ->when($only, fn ($q) => $q->mine($only))
             ->latest('id')
             ->take($limit)
             ->get();
@@ -307,6 +359,19 @@ class PosTerminal
     /**
      * The open register's shift: money by method, what the drawer should hold, and today's totals.
      */
+    /** The shift's sales by seller; the office's own come last. Empty when no sale has a seller. */
+    private static function shiftSellers($sales): array
+    {
+        if (!self::sellersReady() || !(clone $sales)->whereNotNull('seller_id')->exists()) {
+            return [];
+        }
+        $rows = (clone $sales)->toBase()->selectRaw('seller_id, COUNT(*) AS bills, SUM(total) AS amount')->groupBy('seller_id')->get();
+        $names = \App\Models\User::withTrashed()->whereIn('id', $rows->pluck('seller_id')->filter())->pluck('name', 'id');
+
+        return $rows->map(fn ($r) => ['name' => $r->seller_id ? ($names[$r->seller_id] ?? '#' . $r->seller_id) : 'অফিসের বিক্রি', 'office' => !$r->seller_id, 'bills' => (int) $r->bills, 'amount' => (float) $r->amount])
+            ->sortBy(fn ($r) => [$r['office'], -$r['amount']])->values()->all();
+    }
+
     public static function shift(): array
     {
         $register = self::openRegister();
@@ -335,6 +400,7 @@ class PosTerminal
             'expected'  => $register ? (float) $register->current_cash : $opening + $cashIn,
             'bills'     => (int) (clone $sales)->count(),
             'methods'   => array_values($byMethod),
+            'sellers'   => self::shiftSellers($sales),
             'date'      => now()->format('d/m/Y h:i A'),
             'cashier'   => auth()->user()?->name,
         ];

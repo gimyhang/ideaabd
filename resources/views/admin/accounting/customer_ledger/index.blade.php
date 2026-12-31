@@ -282,7 +282,7 @@
                             <div class="small text-muted mt-1 d-flex flex-wrap gap-1.5">
                                 @foreach($statement['due_invoices'] as $di)
                                     <span class="badge bg-white text-dark border p-1.5 font-monospace">
-                                        বিল নম্বর{{ $di->invoice_no }} (বাকি: ৳{{ \App\Support\Bn::text(number_format($di->due_amount, 2)) }})
+                                        বিল নম্বর {{ $di->invoice_no }} (বাকি: ৳{{ \App\Support\Bn::text(number_format($di->due_amount, 2)) }})
                                         @if($di->due_date)
                                             <span class="{{ $di->is_overdue ? 'text-danger fw-bold' : 'text-primary' }} ms-1">
                                                 | Exp: {{ \App\Support\Bn::text($di->due_date->format('d/m/y')) }}
@@ -546,7 +546,7 @@
                                 <option value="" data-due="{{ $statement['balance_now'] }}">পুরনো বিল আগে, নিজে থেকে (মোট বাকি ৳{{ \App\Support\Bn::text(number_format($statement['balance_now'], 2)) }})</option>
                                 @foreach($statement['due_invoices'] as $di)
                                     <option value="{{ $di->id }}" data-due="{{ $di->due_amount }}">
-                                        বিল নম্বর{{ $di->invoice_no }} (বাকি: ৳{{ \App\Support\Bn::text(number_format($di->due_amount, 2)) }})
+                                        বিল নম্বর {{ $di->invoice_no }} (বাকি: ৳{{ \App\Support\Bn::text(number_format($di->due_amount, 2)) }})
                                     </option>
                                 @endforeach
                             </select>

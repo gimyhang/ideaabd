@@ -42,9 +42,13 @@
         <p class="small mb-2">এ মাসে প্রাপ্য (হিসাব অনুযায়ী): <b>৳{{ \App\Support\Bn::text(number_format($summary['total'], 2)) }}</b>
             @if($summary['target'] > 0) · টার্গেটের {{ $summary['progress'] }}% @endif</p>
     @endif
+    @php $payDiffers = $canSet && !session('pay_differs') ? app(\App\Services\AppointmentFlow::class)->payDiffers($seller) : []; @endphp
+    @if($payDiffers)
+        <div class="alert alert-warning py-2 small" data-keep>হিসাব স্বাক্ষরিত নিয়োগপত্রের চেয়ে আলাদা: {{ implode('; ', $payDiffers) }}। <a href="{{ route('admin.registrations.appointment', $seller) }}#ap-appoint">পত্রের অঙ্কে ফেরান</a></div>
+    @endif
     @if($canSet)
         <p><a class="s3d-btn s3d-btn--green" href="{{ route('admin.registrations.pay', $seller) }}">বিল যাচাই · পরিশোধ · ইতিহাস</a></p>
-        @if($errors->hasAny(['pay_type', 'monthly_salary', 'commission_percent', 'monthly_target', 'target_bonus', 'start_date', 'tiers.*', 'category_rates.*', 'book_rates.*']))
+        @if($errors->hasAny(['pay_type', 'monthly_salary', 'commission_percent', 'monthly_target', 'target_bonus', 'start_date', 'end_date', 'salary_mode', 'daily_allowance', 'tiers.*', 'category_rates.*', 'book_rates.*']))
             <div class="alert alert-danger py-2 small">{{ $errors->first() }}</div>
         @endif
         <form method="POST" action="{{ route('admin.registrations.pay-plan', $seller) }}" class="row g-3">
@@ -56,9 +60,17 @@
                 </select>
             </div>
             <div class="col-md-4">
-                <label class="form-label small fw-semibold" for="monthly_salary">মাসিক বেতন (৳)</label>
+                <label class="form-label small fw-semibold" for="monthly_salary">সম্মানী (৳)</label>
                 <input type="number" step="0.01" min="0" name="monthly_salary" id="monthly_salary" class="form-control" value="{{ $val('monthly_salary') }}">
             </div>
+            @if(SellerPayPlan::termsReady())
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold" for="salary_mode">সম্মানী কিসের</label>
+                    <select name="salary_mode" id="salary_mode" class="form-select">
+                        @foreach(SellerPayPlan::SALARY_MODES as $k => $label)<option value="{{ $k }}" @selected($val('salary_mode', 'monthly') === $k)>{{ $label }}</option>@endforeach
+                    </select>
+                </div>
+            @endif
             <div class="col-md-4">
                 <label class="form-label small fw-semibold" for="commission_percent">কমিশন (%)</label>
                 <input type="number" step="0.01" min="0" max="100" name="commission_percent" id="commission_percent" class="form-control" value="{{ $val('commission_percent') }}">
@@ -96,7 +108,24 @@
                 <input type="date" name="start_date" id="start_date" class="form-control" value="{{ old('start_date', $plan ? $plan->start_date?->toDateString() : $seller->approved_at?->toDateString()) }}">
                 <div class="form-text">মাসের মাঝে যোগ দিলে প্রথম মাসের বেতন সেই দিন থেকে হিসাব হবে।</div>
             </div>
+            @if(SellerPayPlan::termsReady())
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold" for="plan_end">সম্মানীর শেষ দিন</label>
+                    <input type="date" name="end_date" id="plan_end" class="form-control" value="{{ old('end_date', $plan?->end_date?->toDateString()) }}">
+                    <div class="form-text">এর পরে আর সম্মানী জমবে না। শেষ না থাকলে খালি রাখুন।</div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-semibold" for="daily_allowance">উপস্থিত প্রতিদিনের ভাতা (৳)</label>
+                    <input type="number" step="0.01" min="0" name="daily_allowance" id="daily_allowance" class="form-control" value="{{ $val('daily_allowance') }}">
+                </div>
+            @endif
             @include('admin.partials.seller-rates')
+            @if(session('pay_differs'))
+                <div class="col-12"><div class="alert alert-warning mb-0" data-keep>
+                    <strong>স্বাক্ষরিত নিয়োগপত্রের সঙ্গে মিলছে না:</strong> {{ implode('; ', session('pay_differs')) }}।
+                    <label class="d-block mt-2"><input type="checkbox" class="form-check-input" name="differs_ok" value="1"> জেনেশুনে পত্রের চেয়ে আলাদা হিসাব রাখছি</label>
+                </div></div>
+            @endif
             <div class="col-12"><button type="submit" class="s3d-btn">বেতন / কমিশন সংরক্ষণ করুন</button></div>
         </form>
     @else

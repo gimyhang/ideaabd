@@ -72,6 +72,48 @@ final class OrderInvoiceLink
         }));
     }
 
+    /**
+     * The money received on an order, as payments for its bill: each on its own day, with what was given back taken off.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function received(Order $order): array
+    {
+        $paid = round($order->amountPaid(), 2);
+        $first = ($order->created_at ?? now())->toDateString();
+        $parts = [];
+        $cut = function (float $less) use (&$parts): void {
+            for ($i = count($parts) - 1; $i >= 0 && $less > 0.004; $i--) {
+                $use = min($less, $parts[$i]['amount']);
+                $parts[$i]['amount'] = round($parts[$i]['amount'] - $use, 2);
+                $less -= $use;
+            }
+        };
+        foreach ($order->paymentLines() as $line) {
+            if ((float) $line->amount < 0) {
+                $cut(-(float) $line->amount);
+                continue;
+            }
+            $parts[] = [
+                'payment_date'    => $line->paid_on ? substr((string) $line->paid_on, 0, 10) : $first,
+                'amount'          => round((float) $line->amount, 2),
+                'payment_method'  => $line->method ?: ($order->payment_method ?: 'cash'),
+                'transaction_ref' => $line->transaction_id,
+                'note'            => 'অনলাইন অর্ডার থেকে পাওয়া টাকা',
+            ];
+        }
+        $gap = round($paid - array_sum(array_column($parts, 'amount')), 2);
+        if ($gap > 0.004) {
+            // received before payments were written line by line
+            array_unshift($parts, ['payment_date' => $first, 'amount' => $gap, 'payment_method' => $order->payment_method ?: 'cash',
+                'transaction_ref' => $order->transaction_id, 'note' => 'অনলাইন অর্ডার থেকে পাওয়া টাকা']);
+        } elseif ($gap < -0.004) {
+            $cut(-$gap);
+        }
+
+        return array_values(array_filter($parts, fn ($p) => $p['amount'] > 0.004));
+    }
+
     /** Brings the money on the bill to what the order holds. */
     public static function matchPaid(IdeaInvoice $invoice, Order $order): void
     {

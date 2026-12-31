@@ -77,9 +77,14 @@ class IdeaAccountingController extends Controller
         $dated = fn ($q, string $column) => $q
             ->when($dateFrom, fn ($x) => $x->whereDate($column, '>=', $dateFrom))
             ->when($dateTo, fn ($x) => $x->whereDate($column, '<=', $dateTo));
-        $found = fn ($q, array $columns) => $q->when($search !== '', fn ($x) => $x->where(function ($w) use ($columns, $like) {
+        // titles inside "items" are kept as JSON, Bangla letters written as \u09xx; MySQL also reads "\" in a pattern as an escape
+        $inJson = '%' . str_replace('\\', DB::getDriverName() === 'sqlite' ? '\\' : '\\\\', trim((string) json_encode($search), '"')) . '%';
+        $found = fn ($q, array $columns) => $q->when($search !== '', fn ($x) => $x->where(function ($w) use ($columns, $like, $inJson) {
             foreach ($columns as $column) {
                 $w->orWhere($column, 'like', $like);
+                if (in_array($column, ['items', 'items_json'], true)) {
+                    $w->orWhere($column, 'like', $inJson);
+                }
             }
         }));
         $methodLike = fn ($q, string $column = 'payment_method') => $q->when($paymentMethod, fn ($x) => $x->where($column, 'like', "%{$paymentMethod}%"));
@@ -90,7 +95,8 @@ class IdeaAccountingController extends Controller
             'unpaid'  => $q->whereRaw("({$paid}) <= 0 AND {$total} > 0"),
             default   => $q,
         };
-        $booksOnly = ! $category || $category === 'books';   // orders, counter sales and seller bills have no other category
+        $booksOnly = ! $category || $category === 'books';   // counter sales and seller bills are of books alone
+        $goods = \App\Support\OrderGoods::class;               // an order may hold books, stationery and other goods together
 
         $streams = [
             'entry' => [$has('idea_accounting_entries') && in_array($stream, ['all', 'income', 'expense'], true) && ! in_array($paymentStatus, ['partial', 'unpaid'], true), 'entry_date', 'হিসাবের এন্ট্রি', IdeaAccountingEntry::class, ['creator', 'invoice'],
@@ -114,19 +120,19 @@ class IdeaAccountingController extends Controller
                     })
                     ->when($category, fn ($q) => $q->where(fn ($w) => $w->where('sales_category', $category)->when($category === 'books', fn ($x) => $x->orWhereNull('sales_category'))))
                     ->when($paymentStatus, fn ($q) => $q->where('payment_status', $paymentStatus)->when(! $type, fn ($x) => $x->whereIn('type', ['invoice', 'challan']))),
-                    ['invoice_no', 'customer_name', 'customer_org', 'customer_phone', 'customer_email', 'reference_no', 'subject', 'notes'])],
-            'order' => [$has('orders') && $booksOnly && in_array($stream, ['all', 'online'], true), 'created_at', 'অনলাইন অর্ডার', Order::class, ['book'],
-                fn () => $found($moneyState($methodLike(Order::query())
+                    ['invoice_no', 'customer_name', 'customer_org', 'customer_phone', 'customer_email', 'reference_no', 'subject', 'notes', 'items'])],
+            'order' => [$has('orders') && in_array($stream, ['all', 'online'], true), 'created_at', 'অনলাইন অর্ডার', Order::class, ['book'],
+                fn () => $found($moneyState($methodLike($goods::scope(Order::query(), $category))
                     ->when($stream === 'all', fn ($q) => $q->whereNotIn('order_number', CashFigures::billedOrders()))
                     ->when($paymentStatus, fn ($q) => $q->counted()), Order::paidSql(), 'total_amount'),
-                    ['order_number', 'customer_name', 'customer_phone', 'customer_address', 'tracking_code', 'transaction_id'])],
+                    ['order_number', 'customer_name', 'customer_phone', 'customer_address', 'tracking_code', 'transaction_id', 'items'])],
             'pos' => [$has('pos_sales') && $booksOnly && in_array($stream, ['all', 'offline'], true), 'created_at', 'কাউন্টার বিক্রি', PosSale::class, ['cashier', 'register'],
                 fn () => $found($moneyState($methodLike(PosSale::query())
                     ->when($paymentStatus, fn ($q) => $q->where('status', '!=', 'voided')), 'paid_cash + paid_online', 'total'),
-                    ['receipt_no', 'customer_name', 'customer_phone', 'trx_id', 'notes'])],
+                    ['receipt_no', 'customer_name', 'customer_phone', 'trx_id', 'notes', 'items_json'])],
             'bill' => [$has('bills') && $booksOnly && in_array($stream, ['all', 'offline'], true), 'bill_date', 'সেলার বিল', Bill::class, ['seller', 'customer'],
                 fn () => $found($moneyState($methodLike(Bill::once()), 'paid_amount', 'total'),
-                    ['bill_no', 'customer_name', 'customer_phone', 'customer_org', 'notes'])],
+                    ['bill_no', 'customer_name', 'customer_phone', 'customer_org', 'notes', 'items'])],
             'purchase' => [$has('publisher_purchases') && in_array($stream, ['all', 'expense', 'purchases'], true), 'purchase_date', 'ক্রয়', PublisherPurchase::class, ['publisher'],
                 fn () => $found($moneyState($methodLike(PublisherPurchase::query(), 'payment_type')
                     ->when($category, fn ($q) => $q->where(fn ($w) => $w->where('purchase_category', $category)->when($category === 'books', fn ($x) => $x->orWhereNull('purchase_category')))), 'paid_amount', 'grand_total'),
@@ -309,6 +315,8 @@ class IdeaAccountingController extends Controller
             'this_month_net'       => $thisMonthNet,
         ];
 
+        $preOrders = \App\Support\PreOrders::ready() ? \App\Support\PreOrders::money() : null;
+
         // Legacy compatibility variables for existing partials/modals
         $entries = $paginatedRecords;
         $totalIncome = $incomeLedgerTotal;
@@ -336,7 +344,7 @@ class IdeaAccountingController extends Controller
             'totalIncome', 'totalExpense', 'netBalance', 'todayIncome', 'todayExpense',
             'thisMonthIncome', 'thisMonthExpense', 'thisMonthNet', 'totalInvoiced',
             'totalInvoicePaid', 'totalInvoiceDue', 'categories', 'expenseBreakdown',
-            'incomeBreakdown', 'trendMonths', 'trendIncome', 'trendExpense', 'invoiceSettings', 'streamErrors'
+            'incomeBreakdown', 'trendMonths', 'trendIncome', 'trendExpense', 'invoiceSettings', 'streamErrors', 'preOrders'
         ));
     }
 
@@ -540,6 +548,14 @@ class IdeaAccountingController extends Controller
                 'category' => $r->category_label, 'amount' => $r->total_amount, 'entry_date' => $r->date->toDateString(), 'payment_method' => $r->payment_method, 'party_name' => $r->party_name, 'notes' => $r->notes]));
     }
 
+    /** "প্রথম বইয়ের নাম ও আরও ২টি" */
+    private static function titles(mixed $items): string
+    {
+        $titles = array_values(array_filter(array_map(fn ($i) => is_array($i) ? trim((string) ($i['title'] ?? $i['name'] ?? '')) : '', (array) $items)));
+
+        return $titles ? $titles[0] . (count($titles) > 1 ? ' ও আরও ' . \App\Support\Bn::num(count($titles) - 1) . 'টি' : '') : '';
+    }
+
     protected function buildAccountingRecord(string $stream, mixed $item, array $syncedOrdersMap = []): object
     {
         if ($stream === 'entry') {
@@ -563,8 +579,8 @@ class IdeaAccountingController extends Controller
                 'reference_no'            => $item->voucher_no,
                 'date'                    => $date,
                 'invoice_date'            => $date,
-                'party_name'              => $item->party_name ?: ($isIncome ? 'Owner / Client' : 'Office / Vendor'),
-                'customer_name'           => $item->party_name ?: ($isIncome ? 'Owner / Client' : 'Office / Vendor'),
+                'party_name'              => $item->party_name ?: ($isIncome ? 'নাম লেখা নেই' : 'অফিস'),
+                'customer_name'           => $item->party_name ?: ($isIncome ? 'নাম লেখা নেই' : 'অফিস'),
                 'party_phone'             => null,
                 'customer_phone'          => null,
                 'party_org'               => null,
@@ -573,7 +589,7 @@ class IdeaAccountingController extends Controller
                 'customer_address'        => null,
                 'category'                => $item->category ?: ($isIncome ? 'General Income' : 'Miscellaneous Expense'),
                 'sales_category'          => 'ledger',
-                'category_label'          => $item->category ?: ($isIncome ? 'General Income' : 'Miscellaneous Expense'),
+                'category_label'          => $item->category ?: ($isIncome ? 'সাধারণ আয়' : 'অন্যান্য খরচ'),
                 'items_count'             => 1,
                 'items_summary'           => $item->title,
                 'total_amount'            => $amount,
@@ -602,7 +618,9 @@ class IdeaAccountingController extends Controller
         }
 
         if ($stream === 'order') {
-            $bookTitle = $item->book?->title ?? 'Book Order';
+            $goods = $item->lineItems();
+            $kinds = \App\Support\OrderGoods::of($item);
+            $bookTitle = $goods ? $goods[0]['title'] . (count($goods) > 1 ? ' ও আরও ' . \App\Support\Bn::num(count($goods) - 1) . 'টি' : '') : 'অনলাইন অর্ডার';
             $paid = $item->amountPaid();
             $due = $item->amountDue();
             $payStatus = ! \App\Support\OrderEffects::isLive($item) ? ($item->payment_status === 'refunded' ? 'refunded' : 'cancelled') : (($due <= 0.001) ? 'paid' : ($paid > 0.001 ? 'partial' : 'unpaid'));
@@ -632,15 +650,15 @@ class IdeaAccountingController extends Controller
                 'customer_name'           => $item->customer_name ?: 'Online Customer',
                 'party_phone'             => $item->customer_phone,
                 'customer_phone'          => $item->customer_phone,
-                'party_org'               => $item->district ? "District: {$item->district}" : null,
-                'customer_org'            => $item->district ? "District: {$item->district}" : null,
+                'party_org'               => $item->district ? "জেলা: {$item->district}" : null,
+                'customer_org'            => $item->district ? "জেলা: {$item->district}" : null,
                 'party_address'           => $item->customer_address,
                 'customer_address'        => $item->customer_address,
-                'category'                => 'books',
-                'sales_category'          => 'books',
-                'category_label'          => 'Books & Publications',
-                'items_count'             => (int) ($item->quantity ?: 1),
-                'items_summary'           => "{$bookTitle} (Qty: " . ($item->quantity ?: 1) . ")",
+                'category'                => $kinds[0],
+                'sales_category'          => $kinds[0],
+                'category_label'          => \App\Support\OrderGoods::label($kinds),
+                'items_count'             => (int) (array_sum(array_column($goods, 'qty')) ?: 1),
+                'items_summary'           => $bookTitle,
                 'total_amount'            => (float) $item->total_amount,
                 'grand_total'             => (float) $item->total_amount,
                 'paid_amount'             => $paid,
@@ -674,7 +692,7 @@ class IdeaAccountingController extends Controller
             $payStatus = ($item->status === 'voided') ? 'voided' : ($due <= 0.001 ? 'paid' : ($paid > 0 ? 'partial' : 'unpaid'));
             $date = $item->created_at ? Carbon::parse($item->created_at) : null;
             $docNo = $item->receipt_no ?: ('POS-' . $item->id);
-            $cashierName = $item->cashier?->name ?? 'Stall Operator';
+            $cashierName = $item->cashier?->name ?? 'স্টল অপারেটর';
 
             return (object) [
                 'id'                      => $item->id,
@@ -696,13 +714,13 @@ class IdeaAccountingController extends Controller
                 'customer_name'           => $item->customer_name ?: 'Counter Customer',
                 'party_phone'             => $item->customer_phone,
                 'customer_phone'          => $item->customer_phone,
-                'party_org'               => "Cashier: {$cashierName}",
-                'customer_org'            => "Cashier: {$cashierName}",
+                'party_org'               => "কাউন্টার: {$cashierName}",
+                'customer_org'            => "কাউন্টার: {$cashierName}",
                 'party_address'           => 'Amar Ekushey Book Fair Stall',
                 'customer_address'        => 'Amar Ekushey Book Fair Stall',
                 'category'                => 'books',
                 'sales_category'          => 'books',
-                'category_label'          => 'Books & Publications',
+                'category_label'          => 'বই',
                 'items_count'             => is_array($item->items_json) ? count($item->items_json) : 1,
                 'items_summary'           => is_array($item->items_json) ? count($item->items_json) . ' Books Sold' : 'Book Sale',
                 'total_amount'            => $total,
@@ -731,7 +749,7 @@ class IdeaAccountingController extends Controller
         }
 
         if ($stream === 'bill') {
-            $sellerName = $item->seller?->name ?? 'Seller Store';
+            $sellerName = $item->seller?->name ?? 'সেলার স্টোর';
             $paid = (float) $item->paid_amount;
             $due = (float) $item->due_amount;
             $payStatus = ($due <= 0.001 && $item->total > 0.001) ? 'paid' : ($paid > 0.001 ? 'partial' : 'unpaid');
@@ -758,15 +776,15 @@ class IdeaAccountingController extends Controller
                 'customer_name'           => $item->customer_name ?: $sellerName,
                 'party_phone'             => $item->customer_phone,
                 'customer_phone'          => $item->customer_phone,
-                'party_org'               => "Seller: {$sellerName}",
-                'customer_org'            => "Seller: {$sellerName}",
+                'party_org'               => "সেলার: {$sellerName}",
+                'customer_org'            => "সেলার: {$sellerName}",
                 'party_address'           => $item->customer_address,
                 'customer_address'        => $item->customer_address,
                 'category'                => 'books',
                 'sales_category'          => 'books',
-                'category_label'          => 'Books & Stationery',
+                'category_label'          => 'বই',
                 'items_count'             => is_array($item->items) ? count($item->items) : 1,
-                'items_summary'           => is_array($item->items) ? count($item->items) . ' Items' : 'Sales Bill',
+                'items_summary'           => self::titles($item->items) ?: 'সেলার বিল',
                 'total_amount'            => (float) $item->total,
                 'grand_total'             => (float) $item->total,
                 'paid_amount'             => $paid,
@@ -793,7 +811,7 @@ class IdeaAccountingController extends Controller
         }
 
         if ($stream === 'purchase') {
-            $supplierName = $item->party_name ?: 'Supplier';
+            $supplierName = $item->party_name ?: 'সরবরাহকারী';
             $paid = (float) $item->paid_amount;
             $due = (float) $item->due_amount;
             $payStatus = ($due <= 0.001 && $item->grand_total > 0.001) ? 'paid' : ($paid > 0.001 ? 'partial' : 'unpaid');
@@ -826,7 +844,7 @@ class IdeaAccountingController extends Controller
                 'customer_address'        => $item->vendor_address,
                 'category'                => $item->purchase_category ?: 'books',
                 'sales_category'          => $item->purchase_category ?: 'books',
-                'category_label'          => 'Raw Materials & Book Purchase',
+                'category_label'          => 'ক্রয়',
                 'items_count'             => 1,
                 'items_summary'           => 'Publisher & Press Supply Bill',
                 'total_amount'            => (float) $item->grand_total,
@@ -902,14 +920,14 @@ class IdeaAccountingController extends Controller
             'category'                => $item->sales_category ?: 'books',
             'sales_category'          => $item->sales_category ?: 'books',
             'category_label'          => match($item->sales_category) {
-                'printing_goods' => 'Printing',
-                'pvc_banner'     => 'PVC & Banner',
-                'stationery'     => 'Stationery',
-                'books'          => 'Books',
-                default          => (ucfirst((string)($item->sales_category ?: 'General'))),
+                'printing_goods' => 'ছাপার কাজ',
+                'pvc_banner'     => 'ব্যানার',
+                'stationery'     => 'স্টেশনারি',
+                'books'          => 'বই',
+                default          => (ucfirst((string)($item->sales_category ?: 'সাধারণ'))),
             },
             'items_count'             => is_array($item->items) ? count($item->items) : 1,
-            'items_summary'           => is_array($item->items) ? count($item->items) . ' Items' : ($item->subject ?: 'Sales Invoice'),
+            'items_summary'           => self::titles($item->items) ?: ($item->subject ?: 'বিল'),
             'total_amount'            => (float) $item->grand_total,
             'grand_total'             => (float) $item->grand_total,
             'paid_amount'             => $isProposal ? 0.0 : (float) $item->paid_amount,
@@ -1104,7 +1122,8 @@ class IdeaAccountingController extends Controller
      */
     public function syncOrderToInvoice(Order $order): RedirectResponse
     {
-        $existing = IdeaInvoice::where('reference_no', $order->order_number)->first();
+        // a quotation may carry the same number: that is not the bill of this order
+        $existing = \App\Support\OrderInvoiceLink::invoiceOf($order);
         if ($existing) {
             return redirect()->route('admin.accounting.invoices.show', $existing->id)
                 ->with('info', "এই অর্ডারের জন্য ইতিমধ্যে ইনভয়েস #{$existing->invoice_no} তৈরি করা আছে।");
@@ -1116,7 +1135,8 @@ class IdeaAccountingController extends Controller
 
         $invoice = \App\Support\OrderInvoiceLink::quietly(fn () => DB::transaction(function () use ($order) {
             // Re-check inside the transaction so a double click cannot create two invoices.
-            if (IdeaInvoice::where('reference_no', $order->order_number)->lockForUpdate()->exists()) {
+            Order::whereKey($order->id)->lockForUpdate()->first();
+            if (\App\Support\OrderInvoiceLink::invoiceOf($order)) {
                 return null;
             }
 
@@ -1130,6 +1150,7 @@ class IdeaAccountingController extends Controller
                 'customer_name'    => $order->customer_name ?: 'সম্মানিত অনলাইন ক্রেতা',
                 'customer_phone'   => $order->customer_phone,
                 'customer_address' => $order->customer_address,
+                // the day of the sale, so the month's sales stay the same whether the order has a bill or not
                 'invoice_date'     => $order->created_at ? $order->created_at->format('Y-m-d') : date('Y-m-d'),
                 'tax'              => 0,
                 'paid_amount'      => 0,
@@ -1140,15 +1161,9 @@ class IdeaAccountingController extends Controller
                 'created_by'       => IdeaInvoicePayment::actorId(),
             ]);
 
-            // what was received so far, part or whole
-            if ($order->amountPaid() > 0) {
-                IdeaInvoicePayment::record($invoice, [
-                    'payment_date'    => $invoice->invoice_date,
-                    'amount'          => $order->amountPaid(),
-                    'payment_method'  => $order->payment_method ?: 'cash',
-                    'transaction_ref' => $order->transaction_id,
-                    'note'            => 'অনলাইন অর্ডার থেকে পাওয়া টাকা',
-                ], IdeaInvoicePayment::actorId());
+            // what was received so far, each part on the day it came
+            foreach (\App\Support\OrderInvoiceLink::received($order) as $part) {
+                IdeaInvoicePayment::record($invoice, $part, IdeaInvoicePayment::actorId());
             }
 
             $invoice->recalculatePayments();
@@ -1157,7 +1172,7 @@ class IdeaAccountingController extends Controller
         }));
 
         if (!$invoice) {
-            $existing = IdeaInvoice::where('reference_no', $order->order_number)->first();
+            $existing = \App\Support\OrderInvoiceLink::invoiceOf($order);
 
             return redirect()->route('admin.accounting.invoices.show', $existing->id)
                 ->with('info', "এই অর্ডারের জন্য ইতিমধ্যে ইনভয়েস #{$existing->invoice_no} তৈরি করা আছে।");
@@ -1555,6 +1570,7 @@ class IdeaAccountingController extends Controller
             'emailed_at',
             'email_logs',
             'stock_moves',      // the copy has taken no books yet
+            'delivered_on',
         ]);
         // the older dues are asked for on the first paper already
         $cloned->grand_total = round((float) $invoice->grand_total - (float) $invoice->previous_due, 2);
@@ -1849,18 +1865,7 @@ class IdeaAccountingController extends Controller
             if (isset($seenKeys[$key])) continue;
             $seenKeys[$key] = true;
 
-            $clientDue = (float)IdeaInvoice::whereIn('type', ['invoice', 'challan'])
-                ->where('due_amount', '>', 0)
-                ->where(function ($sub) use ($name, $phone) {
-                    if (!empty($name) && !empty($phone)) {
-                        $sub->where('customer_name', $name)->orWhere('customer_phone', $phone);
-                    } elseif (!empty($name)) {
-                        $sub->where('customer_name', $name);
-                    } else {
-                        $sub->where('customer_phone', $phone);
-                    }
-                })
-                ->sum('due_amount');
+            $clientDue = \App\Support\CustomerDues::owedBy($name, $phone);
 
             $results->push([
                 'id'            => 'inv_' . $inv->id,
@@ -1901,18 +1906,7 @@ class IdeaAccountingController extends Controller
             $designation = $regData['designation'] ?? '';
             $address = $regData['address'] ?? ($user->address ?? '');
 
-            $clientDue = (float)IdeaInvoice::whereIn('type', ['invoice', 'challan'])
-                ->where('due_amount', '>', 0)
-                ->where(function ($sub) use ($name, $phone) {
-                    if (!empty($name) && !empty($phone)) {
-                        $sub->where('customer_name', $name)->orWhere('customer_phone', $phone);
-                    } elseif (!empty($name)) {
-                        $sub->where('customer_name', $name);
-                    } else {
-                        $sub->where('customer_phone', $phone);
-                    }
-                })
-                ->sum('due_amount');
+            $clientDue = \App\Support\CustomerDues::owedBy($name, $phone);
 
             $roleLabel = match($user->role) {
                 'seller'    => 'রেজিস্টার্ড সেলার (Registered Seller)',
@@ -2087,17 +2081,7 @@ class IdeaAccountingController extends Controller
             ]);
         }
 
-        $query = IdeaInvoice::whereIn('type', ['invoice', 'challan'])
-            ->where('due_amount', '>', 0)
-            ->where(function ($q) use ($name, $phone) {
-                if (!empty($name) && !empty($phone)) {
-                    $q->where('customer_name', $name)->orWhere('customer_phone', $phone);
-                } elseif (!empty($name)) {
-                    $q->where('customer_name', $name);
-                } else {
-                    $q->where('customer_phone', $phone);
-                }
-            });
+        $query = \App\Support\CustomerDues::bills($name, $phone)->where('due_amount', '>', 0);
 
         if ($excludeId) {
             $query->where('id', '!=', $excludeId);
@@ -2172,6 +2156,8 @@ class IdeaAccountingController extends Controller
             'customer_address'     => 'nullable|string|max:255',
             'invoice_date'         => 'required|date',
             'due_date'             => 'nullable|date|after_or_equal:invoice_date',
+            'is_preorder'          => 'nullable|boolean',
+            'expected_on'          => 'nullable|date|after:2020-01-01|before:2100-01-01',
             'valid_until'          => ($isProposal ? 'required' : 'nullable') . '|date|after_or_equal:invoice_date',
             'discount'             => 'nullable|numeric|min:0',
             'tax'                  => 'nullable|numeric|min:0',
@@ -2204,6 +2190,18 @@ class IdeaAccountingController extends Controller
             'valid_until.after_or_equal' => 'বৈধতার তারিখ ডকুমেন্টের তারিখের আগে হতে পারবে না।',
             'due_date.after_or_equal'    => 'পরিশোধের শেষ তারিখ ডকুমেন্টের তারিখের আগে হতে পারবে না।',
         ]);
+    }
+
+    /** Whether the goods are still to come, and by when. A form without the box leaves it as it was. */
+    private static function promise(array $validated, bool $saidNo = false): array
+    {
+        if (! isset($validated['is_preorder']) || ! \App\Support\PreOrders::ready() || ! in_array($validated['type'], ['invoice', 'challan'], true)) {
+            return [];
+        }
+        $yes = (bool) $validated['is_preorder'];
+
+        // an unticked box is no answer yet, so the sale may still be suggested
+        return ['is_preorder' => $yes ?: ($saidNo ? false : null), 'expected_on' => $yes ? ($validated['expected_on'] ?? null) : null];
     }
 
     /**
@@ -2376,7 +2374,7 @@ class IdeaAccountingController extends Controller
                     'notes'                => $validated['notes'] ?? null,
                     'terms_conditions'     => $validated['terms_conditions'] ?? null,
                     'created_by'           => $userId,
-                ]);
+                ] + self::promise($validated));
 
                 if ($paid > 0) {
                     IdeaInvoicePayment::record($invoice, [
@@ -2426,16 +2424,8 @@ class IdeaAccountingController extends Controller
         $customerDueCount = ($invoice->due_amount > 0) ? 1 : 0;
 
         if (!empty($custName) || !empty($custPhone)) {
-            $allCustomerInvoices = IdeaInvoice::whereIn('type', ['invoice', 'challan'])
-                ->where(function ($q) use ($custName, $custPhone) {
-                    if (!empty($custName) && !empty($custPhone)) {
-                        $q->where('customer_name', $custName)->orWhere('customer_phone', $custPhone);
-                    } elseif (!empty($custName)) {
-                        $q->where('customer_name', $custName);
-                    } else {
-                        $q->where('customer_phone', $custPhone);
-                    }
-                })
+            // the same person as in the customer ledger: name and number together
+            $allCustomerInvoices = \App\Support\CustomerDues::scope(IdeaInvoice::whereIn('type', ['invoice', 'challan']), $custName, $custPhone)
                 ->orderBy('invoice_date', 'asc')
                 ->get();
 
@@ -2534,7 +2524,7 @@ class IdeaAccountingController extends Controller
                     'payment_method'       => $validated['payment_method'],
                     'notes'                => $validated['notes'] ?? null,
                     'terms_conditions'     => $validated['terms_conditions'] ?? null,
-                ]);
+                ] + self::promise($validated, $invoice->is_preorder === false));
 
                 // Synchronize single initial advance payment if modified from edit form
                 if ($acceptsPayments) {

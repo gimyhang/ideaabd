@@ -24,7 +24,7 @@
             <div class="flex-grow-1" style="min-width: 200px">
                 <h2 class="h5 fw-bold mb-1">{{ $seller->name }}</h2>
                 <div class="small">@if($seller->phone)<a href="tel:{{ $seller->phone }}">{{ $seller->phone }}</a>@endif
-                    @if($plan) · {{ SellerPayPlan::PAY_TYPES[$plan->pay_type] ?? '' }}@if($plan->hasSalary()) · মাসে {{ $tk($plan->monthly_salary) }}@endif @if($plan->hasCommission()) · {{ Bn::digits($rate($plan->commission_percent)) }}% {{ SellerPayPlan::BASES[$plan->commission_base] ?? '' }}@endif
+                    @if($plan) · {{ SellerPayPlan::PAY_TYPES[$plan->pay_type] ?? '' }}@if($plan->hasSalary()) · {{ $plan->salaryText() }}@endif @if($plan->hasCommission()) · {{ Bn::digits($rate($plan->commission_percent)) }}% {{ SellerPayPlan::BASES[$plan->commission_base] ?? '' }}@endif
                     @endif</div>
                 <div class="small">
                     @if($account['number'] ?? null)টাকা পাঠানোর অ্যাকাউন্ট: <b>{{ \App\Support\Bn::text(SellerPayout::METHODS[$account['method'] ?? ''] ?? '') }} {{ \App\Support\Bn::text($account['number']) }}</b>@if($account['name'] ?? null) ({{ \App\Support\Bn::text($account['name']) }})@endif <span class="badge bg-success">যাচাই করা</span>

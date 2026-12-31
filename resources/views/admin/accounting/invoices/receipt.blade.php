@@ -54,7 +54,7 @@
 
         @if($invoice)
             <a href="{{ route('admin.accounting.invoices.show', $invoice->id) }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-                <i class="fa-solid fa-arrow-left me-1"></i> বিল নম্বর{{ $invoice->invoice_no }}
+                <i class="fa-solid fa-arrow-left me-1"></i> বিল নম্বর {{ $invoice->invoice_no }}
             </a>
         @endif
 

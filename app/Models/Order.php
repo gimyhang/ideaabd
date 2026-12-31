@@ -56,6 +56,9 @@ class Order extends Model
         'return_status',
         'delivery_slot',
         'substitute',
+        'is_preorder',
+        'expected_on',
+        'delivered_on',
     ];
 
     /** What a grocery buyer wants when something has run out by the time it is packed. */
@@ -78,6 +81,9 @@ class Order extends Model
         'points_used' => 'integer',
         'commission_amount' => 'float',
         'return_requested_at' => 'datetime',
+        'is_preorder' => 'boolean',
+        'expected_on' => 'date',
+        'delivered_on' => 'date',
     ];
 
     protected static function booted()
@@ -88,6 +94,11 @@ class Order extends Model
                 \App\Support\SellerMoney::attachByCoupon($order);
             } catch (\Throwable $e) {
                 report($e);   // a seller's commission must never stop a customer's order
+            }
+            try {
+                \App\Support\PreOrders::stamp($order);
+            } catch (\Throwable $e) {
+                report($e);
             }
             if (empty($order->order_number)) {
                 $order->order_number = static::generateOrderNumber();
@@ -113,6 +124,9 @@ class Order extends Model
 
         // "paid" means the whole bill was received; any other status keeps what was recorded (App\Support\OrderPayment)
         static::saving(function (Order $order) {
+            if ($order->isDirty('status') && \App\Support\PreOrders::ready()) {
+                $order->delivered_on = $order->status === 'delivered' ? ($order->delivered_on ?? today()) : null;
+            }
             // a paid order whose bill grew is no longer fully paid: what was received stays, the rest is due
             if ($order->exists && $order->isDirty('total_amount') && ! $order->isDirty('payment_status') && $order->payment_status === 'paid'
                 && \App\Support\SchemaCache::hasColumn('orders', 'paid_amount')) {

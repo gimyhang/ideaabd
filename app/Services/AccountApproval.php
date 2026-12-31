@@ -22,6 +22,22 @@ class AccountApproval
 {
     public function __construct(private AdminAccessService $access) {}
 
+    /**
+     * A sales representative is approved only on a letter signed by both sides, with the pay of that letter in the accounts:
+     * this holds for every page. A shop, and a representative who is approved already, need none.
+     */
+    public function requireLetter(User $user, string $role): void
+    {
+        $before = AccountRole::current($user);
+        if ($role !== 'seller' || \App\Support\Appointment::isShop($user) || ($before === 'seller' && $user->reg_status === User::STATUS_APPROVED)
+            || ($user->reg_status === User::STATUS_APPROVED && in_array('seller', AccountRole::extras($user), true))) {
+            return;
+        }
+        if ($why = app(AppointmentFlow::class)->blocks($user)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['status' => "{$user->name}: {$why} দোকান বা প্রতিষ্ঠান হলে আবেদনে ধরন \"প্রতিষ্ঠান / বুকশপ\" বাছুন, তাহলে নিয়োগপত্র লাগবে না।"]);
+        }
+    }
+
     /** @return string|null something the administrator should know */
     public function approve(User $user, ?string $role = null, bool $keep = false): ?string
     {
@@ -31,6 +47,7 @@ class AccountApproval
         $again = $user->reg_status === User::STATUS_APPROVED && $user->is_active && ($user->role === $role || AccountRole::key($user->role) === $role || in_array($role, AccountRole::extras($user), true));
 
         if (!$again) {
+            $this->requireLetter($user, $role);
             AccountRole::grant($user, $role, $keep);
             $user->fill([
                 'reg_status'        => User::STATUS_APPROVED,
@@ -229,7 +246,8 @@ class AccountApproval
     private function mail(User $user, \Illuminate\Mail\Mailable $mail): void
     {
         if (AccountRole::realEmail($user->email)) {
-            $this->safely(fn () => Mail::to($user->email)->send($mail));
+            // an approval that is rolled back has told nobody
+            DB::afterCommit(fn () => $this->safely(fn () => Mail::to($user->email)->send($mail)));
         }
     }
 

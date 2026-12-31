@@ -23,7 +23,7 @@
                 @endif
             @endif
             @if($payPlan->hasSalary())
-                <div class="s3d-stat"><small>আজ পর্যন্ত বেতন (মাসে ৳{{ Bn::num($pay['salary']) }})</small><b>৳{{ Bn::num($pay['accrued']) }}</b></div>
+                <div class="s3d-stat"><small>আজ পর্যন্ত সম্মানী (এ মাসে ৳{{ Bn::num($pay['salary']) }}@if($payPlan->forTerm()), {{ $payPlan->salaryText() }}@endif)</small><b>৳{{ Bn::num($pay['accrued']) }}</b></div>
             @endif
             <div class="s3d-stat s3d-stat--green"><small>{{ $pay['due_now'] < 0 ? 'বেশি নেওয়া হয়েছে' : 'এখন পাওনা' }}</small><b>৳{{ Bn::num(abs($pay['due_now'])) }}</b></div>
         </div>
@@ -44,6 +44,8 @@
             </div>
         @endif
         @if($pay['pending'] > 0)<p class="small mb-0 mt-2 text-warning-emphasis">৳{{ Bn::num($pay['pending']) }} এখনো নিশ্চিত হয়নি। নগদ টাকা অফিসে জমা দিলে নিজে নিজে, আর বিকাশ, নগদ (Nagad), কার্ড ও ব্যাংকের টাকা অ্যাডমিন মিলিয়ে দেখলে কমিশনে যোগ হবে।</p>@endif
+        @if($payPlan->hasSalary() && $payPlan->end_date)<p class="small mb-0 mt-2">সম্মানী চলবে {{ Bn::date($payPlan->start_date) }} থেকে {{ Bn::date($payPlan->end_date) }} পর্যন্ত।</p>@endif
+        @if(($payPlan->daily_allowance ?? 0) > 0)<p class="small mb-0 mt-2">উপস্থিত প্রতিদিনের ভাতা ৳{{ Bn::num($payPlan->daily_allowance) }}; হাজিরা দেখে অ্যাডমিন হিসাবে যোগ করেন।</p>@endif
         @if($payPlan->note)<p class="small mb-0 mt-2">{{ $payPlan->note }}</p>@endif
         @include('seller.partials.month-chart')
     @endif

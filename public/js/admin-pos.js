@@ -17,7 +17,7 @@
     const R = cfg.routes || {};
     const METHODS = cfg.methods || {};
     let settings = Object.assign({ sell_without_stock: true, edit_price: true, presets: [0, 10, 15, 20, 25, 30] }, cfg.settings || {});
-    const KEYS = { cart: 'pos_active_cart', held: 'pos_held_sales', queue: 'pos_offline_sales_queue', catalog: 'pos_offline_catalog', sound: 'pos_sound', print: 'pos_auto_print', pub: 'pos_shelf_pub' };
+    const KEYS = { cart: 'pos_active_cart', held: 'pos_held_sales', queue: 'pos_offline_sales_queue', catalog: 'pos_offline_catalog', sound: 'pos_sound', print: 'pos_auto_print', pub: 'pos_shelf_pub', seller: 'pos_seller' };
     const GRID_LIMIT = 120;
 
     const $ = (sel, root = document) => root.querySelector(sel);
@@ -524,6 +524,7 @@
             trx_id: k === 'split' ? $('#psSplitTrx').value.trim() : (k === 'online' ? $('#psTrx').value.trim() : ''),
             customer_name: $('#psName').value.trim(),
             customer_phone: $('#psPhone').value.trim(),
+            seller_id: sellerId(),
         };
 
         busy = true;
@@ -579,7 +580,7 @@
             subtotal: t.subtotal, discount: t.discount, discount_percent: t.percent, total: t.total,
             paid_cash: paidCash, paid_online: round2(t.total - paidCash),
             payment_method: payload.payment_method, trx_id: payload.trx_id,
-            customer_name: payload.customer_name, customer_phone: payload.customer_phone,
+            customer_name: payload.customer_name, customer_phone: payload.customer_phone, seller_id: payload.seller_id,
             timestamp: new Date().toISOString(),
         });
         save(KEYS.queue, queue);
@@ -632,6 +633,10 @@
             if (flashFirst) body.querySelector('tr.ps-sale')?.classList.add('is-new');
             filterSales();
         }
+        if (typeof data.people === 'string') {
+            $('#psPeople').innerHTML = data.people;
+            $('#psPeople').hidden = !data.people.trim();
+        }
     }
 
     function paintToday(t) {
@@ -654,9 +659,35 @@
     }
 
     async function poll() {
-        if (document.hidden || !navigator.onLine) return;
+        // a seller being chosen in the list must not be drawn over
+        if (document.hidden || !navigator.onLine || document.activeElement?.matches('[data-sale-seller]')) return;
         try { applyLive(await api(R.today), false); } catch (e) { /* next time */ }
     }
+
+    /** The seller stays chosen from one bill to the next (one person stands at the stall for a shift), and is shown in colour. */
+    const sellerBox = $('#psSeller');
+    const sellerId = () => (sellerBox && sellerBox.value ? Number(sellerBox.value) : null);
+    const paintSeller = () => sellerBox?.classList.toggle('is-set', !!sellerBox.value);
+    if (sellerBox) {
+        const kept = String(load(KEYS.seller, ''));
+        if ([...sellerBox.options].some(o => o.value === kept)) sellerBox.value = kept;
+        paintSeller();
+        sellerBox.addEventListener('change', () => { save(KEYS.seller, sellerBox.value); paintSeller(); });
+    }
+    $('#psSalesRows').addEventListener('change', async e => {
+        const box = e.target.closest('[data-sale-seller]');
+        if (!box) return;
+        box.disabled = true;
+        try {
+            const data = await api(R.seller.replace('__ID__', box.dataset.saleSeller), 'POST', { seller_id: box.value || null });
+            toast(data.message, 'success');
+            applyLive(data, false);
+        } catch (err) {
+            toast(err.message || 'সেলার বদলানো যায়নি।', 'error');
+            box.disabled = false;
+            box.value = [...box.options].find(o => o.defaultSelected)?.value ?? '';
+        }
+    });
 
     async function voidSale(id, no) {
         if (!window.Swal) return;
@@ -788,6 +819,7 @@
             + '<div><dt>ছাড়</dt><dd class="text-danger">−' + tk(s.discount) + '</dd></div>'
             + '<div class="is-total"><dt>নিট বিক্রি · ' + bn(s.bills) + 'টি বিল</dt><dd>' + tk(s.net) + '</dd></div></dl>'
             + (methods ? '<dl>' + methods + '</dl>' : '')
+            + ((s.sellers || []).length ? '<dl>' + s.sellers.map(p => '<div><dt>' + esc(p.name) + ' <small class="text-muted">(' + bn(p.bills) + ')</small></dt><dd>' + tk(p.amount) + '</dd></div>').join('') + '</dl>' : '')
             + '<dl><div><dt>শুরুর ক্যাশ</dt><dd>' + tk(s.opening) + '</dd></div>'
             + '<div><dt>ক্যাশে পেলাম</dt><dd>' + tk(s.cash) + '</dd></div>'
             + '<div><dt>অনলাইনে পেলাম</dt><dd>' + tk(s.online) + '</dd></div></dl>'
@@ -823,6 +855,7 @@
             const data = await api(R.close, 'POST', { closing_cash: fd.get('closing_cash'), notes: fd.get('notes') });
             window.bootstrap?.Modal.getInstance($('#psShiftModal'))?.hide();
             paintRegister(null);
+            if (sellerBox) { sellerBox.value = ''; save(KEYS.seller, ''); paintSeller(); }   // the next shift chooses its own
             applyLive(data, false);
             const d = Number(data.difference) || 0;
             toast('রেজিস্টার বন্ধ হয়েছে' + (d === 0 ? ', হিসাব মিলেছে।' : (d > 0 ? ', ' + tk(d) + ' বেশি।' : ', ' + tk(-d) + ' কম।')), d === 0 ? 'success' : 'warning');

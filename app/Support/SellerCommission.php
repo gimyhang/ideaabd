@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Bill;
 use App\Models\Order;
+use App\Models\PosSale;
 use App\Models\SellerCollection;
 use App\Models\SellerPayPlan;
 use Illuminate\Support\Carbon;
@@ -23,13 +24,14 @@ class SellerCommission
     private Collection $lines;
     private Collection $bills;
     private Collection $orders;
+    private Collection $counter;
     private array $categories = [];
 
     /** @param array<string, SellerPayPlan> $plans month (Y-m) => plan in force */
     public function __construct(private int $sellerId, private array $plans)
     {
         $this->closed = SellerMoney::closedMonths();
-        $this->lines = $this->bills = $this->orders = collect();
+        $this->lines = $this->bills = $this->orders = $this->counter = collect();
         if (!$plans || !SellerMoney::ready()) {
             return;
         }
@@ -46,10 +48,12 @@ class SellerCommission
                 ->where(fn ($q) => $q->whereIn('commission_month', array_keys($onSales))->orWhereNull('commission_month'))->get($columns)->keyBy('id')->union($this->bills);
         }
         $this->orders = Order::whereIn('id', $this->lines->pluck('order_id')->filter()->unique()->values()->all() ?: [0])->get()->keyBy('id');
+        $this->counter = PosSale::whereIn('id', $this->lines->pluck('pos_sale_id')->filter()->unique()->values()->all() ?: [0])->get()->keyBy('id');
 
         if (collect($plans)->contains(fn ($p) => !empty($p->rates['categories']))) {
             $ids = $this->bills->flatMap(fn ($b) => array_column((array) $b->items, 'book_id'))
-                ->merge($this->orders->flatMap(fn ($o) => array_column($o->lineItems(), 'id')))->filter()->unique()->values();
+                ->merge($this->orders->flatMap(fn ($o) => array_column($o->lineItems(), 'id')))
+                ->merge($this->counter->flatMap(fn ($s) => array_column((array) $s->items_json, 'id')))->filter()->unique()->values();
             foreach ($ids->chunk(500) as $chunk) {
                 $this->categories += Book::withoutGlobalScopes()->whereIn('id', $chunk)->pluck('category_id', 'id')->all();
             }
@@ -77,7 +81,7 @@ class SellerCommission
         $commission = $expected = 0.0;
         foreach ([[$counted, true], [$waiting, false]] as [$set, $confirmed]) {
             foreach ($set as $line) {
-                $value = $plan->hasCommission() ? $line['net'] * $this->rate($plan, $percent, $line['bill'] ?? $line['order'] ?? null) / 100 : 0.0;
+                $value = $plan->hasCommission() ? $line['net'] * $this->rate($plan, $percent, $line['bill'] ?? $line['order'] ?? $line['pos'] ?? null) / 100 : 0.0;
                 $confirmed ? $commission += $value : $expected += $value;
                 $lines[] = $line + ['confirmed' => $confirmed, 'commission' => round($confirmed && !$earns ? 0.0 : $value, 2)];
             }
@@ -112,7 +116,7 @@ class SellerCommission
 
         foreach ($this->lines as $row) {
             $isBill = $row->kind === 'payment';
-            if ($isBill === $onSales && $row->kind !== 'order') {
+            if ($isBill === $onSales && !in_array($row->kind, ['order', 'pos'], true)) {
                 continue;   // a plan on sales reads the bills below and sales_back; a plan on collections reads payments
             }
             $at = $row->commission_month ?: $home($row->paid_on->format('Y-m'));
@@ -121,7 +125,7 @@ class SellerCommission
             }
             $bill = $this->bills->get($row->bill_id);
             $line = ['date' => $row->paid_on, 'amount' => $row->amount, 'net' => round($row->amount * ($bill?->netShare() ?? 1.0), 2),
-                'bill' => $bill, 'order' => $this->orders->get($row->order_id), 'method' => $row->method];
+                'bill' => $bill, 'order' => $this->orders->get($row->order_id), 'pos' => $this->counter->get($row->pos_sale_id), 'method' => $row->method];
             $row->confirmed_at ? $counted[] = $line : $waiting[] = $line;
         }
         if ($onSales) {
@@ -129,7 +133,7 @@ class SellerCommission
                 $total = (float) $bill->total;
                 // never more than was verified: a bill raised afterwards waits for another look
                 $ok = $bill->verified_at ? min($total, (float) $bill->verified_total) : 0.0;
-                $line = ['date' => $bill->bill_date, 'bill' => $bill, 'order' => null, 'method' => null];
+                $line = ['date' => $bill->bill_date, 'bill' => $bill, 'order' => null, 'pos' => null, 'method' => null];
                 if ($ok > 0 && ($bill->commission_month ?: $bill->bill_date->format('Y-m')) === $month) {
                     $counted[] = $line + ['amount' => $ok, 'net' => round($ok * $bill->netShare(), 2)];
                 }
@@ -142,17 +146,18 @@ class SellerCommission
         return [$counted, $waiting];
     }
 
-    /** Percent of one bill or order: the average of its books' rates, weighted by their price. */
-    private function rate(SellerPayPlan $plan, float $percent, Bill|Order|null $source): float
+    /** Percent of one bill, order or counter sale: the average of its books' rates, weighted by their price. */
+    private function rate(SellerPayPlan $plan, float $percent, Bill|Order|PosSale|null $source): float
     {
         $books = (array) ($plan->rates['books'] ?? []);
         $categories = (array) ($plan->rates['categories'] ?? []);
         if (!$source || (!$books && !$categories)) {
             return $percent;
         }
-        $items = $source instanceof Bill
-            ? array_map(fn ($i) => [(int) ($i['book_id'] ?? 0), (float) ($i['line_total'] ?? ($i['price'] ?? 0) * ($i['qty'] ?? $i['quantity'] ?? 1))], (array) $source->items)
-            : array_map(fn ($i) => [(int) $i['id'], (float) $i['price'] * $i['qty']], $source->lineItems());
+        $items = $source instanceof PosSale
+            ? array_map(fn ($i) => [(int) ($i['id'] ?? 0), (float) ($i['total'] ?? 0)], (array) $source->items_json)
+            : ($source instanceof Bill ? array_map(fn ($i) => [(int) ($i['book_id'] ?? 0), (float) ($i['line_total'] ?? ($i['price'] ?? 0) * ($i['qty'] ?? $i['quantity'] ?? 1))], (array) $source->items)
+            : array_map(fn ($i) => [(int) $i['id'], (float) $i['price'] * $i['qty']], $source->lineItems()));
         $worth = array_sum(array_column($items, 1));
         if ($worth <= 0) {
             return $percent;
@@ -211,7 +216,7 @@ class SellerCommission
         return $out;
     }
 
-    /** [the month's salary, the part of it for the days gone by]. Joined during the month: from that day. */
+    /** [the month's salary, the part of it for the days gone by]. Only the days from joining to the last day of the appointment count. */
     private function salary(SellerPayPlan $plan, string $month): array
     {
         if (!$plan->hasSalary()) {
@@ -223,9 +228,21 @@ class SellerCommission
         if ($plan->start_date && $plan->start_date->format('Y-m') >= $month) {
             $from = $plan->start_date->format('Y-m') === $month ? $plan->start_date->day : $days + 1;
         }
-        $until = $month === now()->format('Y-m') ? now()->day : ($month < now()->format('Y-m') ? $days : 0);
-        $pay = fn (int $n) => round($plan->monthly_salary * max(0, $n) / $days, 2);
+        $last = $days;
+        if ($plan->end_date && $plan->end_date->format('Y-m') <= $month) {
+            $last = $plan->end_date->format('Y-m') === $month ? $plan->end_date->day : 0;
+        }
+        $until = min($last, $month === now()->format('Y-m') ? now()->day : ($month < now()->format('Y-m') ? $days : 0));
+        if ($plan->forTerm()) {
+            // one sum over the whole term: counted from its first day, so the months together make exactly that sum
+            $all = (int) $plan->start_date->diffInDays($plan->end_date) + 1;
+            $gone = (int) $plan->start_date->diffInDays($start->copy()->day($from), false);
+            $sum = fn (int $n) => round($plan->monthly_salary * max(0, min($all, $n)) / $all, 2);
+            $pay = fn (int $n) => $n > 0 ? round($sum($gone + $n) - $sum($gone), 2) : 0.0;
+        } else {
+            $pay = fn (int $n) => round($plan->monthly_salary * max(0, $n) / $days, 2);
+        }
 
-        return [$pay($days - $from + 1), $pay($until - $from + 1)];
+        return [$pay($last - $from + 1), $pay($until - $from + 1)];
     }
 }

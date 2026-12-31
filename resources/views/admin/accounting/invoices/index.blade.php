@@ -745,12 +745,14 @@
                                                 </li>
                                             @endif
 
+                                            <li><a class="dropdown-item rounded-2 py-1.5 fw-semibold d-flex align-items-center gap-2 text-dark" target="_blank" rel="noopener" href="{{ route('admin.accounting.paper', ['source' => 'invoice', 'id' => $inv->id]) }}">কপি ছাপুন (মূল ও ডুপ্লিকেট)</a></li>
+
                                             {{-- Duplicate / Clone --}}
                                             <li>
-                                                <form action="{{ route('admin.accounting.invoices.duplicate', $inv->id) }}" method="POST">
+                                                <form action="{{ route('admin.accounting.invoices.duplicate', $inv->id) }}" method="POST" data-confirm="নতুন নম্বরে আরেকটি বিক্রি তৈরি হবে এবং হিসাবে যোগ হবে। শুধু বাড়তি কপি লাগলে “কপি ছাপুন” ব্যবহার করুন।" data-confirm-title="নতুন বিল বানাবেন?">
                                                     @csrf
                                                     <button type="submit" class="dropdown-item rounded-2 py-1.5 fw-semibold d-flex align-items-center gap-2 text-dark">
-                                                        <i class="fa-solid fa-clone text-secondary"></i> নকল করুন
+                                                        <i class="fa-solid fa-clone text-secondary"></i> এটি দেখে নতুন বিল
                                                     </button>
                                                 </form>
                                             </li>

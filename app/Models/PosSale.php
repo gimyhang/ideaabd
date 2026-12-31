@@ -11,6 +11,7 @@ class PosSale extends Model
         'register_id',
         'receipt_no',
         'cashier_id',
+        'seller_id',
         'customer_name',
         'customer_phone',
         'subtotal',
@@ -52,6 +53,31 @@ class PosSale extends Model
     public function cashier(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cashier_id');
+    }
+
+    /** The representative who made the sale; empty for the office's own. */
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'seller_id')->withTrashed();
+    }
+
+    /** Counter sales that stand and belong to a seller (anyone's, without an id), sold from one day to another. */
+    public static function ofSellers(?int $sellerId, ?string $from = null, ?string $to = null)
+    {
+        return static::query()->where('status', '<>', 'voided')
+            // before the database update nobody's sale is a seller's
+            ->when(\App\Support\PosTerminal::sellersReady(), fn ($q) => $sellerId ? $q->where('seller_id', $sellerId) : $q->whereNotNull('seller_id'), fn ($q) => $q->whereRaw('1 = 0'))
+            ->when($from, fn ($q) => $q->where('created_at', '>=', $from))
+            ->when($to, fn ($q) => $q->where('created_at', '<', \Illuminate\Support\Carbon::parse($to)->addDay()->toDateString()));
+    }
+
+    /** A seller's own counter bills: in their name, or rung up by them with nobody's name on it. */
+    public function scopeMine($q, int $id): void
+    {
+        $ready = \App\Support\PosTerminal::sellersReady();
+        $q->where(fn ($w) => $ready
+            ? $w->where('seller_id', $id)->orWhere(fn ($n) => $n->whereNull('seller_id')->where('cashier_id', $id))
+            : $w->where('cashier_id', $id));
     }
 
     public function voidedByUser(): BelongsTo

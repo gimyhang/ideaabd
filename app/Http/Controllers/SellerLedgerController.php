@@ -119,7 +119,7 @@ class SellerLedgerController extends Controller
 
     private function csv(array $rows, string $from, string $to)
     {
-        $columns = ['sales' => 'বিক্রি', 'online' => 'অনলাইন অর্ডার', 'collected' => 'আদায়', 'due' => 'ক্রেতার বকেয়া', 'expense' => 'খরচ', 'earned' => 'বেতন-কমিশন',
+        $columns = ['sales' => 'বিক্রি', 'online' => 'অনলাইন অর্ডার', 'pos' => 'কাউন্টার', 'collected' => 'আদায়', 'due' => 'ক্রেতার বকেয়া', 'expense' => 'খরচ', 'earned' => 'বেতন-কমিশন',
             'advance' => 'অগ্রিম', 'deduction' => 'কর্তন', 'paid' => 'পরিশোধ', 'payable' => 'সেলার পাবেন', 'cash' => 'হাতে নগদ',
             'cost' => 'বইয়ের ক্রয়মূল্য', 'profit' => 'নিট লাভ'];
         SecurityAuditService::log('SELLER_LEDGER_EXPORT', ['staff_id' => auth()->id(), 'from' => $from, 'to' => $to]);
@@ -149,6 +149,14 @@ class SellerLedgerController extends Controller
         $waiting = SellerEntry::where('month', $month)->where('status', 'pending')->count();
         if ($waiting) {
             return back()->with('error', "ওই মাসে {$waiting}টি জমা/খরচ অপেক্ষমাণ। আগে অনুমোদন বা বাতিল করুন।");
+        }
+        $left = SellerLedger::sellers()->filter(function ($seller) use ($month) {
+            $days = SellerLedger::attendance($seller->id, $month);
+
+            return $days['suggested'] >= 1 || $days['allowance'] >= 1;
+        });
+        if ($left->isNotEmpty() && !$request->boolean('skip_attendance')) {
+            return back()->withInput()->with('attendance_left', true)->with('error', 'হাজিরার কর্তন বা ভাতা এখনও হিসাবে যোগ হয়নি: ' . $left->pluck('name')->implode(', ') . '। আয়-ব্যয় পাতা থেকে যোগ করুন, অথবা বাদ দিয়েই বন্ধ করতে ঘরে টিক দিন।');
         }
         $snapshot = [];
         foreach (SellerLedger::sellers() as $seller) {

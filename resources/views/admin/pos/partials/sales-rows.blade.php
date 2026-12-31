@@ -5,7 +5,7 @@
         $copies = (int) array_sum(array_column((array) $sale->items_json, 'quantity'));
         $titles = collect((array) $sale->items_json)->pluck('title')->filter()->implode(', ');
     @endphp
-    <tr class="ps-sale{{ $voided ? ' is-void' : '' }}" data-search="{{ mb_strtolower($sale->receipt_no . ' ' . $sale->customer_name . ' ' . $sale->customer_phone . ' ' . $sale->trx_id . ' ' . $titles) }}">
+    <tr class="ps-sale{{ $voided ? ' is-void' : '' }}" data-search="{{ mb_strtolower($sale->receipt_no . ' ' . $sale->customer_name . ' ' . $sale->customer_phone . ' ' . $sale->trx_id . ' ' . ($sale->seller?->name) . ' ' . $titles) }}">
         <td>
             <div class="ps-sale__no">{{ $sale->receipt_no }}</div>
             <div class="ps-sale__sub">{{ \App\Support\Bn::text($sale->created_at->format('h:i A')) }} · {{ $sale->cashier->name ?? '—' }}</div>
@@ -13,6 +13,17 @@
         <td>
             <div class="ps-sale__name">{{ $sale->customer_name ?: 'Walk-in Customer' }}</div>
             @if($sale->customer_phone)<div class="ps-sale__sub font-monospace">{{ $sale->customer_phone }}</div>@endif
+        </td>
+        <td>
+            @if(!$voided && ($sellers ?? []))
+                <select class="ps-sale__seller" data-sale-seller="{{ $sale->id }}" aria-label="{{ $sale->receipt_no }} বিলের সেলার">
+                    <option value="">অফিস</option>
+                    @if($sale->seller_id && !isset($sellers[$sale->seller_id]))<option value="{{ $sale->seller_id }}" selected>{{ $sale->seller?->name }}</option>@endif
+                    @foreach($sellers as $id => $name)<option value="{{ $id }}" @selected((int) $sale->seller_id === $id)>{{ $name }}</option>@endforeach
+                </select>
+            @else
+                <span class="ps-sale__sub">{{ $sale->seller?->name ?? 'অফিস' }}</span>
+            @endif
         </td>
         <td class="ps-sale__books" title="{{ $titles }}">@bn($copies) কপি<div class="ps-sale__sub text-truncate">{{ $titles }}</div></td>
         <td>
@@ -35,5 +46,5 @@
         </td>
     </tr>
 @empty
-    <tr class="ps-empty-row"><td colspan="6">আজ এখনো কোনো বিল হয়নি।</td></tr>
+    <tr class="ps-empty-row"><td colspan="7">আজ এখনো কোনো বিল হয়নি।</td></tr>
 @endforelse

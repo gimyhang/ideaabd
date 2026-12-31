@@ -605,6 +605,17 @@ class Product extends Model
         return $from ? $day($from) . ($to > $from ? ' থেকে ' . $day($to) : '') : null;
     }
 
+    /** The last day it was promised for, as a date. */
+    public function arrivalDay(\DateTimeInterface $ordered): ?string
+    {
+        if ($this->available_on && ! $this->available_on->endOfDay()->isPast()) {
+            return $this->available_on->toDateString();
+        }
+        [$from, $to] = $this->leadDays();
+
+        return $from ? \Illuminate\Support\Carbon::instance($ordered)->addDays(max($from, $to))->toDateString() : null;
+    }
+
     /** @return array{0: int, 1: int} */
     private function leadDays(): array
     {

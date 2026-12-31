@@ -107,6 +107,11 @@
                     <span>ক্রয়</span>
                     <span class="badge bg-light text-dark border rounded-pill">{{ \App\Support\Bn::text(number_format($stats['purchases_count'])) }}</span>
                 </a>
+
+                <a href="{{ route('admin.accounting.pre-orders.index') }}" class="stream-tab-btn">
+                    <span>প্রি-অর্ডার</span>
+                    @if($preOrders)<span class="badge {{ $preOrders['late'] ? 'bg-danger' : 'bg-light text-dark border' }} rounded-pill">{{ \App\Support\Bn::num($preOrders['open']) }}</span>@endif
+                </a>
             </div>
 
             {{-- Sub-Modules Quick Links --}}
@@ -127,6 +132,14 @@
         </div>
     </div>
 </div>
+
+@if($preOrders && ($preOrders['open'] || $preOrders['owed'] > 0 || $preOrders['refund'] > 0))
+    {{-- part of the figures below: money that has come in for goods still to be given --}}
+    <div class="pre-strip">
+        <span><strong>প্রি-অর্ডার (এ পর্যন্ত):</strong> “আদায়”-এর মধ্যে {{ \App\Support\Bn::tk($preOrders['held']) }} অগ্রিম, যার বই এখনও দেওয়া হয়নি। “বাকি”-র মধ্যে {{ \App\Support\Bn::tk($preOrders['collect']) }} ডেলিভারির সময় পাওয়া যাবে।@if($preOrders['late']) <strong class="text-danger">{{ \App\Support\Bn::num($preOrders['late']) }} জনের দেরি হয়েছে।</strong>@endif</span>
+        <a class="btn btn-primary btn-sm" href="{{ route('admin.accounting.pre-orders.index') }}">কারা, দেখুন</a>
+    </div>
+@endif
 
 {{-- Document types of the invoices stream (invoice, challan, quotation, tender) --}}
 @if ($stream === 'invoices')
@@ -308,15 +321,15 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2.5 mb-3.5 pb-3 border-bottom" style="border-bottom: 1px solid #f1f5f9;">
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <span class="small fw-bold text-muted text-uppercase me-1"><i class="fa-solid fa-calendar-days me-1"></i> বাছাই:</span>
-                <a href="{{ route('admin.accounting.index', array_merge(request()->all(), ['date_preset' => 'today', 'date_from' => date('Y-m-d'), 'date_to' => date('Y-m-d')])) }}" 
+                <a href="{{ route('admin.accounting.index', array_merge(request()->except('page'), ['date_preset' => 'today', 'date_from' => date('Y-m-d'), 'date_to' => date('Y-m-d')])) }}" 
                    class="filter-preset-pill {{ request('date_preset') === 'today' || (request('date_from') == date('Y-m-d') && request('date_to') == date('Y-m-d')) ? 'active' : '' }}">আজ</a>
-                <a href="{{ route('admin.accounting.index', array_merge(request()->all(), ['date_preset' => 'yesterday', 'date_from' => date('Y-m-d', strtotime('-1 day')), 'date_to' => date('Y-m-d', strtotime('-1 day'))])) }}" 
+                <a href="{{ route('admin.accounting.index', array_merge(request()->except('page'), ['date_preset' => 'yesterday', 'date_from' => date('Y-m-d', strtotime('-1 day')), 'date_to' => date('Y-m-d', strtotime('-1 day'))])) }}" 
                    class="filter-preset-pill {{ request('date_preset') === 'yesterday' ? 'active' : '' }}">গতকাল</a>
-                <a href="{{ route('admin.accounting.index', array_merge(request()->all(), ['date_preset' => 'this_week', 'date_from' => date('Y-m-d', strtotime('monday this week')), 'date_to' => date('Y-m-d')])) }}" 
+                <a href="{{ route('admin.accounting.index', array_merge(request()->except('page'), ['date_preset' => 'this_week', 'date_from' => date('Y-m-d', strtotime('monday this week')), 'date_to' => date('Y-m-d')])) }}" 
                    class="filter-preset-pill {{ request('date_preset') === 'this_week' ? 'active' : '' }}">সপ্তাহ</a>
-                <a href="{{ route('admin.accounting.index', array_merge(request()->all(), ['date_preset' => 'this_month', 'date_from' => date('Y-m-01'), 'date_to' => date('Y-m-t')])) }}" 
+                <a href="{{ route('admin.accounting.index', array_merge(request()->except('page'), ['date_preset' => 'this_month', 'date_from' => date('Y-m-01'), 'date_to' => date('Y-m-t')])) }}" 
                    class="filter-preset-pill {{ request('date_preset') === 'this_month' || request('date_from') == date('Y-m-01') ? 'active' : '' }}">মাস</a>
-                <a href="{{ route('admin.accounting.index', array_merge(request()->all(), ['date_preset' => 'this_year', 'date_from' => date('Y-01-01'), 'date_to' => date('Y-12-31')])) }}" 
+                <a href="{{ route('admin.accounting.index', array_merge(request()->except('page'), ['date_preset' => 'this_year', 'date_from' => date('Y-01-01'), 'date_to' => date('Y-12-31')])) }}" 
                    class="filter-preset-pill {{ request('date_preset') === 'this_year' ? 'active' : '' }}">বছর</a>
                 <a href="{{ route('admin.accounting.index', request()->only('stream')) }}" 
                    class="filter-preset-pill {{ !request()->hasAny(['date_from', 'date_to', 'date_preset', 'payment_status', 'payment_method', 'search', 'category']) ? 'active' : '' }}">সব</a>
@@ -363,6 +376,15 @@
                     <option value="income" @selected($stream === 'income')>আয়</option>
                     <option value="expense" @selected($stream === 'expense')>খরচ</option>
                     <option value="purchases" @selected($stream === 'purchases')>ক্রয়</option>
+                </select>
+            </div>
+
+            <div class="fold-x">
+                <select name="category" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="কীসের বিক্রি" style="border: 1px solid #cbd5e1;">
+                    <option value="">সব ধরন</option>
+                    @foreach(\App\Support\OrderGoods::LABELS as $key => $label)
+                        <option value="{{ $key }}" @selected($category === $key)>{{ $label }}</option>
+                    @endforeach
                 </select>
             </div>
 
@@ -469,7 +491,7 @@
     </div>
 
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0" id="unifiedAccountingTable" style="min-width: 1050px;">
+        <table class="table table-hover align-middle mb-0" id="unifiedAccountingTable" style="min-width: 980px;" data-keep-last>
             <thead class="table-light text-muted small text-uppercase" style="font-size: 12px; border-bottom: 1px solid #e2e8f0;">
                 <tr>
                     <th class="ps-4 py-3.5" style="width: 140px;">তারিখ</th>
@@ -775,6 +797,21 @@
     </div>
 </div>
 
+@push('styles')
+<style>
+.pre-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 24px; padding: 14px 18px; border: 1px solid #93c5fd; border-left: 4px solid #2563eb; border-radius: 14px; background: #eff6ff; color: #0f172a; }
+:where(.dark-mode body, body.dark-mode) .pre-strip { background: #172554; border-color: #1d4ed8; color: #f1f5f9; }
+[data-keep-last] th, [data-keep-last] td { width: auto !important; min-width: 0 !important; padding-left: 9px !important; padding-right: 9px !important; }
+[data-keep-last] tr > :first-child { padding-left: 18px !important; }
+[data-keep-last] td .text-truncate { max-width: 190px !important; }
+/* the buttons of a row stay in sight while the wide table is moved sideways */
+[data-keep-last] tr > :last-child:not([colspan]) { position: sticky; right: 0; z-index: 1; background: #fff; box-shadow: -8px 0 10px -9px rgba(15, 23, 42, .35); }
+[data-keep-last] thead tr > :last-child { background: #f8f9fa; }
+:where(.dark-mode body, body.dark-mode) [data-keep-last] tr > :last-child:not([colspan]) { background: #1e293b; }
+@media (max-width: 767.98px) { [data-keep-last] tr > :last-child:not([colspan]) { position: static; box-shadow: none; } }
+</style>
+@endpush
+
 @push('scripts')
 {{-- Chart.js CDN for Interactive Financial Visualizations --}}
 <script src="{{ asset('vendor/chart.js-4.4.1/chart.umd.min.js') }}"></script>
@@ -802,7 +839,7 @@ function handleQuickPaySubmit(event) {
     const form = event.target;
     const submitBtn = document.getElementById('quickPaySubmitBtn');
     submitBtn.disabled = true;
-    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Processing...';
+    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> জমা হচ্ছে…';
 
     const formData = new FormData(form);
 
@@ -817,7 +854,7 @@ function handleQuickPaySubmit(event) {
     .then(res => res.json())
     .then(data => {
         submitBtn.disabled = false;
-        submitBtn.innerHTML = '<i class="fa-solid fa-check me-1"></i> Confirm Payment';
+        submitBtn.innerHTML = '<i class="fa-solid fa-check me-1"></i> জমা করুন';
 
         if (data.success) {
             bootstrap.Modal.getInstance(document.getElementById('universalQuickPayModal'))?.hide();
@@ -828,14 +865,14 @@ function handleQuickPaySubmit(event) {
             }
             triggerLiveSearch();
         } else {
-            (window.adminNotice || alert)(data.message || 'Error recording payment.');
+            (window.adminNotice || alert)(data.message || 'টাকা জমা হয়নি। আবার চেষ্টা করুন।');
         }
     })
     .catch(err => {
         submitBtn.disabled = false;
-        submitBtn.innerHTML = '<i class="fa-solid fa-check me-1"></i> Confirm Payment';
+        submitBtn.innerHTML = '<i class="fa-solid fa-check me-1"></i> জমা করুন';
         console.error('Quick pay error:', err);
-        (window.adminNotice || alert)('Network or server error. Please try again.');
+        (window.adminNotice || alert)('সংযোগ পাওয়া যায়নি। টাকা জমা হয়েছে কি না পাতাটি আবার খুলে দেখুন।');
     });
 }
 
@@ -857,7 +894,9 @@ function clearSearchInput() {
     }
 }
 
+let searchNo = 0;
 function triggerLiveSearch() {
+    const mine = ++searchNo;    // an older, slower answer must not replace a newer one
     const form = document.getElementById('accountingFilterForm');
     if (!form) return;
 
@@ -865,7 +904,7 @@ function triggerLiveSearch() {
     const params = new URLSearchParams(formData);
     const url = form.action + '?' + params.toString();
 
-    window.history.pushState({}, '', url);
+    window.history.replaceState({}, '', url);
 
     fetch(url, {
         headers: {
@@ -875,16 +914,16 @@ function triggerLiveSearch() {
     })
     .then(res => res.json())
     .then(data => {
-        if (data.success) {
+        if (data.success && mine === searchNo) {
             if (data.html) {
                 const tbody = document.getElementById('accountingTableBody');
                 if (tbody) tbody.innerHTML = data.html;
             }
 
             const footer = document.getElementById('tablePaginationFooter');
-            if (footer && data.pagination) {
+            if (footer) {
                 const paginWrap = footer.querySelector('div:last-child');
-                if (paginWrap) paginWrap.innerHTML = data.pagination;
+                if (paginWrap) paginWrap.innerHTML = data.pagination || '';
             }
 
             if (data.stats) {
@@ -899,8 +938,8 @@ function triggerLiveSearch() {
 
 function updateKpiCards(s) {
     if (!s) return;
-    const fmt = (v) => '৳' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const fmtShort = (v) => '৳' + Math.round(Number(v || 0)).toLocaleString('en-US');
+    const fmt = (v) => '৳' + Number(v || 0).toLocaleString('bn-BD', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtShort = (v) => '৳' + Math.round(Number(v || 0)).toLocaleString('bn-BD');
 
     const elTurn = document.getElementById('kpiTurnover');
     if (elTurn) elTurn.textContent = fmt(s.total_turnover);
@@ -949,7 +988,7 @@ function updateKpiCards(s) {
     }
     const elBalBdg = document.getElementById('kpiBalanceBadge');
     if (elBalBdg) {
-        elBalBdg.textContent = s.net_balance >= 0 ? 'Surplus' : 'Deficit';
+        elBalBdg.textContent = s.net_balance >= 0 ? 'উদ্বৃত্ত' : 'ঘাটতি';
         elBalBdg.className = 'badge rounded-pill px-2 py-0.5 ' + (s.net_balance >= 0 ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-danger-subtle text-danger border border-danger-subtle');
     }
 }
@@ -984,15 +1023,15 @@ document.addEventListener('DOMContentLoaded', function () {
             return grad;
         };
         const ctx2d = trendCtx.getContext('2d');
-        const money = v => '৳' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 });
+        const money = v => '৳' + Number(v).toLocaleString('bn-BD', { maximumFractionDigits: 0 });
 
         new Chart(trendCtx, {
             type: 'line',
             data: {
                 labels: trendLabels,
                 datasets: [
-                    { label: 'Income', data: incomeData, borderColor: '#059669', backgroundColor: g(ctx2d, '16,185,129'), fill: true, tension: .38, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 6, pointHoverBackgroundColor: '#059669', pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2 },
-                    { label: 'Expense', data: expenseData, borderColor: '#e11d48', backgroundColor: g(ctx2d, '244,63,94'), fill: true, tension: .38, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 6, pointHoverBackgroundColor: '#e11d48', pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2 }
+                    { label: 'আয়', data: incomeData, borderColor: '#059669', backgroundColor: g(ctx2d, '16,185,129'), fill: true, tension: .38, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 6, pointHoverBackgroundColor: '#059669', pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2 },
+                    { label: 'খরচ', data: expenseData, borderColor: '#e11d48', backgroundColor: g(ctx2d, '244,63,94'), fill: true, tension: .38, borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 6, pointHoverBackgroundColor: '#e11d48', pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2 }
                 ]
             },
             options: {

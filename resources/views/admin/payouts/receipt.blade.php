@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>ভাউচার নম্বর{{ $payout->id }} — আইডিয়া প্রকাশন</title>
+    <title>ভাউচার নম্বর {{ $payout->id }} — আইডিয়া প্রকাশন</title>
     <link href="{{ asset('css/kalpurush-font.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap-5.3.0/bootstrap.min.css') }}">

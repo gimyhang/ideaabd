@@ -3,11 +3,12 @@
     @php
         $appointment = \App\Support\Appointment::appliesTo(auth()->user())
             ? \App\Models\AppointmentLetter::where('user_id', auth()->id())->first() : null;
-        $appointment = $appointment?->visibleTo(auth()->user()) ? $appointment : null;
+        $signedBefore = $appointment && !$appointment->consented_at && auth()->user()->reg_status === 'approved' ? $appointment->inForce() : null;
+        $appointment = $appointment && ($signedBefore || $appointment->visibleTo(auth()->user())) ? $appointment : null;
     @endphp
-    @if ($appointment && !$appointment->consented_at)
-        <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 m-3">
-            <strong>আপনার নিয়োগপত্র প্রস্তুত। পড়ে ডিজিটাল স্বাক্ষর দিন।</strong>
+    @if ($appointment && !$appointment->consented_at && $appointment->released_at)
+        <div data-keep class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 m-3">
+            <strong>{{ $signedBefore ? 'আপনার নিয়োগপত্র বদলেছে। নতুন পত্র পড়ে আবার স্বাক্ষর দিন; ততদিন আগেরটি কার্যকর।' : 'আপনার নিয়োগপত্র প্রস্তুত। পড়ে ডিজিটাল স্বাক্ষর দিন।' }}</strong>
             <a class="btn btn-sm btn-primary rounded-pill px-3" href="{{ route('appointment.mine') }}">নিয়োগপত্র দেখুন</a>
         </div>
     @elseif ($appointment)

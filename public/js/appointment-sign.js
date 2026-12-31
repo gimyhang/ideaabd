@@ -67,6 +67,7 @@
             isEmpty: () => !typed && !strokes.length,
             undo() { if (typed) typed = ''; else strokes.pop(); draw(); },
             clear() { typed = ''; strokes = []; draw(); },
+            typedName: () => typed,
             type(name) { strokes = []; typed = name.trim(); draw(); },
             toPng: () => canvas.toDataURL('image/png'),
         };
@@ -88,12 +89,17 @@
     get('sign-clear').addEventListener('click', () => pad.clear());
     get('sign-type').addEventListener('click', () => {
         const name = get('sign-name');
-        if (name.value.trim().length < 2) { name.focus(); return; }
+        // the name on the letter (or of the account), whatever the spacing: anything else is not this person's signature
+        const plain = (text) => text.normalize('NFC').replace(/[\s.।:\u200b-\u200d]+/g, '').toLowerCase();
+        const names = JSON.parse(form.dataset.names || '[]').map(plain);
+        name.setCustomValidity(names.length && !names.includes(plain(name.value)) ? 'পত্রে যে নাম আছে, সেটিই লিখুন' : '');
+        if (!name.reportValidity() || name.value.trim().length < 2) { name.focus(); return; }
         pad.type(name.value);
     });
     get('sign-name').addEventListener('keydown', (event) => {
         if (event.key === 'Enter') { event.preventDefault(); get('sign-type').click(); }
     });
+    get('sign-name').addEventListener('input', (event) => event.target.setCustomValidity(''));
 
     form.addEventListener('submit', (event) => {
         if (!pad.isSigned()) {
@@ -102,7 +108,9 @@
             canvas.scrollIntoView({ block: 'center' });
             return;
         }
+        get('sign-name').setCustomValidity('');
         get('sign-value').value = pad.toPng();
+        get('sign-typed-name').value = pad.typedName();
         const button = form.querySelector('[type=submit]');
         button.disabled = true;                 // one press is enough
         button.textContent = 'পাঠানো হচ্ছে…';
@@ -110,6 +118,6 @@
     window.addEventListener('pageshow', () => {
         const button = form.querySelector('[type=submit]');
         button.disabled = false;
-        button.textContent = 'সম্মতি জানাই';
+        button.textContent = 'স্বাক্ষর দিয়ে সম্মতি জানাই';
     });
 })();

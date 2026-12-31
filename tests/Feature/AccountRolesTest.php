@@ -404,13 +404,15 @@ class AccountRolesTest extends TestCase
         $this->get(route('admin.registrations.sellers'))->assertOk()->assertSee("regRow-{$seller->id}", false)->assertDontSee('registrations/sellers?', false);
     }
 
-    public function test_the_sign_up_page_offers_four_cards_that_say_what_is_needed(): void
+    public function test_the_sign_up_page_offers_four_cards_and_no_long_text(): void
     {
         $html = $this->get('/login?mode=register')->assertOk()->getContent();
         $this->assertSame(4, substr_count($html, 'class="role-card"'));
-        foreach (['ক্রেতা', 'সেলার', 'ট্রেড লাইসেন্স', 'অ্যাডমিন অনুমোদন দিলে'] as $text) {
+        foreach (['ক্রেতা', 'লেখক', 'প্রকাশক', 'সেলার'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
-        $this->assertStringNotContainsString('বিক্রেতা', $html);
+        foreach (['বিক্রেতা', 'ট্রেড লাইসেন্স', 'অনুমোদন দিলে', 'reg-step'] as $gone) {
+            $this->assertStringNotContainsString($gone, $html);
+        }
     }
 }

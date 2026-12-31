@@ -295,7 +295,7 @@ Route::post('/contact/submit', [\App\Http\Controllers\ContactController::class, 
 
 // --- Registration & CAPTCHA routes (Consolidated & Throttled) -----------------
 Route::get('/auth/csrf-token', [\App\Http\Controllers\WebUtilityController::class, 'csrfToken'])->name('auth.csrf-token');
-Route::get('/auth/captcha/generate', [CaptchaController::class, 'generate'])->name('auth.captcha.generate');
+Route::get('/auth/captcha/generate', [CaptchaController::class, 'generate'])->middleware('throttle:60,1,captcha.generate')->name('auth.captcha.generate');
 Route::post('/auth/captcha/verify', [CaptchaController::class, 'verify'])->middleware('throttle:30,1')->name('auth.captcha.verify');
 
 Route::get('/register', [\App\Http\Controllers\WebUtilityController::class, 'registerRedirect'])->name('register');
@@ -653,6 +653,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::post('/tax-vat-deductions/bulk', [\App\Http\Controllers\Admin\TaxVatDeductionController::class, 'bulk'])->name('tax-vat-deductions.bulk');
         Route::put('/tax-vat-deductions/{payment}', [\App\Http\Controllers\Admin\TaxVatDeductionController::class, 'update'])->whereNumber('payment')->name('tax-vat-deductions.update');
 
+        // Who ordered before the goods came, and the clean bill / invoice / challan of any sale
+        Route::controller(\App\Http\Controllers\Admin\PreOrderController::class)->group(function () {
+            Route::get('/pre-orders', 'index')->name('pre-orders.index');
+            Route::get('/pre-orders/export', 'export')->middleware('throttle:20,1,pre-order-export')->name('pre-orders.export');
+            Route::post('/pre-orders/mark', 'mark')->middleware('throttle:60,1,pre-order-mark')->name('pre-orders.mark');
+            Route::post('/pre-orders/{key}/deliver', 'deliver')->where('key', '(order|invoice|bill)-[0-9]+')->middleware('throttle:60,1,pre-order-deliver')->name('pre-orders.deliver');
+            Route::get('/paper/{source}/{id}', 'paper')->whereIn('source', ['order', 'invoice', 'bill'])->whereNumber('id')->name('paper');
+        });
+
         // Financial & P&L Reports (Daily, Weekly, Monthly, Yearly)
         Route::get('/reports', 'reports')->name('reports.index');
 
@@ -695,6 +704,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::patch('/ecommerce-orders/{order}/status', [AdminController::class, 'updateEcommerceOrderStatus'])->name('ecommerce-orders.status');
     Route::patch('/ecommerce-orders/{order}/payment', [AdminController::class, 'updateEcommerceOrderPayment'])->name('ecommerce-orders.payment');
     Route::delete('/ecommerce-orders/{order}', [AdminController::class, 'destroyEcommerceOrder'])->name('ecommerce-orders.destroy');
+    Route::get('/ecommerce-orders/{order}/paper', [\App\Http\Controllers\Admin\PreOrderController::class, 'orderPaper'])->whereNumber('order')->name('ecommerce-orders.paper');
     Route::get('/ecommerce-orders/{order}/invoice', [AdminController::class, 'ecommerceOrderInvoice'])->name('ecommerce-orders.invoice');
     Route::get('/ecommerce-orders/{order}/reprice', [AdminController::class, 'ecommerceOrderRepricePreview'])->name('ecommerce-orders.reprice-preview');
     Route::post('/ecommerce-orders/{order}/reprice', [AdminController::class, 'ecommerceOrderReprice'])->name('ecommerce-orders.reprice');
@@ -868,7 +878,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
             Route::post('/{user}/appointment/preview', 'preview')->middleware('throttle:60,1,appointment-preview')->name('appointment.preview');
             Route::post('/{user}/appointment/issue', 'issue')->middleware('throttle:30,1,appointment-issue')->name('appointment.issue');
             Route::post('/{user}/appointment/request-done', 'requestDone')->middleware('throttle:30,1,appointment-request-done')->name('appointment.request-done');
-            Route::get('/{user}/appointment/version/{revision}', 'oldVersion')->whereNumber('revision')->middleware('throttle:30,1,appointment-version')->name('appointment.old');
+            Route::get('/{user}/appointment/version/{version}', 'oldVersion')->whereNumber('version')->middleware('throttle:30,1,appointment-version')->name('appointment.old');
+            Route::post('/{user}/appointment/withdraw', 'withdraw')->middleware('throttle:10,1,appointment-withdraw')->name('appointment.withdraw');
+            Route::post('/{user}/appointment/extend', 'extend')->middleware('throttle:10,1,appointment-extend')->name('appointment.extend');
+            Route::post('/{user}/appointment/forget-signature', 'forgetSignature')->middleware('throttle:10,1,appointment-forget')->name('appointment.forget-signature');
             Route::post('/{user}/appoint', 'appoint')->middleware('throttle:30,1,appoint')->name('appoint');
             Route::get('/{user}/appointment/print', 'print')->middleware('throttle:30,1,appointment-print')->name('appointment-print');
         });
@@ -1075,7 +1088,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     });
 
     // Amar Ekushey Boi Mela Stall POS
-    Route::prefix('pos')->name('pos.')->controller(\App\Http\Controllers\Admin\PosAdminController::class)->group(function () {
+    Route::prefix('pos')->name('pos.')->middleware(\App\Http\Middleware\SellerAtCounter::class)->controller(\App\Http\Controllers\Admin\PosAdminController::class)->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/search', 'searchBooks')->name('search');
         Route::get('/offline-catalog', 'offlineCatalog')->name('offline-catalog');
@@ -1084,6 +1097,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::post('/checkout', 'checkout')->name('checkout');
         Route::get('/receipt/{id}', 'receipt')->name('receipt');
         Route::post('/void/{id}', 'voidSale')->name('void');
+        Route::post('/seller/{id}', 'setSeller')->name('seller');
         Route::get('/today', 'today')->name('today');
         Route::get('/shift-report', 'shiftReport')->name('shift-report');
         Route::post('/register/close', 'closeRegister')->name('register.close');
@@ -1213,6 +1227,7 @@ Route::prefix('seller')->name('subadmin.')->middleware(['auth', 'seller.desk', '
     // selling: quick page, offline bills, drafts, one press from quotation to bill
     Route::controller(\App\Http\Controllers\Seller\BillExtrasController::class)->group(function () {
         Route::get('/quick', 'quick')->name('quick');
+        Route::get('/books', 'books')->name('books');
         Route::get('/api/token', 'token')->name('token');
         Route::get('/api/books/all', 'offlineBooks')->middleware('throttle:20,1,seller-books')->name('books.offline');
         Route::post('/bills/estimate', 'estimate')->middleware('throttle:120,1,seller-estimate')->name('bills.estimate');

@@ -49,6 +49,9 @@ class IdeaInvoice extends Model
         'emailed_at',
         'email_logs',
         'created_by',
+        'is_preorder',
+        'expected_on',
+        'delivered_on',
     ];
 
     /** First line of the printed note, matching how VAT/Tax was applied on this document. */
@@ -113,6 +116,9 @@ class IdeaInvoice extends Model
         'due_date'     => 'date',
         'valid_until'  => 'date',
         'emailed_at'   => 'datetime',
+        'is_preorder'  => 'boolean',
+        'expected_on'  => 'date',
+        'delivered_on' => 'date',
         'subtotal'     => 'decimal:2',
         'discount'     => 'decimal:2',
         'tax'          => 'decimal:2',

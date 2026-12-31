@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ImpersonationController;
 use App\Models\SellerAssistant;
 use App\Models\SellerDevice;
 use App\Models\User;
+use App\Support\AccountRole;
 use App\Support\SellerMoney;
 use App\Support\SellerRules;
 use Closure;
@@ -24,7 +25,7 @@ class SellerDesk
 {
     /** ability => route names. Anything not listed is closed to an assistant. */
     private const ASSISTANT_MAY = [
-        'bill'      => ['subadmin.quick', 'subadmin.token', 'subadmin.books.search', 'subadmin.books.offline', 'subadmin.bills.create', 'subadmin.bills.store', 'subadmin.bills.estimate',
+        'bill'      => ['subadmin.quick', 'subadmin.books', 'subadmin.token', 'subadmin.books.search', 'subadmin.books.offline', 'subadmin.bills.create', 'subadmin.bills.store', 'subadmin.bills.estimate',
                         'subadmin.bills.index', 'subadmin.bills.show', 'subadmin.bills.receipt', 'subadmin.drafts.store', 'subadmin.drafts.destroy'],
         'collect'   => ['subadmin.bills.quick-pay', 'subadmin.bills.index', 'subadmin.bills.show', 'subadmin.bills.receipt'],
         'customers' => ['subadmin.customers'],
@@ -55,7 +56,11 @@ class SellerDesk
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
-        if (!$user || $user->isAdmin() || !SellerRules::ready()) {
+        if (!$user || $user->isAdmin()) {
+            return $next($request);
+        }
+        $this->finishApproval($user);
+        if (!SellerRules::ready()) {
             return $next($request);
         }
 
@@ -84,6 +89,19 @@ class SellerDesk
             return $next($request);
         } finally {
             Auth::setUser($user);   // the session stays the assistant's
+        }
+    }
+
+    /**
+     * An administrator approved this account as a seller, but its role column was left at "customer" (older pages changed
+     * only one of the two columns). The account page called such a person a seller while every seller page answered 403.
+     * Only an approval signed by an administrator counts; a waiting, rejected or switched-off account is not touched.
+     */
+    private function finishApproval(User $user): void
+    {
+        if (AccountRole::key($user->role) === 'buyer' && $user->reg_type === 'seller' && $user->approved_by && $user->custom_role_id === null && $user->isApproved()) {
+            AccountRole::grant($user, 'seller', true);
+            $user->save();
         }
     }
 

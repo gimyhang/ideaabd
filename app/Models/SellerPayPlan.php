@@ -17,12 +17,15 @@ class SellerPayPlan extends Model
     public const BASES = ['collected' => 'আদায় হওয়া টাকার ওপর', 'sales' => 'মোট বিক্রির ওপর'];
     public const TARGET_RULES = ['bonus' => 'কমিশন সবসময়, টার্গেট পূরণে বোনাস', 'required' => 'টার্গেট পূরণ হলে তবেই কমিশন'];
 
+    /** monthly: that much every month. term: one sum for start_date to end_date together, however many months that is. */
+    public const SALARY_MODES = ['monthly' => 'প্রতি মাসে', 'term' => 'পুরো মেয়াদে মোট'];
+
     /** How far back the history goes. */
     public const HISTORY_MONTHS = 60;
 
     protected $fillable = [
         'user_id', 'effective_month', 'pay_type', 'monthly_salary', 'commission_percent', 'commission_base',
-        'monthly_target', 'target_rule', 'target_bonus', 'note', 'updated_by', 'rates', 'start_date',
+        'monthly_target', 'target_rule', 'target_bonus', 'note', 'updated_by', 'rates', 'start_date', 'end_date', 'salary_mode', 'daily_allowance', 'letter_code',
     ];
 
     protected $casts = [
@@ -32,6 +35,8 @@ class SellerPayPlan extends Model
         'target_bonus'       => 'float',
         'rates'              => 'array',   // {books: {id: %}, categories: {id: %}, tiers: [[from, %], …]}
         'start_date'         => 'date',
+        'end_date'           => 'date',
+        'daily_allowance'    => 'float',
     ];
 
     public function user(): BelongsTo
@@ -44,6 +49,35 @@ class SellerPayPlan extends Model
     {
         return static::where('user_id', $userId)->where('effective_month', '<=', $month)
             ->orderByDesc('effective_month')->first();
+    }
+
+    /** False until the database update that lets a salary end has been run. */
+    public static function termsReady(): bool
+    {
+        return \App\Support\SchemaCache::hasColumn('seller_pay_plans', 'salary_mode');
+    }
+
+    /** The salary is one sum for the whole term. */
+    public function forTerm(): bool
+    {
+        return $this->salary_mode === 'term' && $this->start_date && $this->end_date;
+    }
+
+    /** What one day of a month is worth. */
+    public function dayRate(string $month): float
+    {
+        if (!$this->hasSalary()) {
+            return 0.0;
+        }
+
+        return $this->monthly_salary / ($this->forTerm() ? (int) $this->start_date->diffInDays($this->end_date) + 1
+            : \Illuminate\Support\Carbon::createFromFormat('!Y-m', $month)->daysInMonth);
+    }
+
+    /** "মাসে ৳১২,০০০" or "পুরো মেয়াদে ৳১২,০০০" */
+    public function salaryText(): string
+    {
+        return ($this->forTerm() ? 'পুরো মেয়াদে ৳' : 'মাসে ৳') . \App\Support\Bn::num($this->monthly_salary);
     }
 
     public function hasSalary(): bool

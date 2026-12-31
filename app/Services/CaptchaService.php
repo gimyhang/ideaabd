@@ -22,7 +22,7 @@ class CaptchaService
     /**
      * Maximum failed attempts per IP before temporary throttling.
      */
-    public const MAX_ATTEMPTS = 5;
+    public const MAX_ATTEMPTS = 10;   // a whole shop or a mobile network can share one address
 
     /**
      * Throttling duration in seconds (10 minutes).
@@ -38,9 +38,8 @@ class CaptchaService
      */
     public function generate(?string $clientIp = null, ?int $length = null): array
     {
-        // Optimal length between 4 and 6 characters (within 3-8 range)
         if ($length === null || $length < 3 || $length > 8) {
-            $length = random_int(4, 6);
+            $length = 5;
         }
 
         $code = $this->generateRandomCode($length, $clientIp);
@@ -59,8 +58,7 @@ class CaptchaService
             Cache::put('last_captcha_code_' . md5($clientIp), $code, now()->addMinutes(10));
         }
 
-        $svgImage = $this->generateSvgImage($code);
-        $base64Image = 'data:image/svg+xml;base64,' . base64_encode($svgImage);
+        $base64Image = $this->picture($code);
 
         return [
             'token'      => $token,
@@ -111,7 +109,7 @@ class CaptchaService
         if ($this->isRateLimited($ip)) {
             return [
                 'success' => false,
-                'message' => 'Too many failed CAPTCHA attempts. Please wait a few minutes and try again.',
+                'message' => 'অনেকবার ভুল হয়েছে। ১০ মিনিট পরে আবার চেষ্টা করুন।',
             ];
         }
 
@@ -120,13 +118,14 @@ class CaptchaService
 
         // 2. Token must exist and not be expired
         if (!$cachedData || !isset($cachedData['code'])) {
-            $this->recordFailedAttempt($ip);
             return [
                 'success' => false,
-                'message' => 'CAPTCHA has expired or is invalid. Please refresh and try again.',
+                'message' => 'ছবির মেয়াদ শেষ। নতুন ছবি দেখে লিখুন।',
             ];
         }
 
+        // one picture, one answer: right or wrong, it is used up
+        Cache::forget($cacheKey);
         $actualCode = (string) $cachedData['code'];
 
         // 3. Clean and normalize inputs (Case-insensitive comparison for superior UX & accessibility)
@@ -137,14 +136,11 @@ class CaptchaService
             $this->recordFailedAttempt($ip);
             return [
                 'success' => false,
-                'message' => 'Invalid CAPTCHA characters. Please try again with the new image.',
+                'message' => 'অক্ষর মেলেনি। নতুন ছবি দেখে আবার লিখুন।',
             ];
         }
 
-        // 4. Immediately consume / destroy the CAPTCHA token (Single-use)
-        Cache::forget($cacheKey);
-
-        // 5. Verification successful: reset failed attempt counter and issue single-use proof token
+        // 4. Verification successful: reset failed attempt counter and issue single-use proof token
         $this->resetFailedAttempts($ip);
         $proofToken = (string) Str::uuid();
         Cache::put('captcha_proof_' . $proofToken, [
@@ -228,143 +224,47 @@ class CaptchaService
     }
 
     /**
-     * Generate dynamic, highly-secure SVG image with noise, bezier curves,
-     * character rotation, distortion, and variable background gradients.
+     * The letters as pixels. (They used to be an SVG, whose source spells the answer out for any program to read.)
+     * Large, dark and turned a little, with thin lines behind them, so that a person reads them at a glance.
      */
-    public function generateSvgImage(string $code): string
+    private function picture(string $code): string
     {
-        $width = 240;
-        $height = 76;
-        $length = strlen($code);
+        [$w, $h] = [414, 138];      // three times the size on the page
+        $img = imagecreatetruecolor($w, $h);
+        imageantialias($img, true);
+        imagefill($img, 0, 0, imagecolorallocate($img, 248, 250, 252));
 
-        // Color palettes for backgrounds (soft / subtle modern pastel gradients)
-        $bgGradients = [
-            ['#f8fafc', '#e2e8f0', '#cbd5e1'],
-            ['#fff7ed', '#ffedd5', '#fed7aa'],
-            ['#f0fdf4', '#dcfce7', '#bbf7d0'],
-            ['#f0f9ff', '#e0f2fe', '#bae6fd'],
-            ['#faf5ff', '#f3e8ff', '#e9d5ff'],
-            ['#fdf4ff', '#fae8ff', '#f5d0fe'],
-        ];
-        $selectedBg = $bgGradients[random_int(0, count($bgGradients) - 1)];
-
-        // Character font colors (high contrast, distinct, professional)
-        $charColors = [
-            '#0f172a', '#1e293b', '#334155', '#1e3a8a', '#1d4ed8',
-            '#0369a1', '#0f766e', '#15803d', '#b45309', '#c2410c',
-            '#b91c1c', '#6d28d9', '#4338ca', '#be185d'
-        ];
-
-        // Random noise lines (bezier curves across the image)
-        $curveLinesSvg = '';
-        $numCurves = random_int(4, 7);
-        for ($i = 0; $i < $numCurves; $i++) {
-            $startX = random_int(-10, 20);
-            $startY = random_int(10, $height - 10);
-            $cp1X = random_int(40, 100);
-            $cp1Y = random_int(0, $height);
-            $cp2X = random_int(120, 180);
-            $cp2Y = random_int(0, $height);
-            $endX = random_int($width - 20, $width + 10);
-            $endY = random_int(10, $height - 10);
-
-            $strokeColor = $charColors[random_int(0, count($charColors) - 1)];
-            $strokeWidth = random_int(15, 25) / 10.0; // 1.5 - 2.5px
-            $opacity = random_int(30, 55) / 100.0;
-
-            $curveLinesSvg .= "<path d=\"M {$startX} {$startY} C {$cp1X} {$cp1Y}, {$cp2X} {$cp2Y}, {$endX} {$endY}\" fill=\"none\" stroke=\"{$strokeColor}\" stroke-width=\"{$strokeWidth}\" stroke-opacity=\"{$opacity}\" stroke-linecap=\"round\" />\n";
+        $inks = [[15, 23, 42], [30, 58, 138], [21, 94, 117], [22, 101, 52], [131, 24, 67], [91, 33, 182]];
+        for ($i = 0; $i < 7; $i++) {
+            [$r, $g, $b] = $inks[array_rand($inks)];
+            imagesetthickness($img, random_int(2, 3));
+            imagearc($img, random_int(0, $w), random_int(-40, $h + 40), random_int(200, 520), random_int(80, 260), random_int(0, 360), random_int(400, 700), imagecolorallocatealpha($img, $r, $g, $b, 88));
         }
 
-        // Random noise dots and short scratches
-        $noiseSvg = '';
-        $numDots = random_int(60, 100);
-        for ($i = 0; $i < $numDots; $i++) {
-            $cx = random_int(5, $width - 5);
-            $cy = random_int(5, $height - 5);
-            $r = random_int(8, 22) / 10.0; // 0.8 - 2.2px
-            $color = $charColors[random_int(0, count($charColors) - 1)];
-            $opacity = random_int(20, 60) / 100.0;
-            $noiseSvg .= "<circle cx=\"{$cx}\" cy=\"{$cy}\" r=\"{$r}\" fill=\"{$color}\" fill-opacity=\"{$opacity}\" />\n";
+        $font = public_path('fonts/kalpurush/kalpurush.ttf');
+        $step = ($w - 40) / strlen($code);
+        foreach (str_split($code) as $i => $char) {
+            [$r, $g, $b] = $inks[array_rand($inks)];
+            $ink = imagecolorallocate($img, $r, $g, $b);
+            if (! function_exists('imagettfbbox')) {        // a server without FreeType: the built-in letters, enlarged
+                $cell = imagecreate(9, 15);
+                imagecolortransparent($cell, imagecolorallocate($cell, 255, 255, 255));
+                imagestring($cell, 5, 0, 0, $char, imagecolorallocate($cell, $r, $g, $b));
+                imagecopyresized($img, $cell, (int) (26 + $i * $step), random_int(14, 34), 0, 0, 54, 90, 9, 15);
+                continue;
+            }
+            $size = random_int(58, 66);
+            $turn = random_int(-16, 16);
+            $box = imagettfbbox($size, $turn, $font, $char);
+            $x = (int) (20 + $i * $step + ($step - (max($box[2], $box[4]) - min($box[0], $box[6]))) / 2 - min($box[0], $box[6]));
+            $y = (int) ($h / 2 - (min($box[5], $box[7]) + max($box[1], $box[3])) / 2 + random_int(-8, 8));
+            imagettftext($img, $size, $turn, $x, $y, $ink, $font, $char);
+            imagettftext($img, $size, $turn, $x + 2, $y, $ink, $font, $char);     // a little bolder
         }
 
-        // Additional geometric disturbance shapes
-        for ($i = 0; $i < 6; $i++) {
-            $rx = random_int(10, $width - 20);
-            $ry = random_int(10, $height - 20);
-            $size = random_int(3, 7);
-            $color = $charColors[random_int(0, count($charColors) - 1)];
-            $opacity = random_int(20, 45) / 100.0;
-            $noiseSvg .= "<rect x=\"{$rx}\" y=\"{$ry}\" width=\"{$size}\" height=\"{$size}\" fill=\"{$color}\" fill-opacity=\"{$opacity}\" transform=\"rotate(" . random_int(0, 90) . " {$rx} {$ry})\" />\n";
-        }
+        ob_start();
+        imagepng($img, null, 6);
 
-        // Available standard vector web fonts
-        $fontFamilies = [
-            "'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
-            "'Trebuchet MS', 'Lucida Sans Unicode', sans-serif",
-            "'Courier New', Courier, monospace",
-            "Georgia, 'Times New Roman', serif",
-            "Verdana, Geneva, sans-serif",
-        ];
-
-        // Render each character with independent rotation, font size, color, baseline shift
-        $charactersSvg = '';
-        $charSpacing = ($width - 40) / max(1, $length);
-
-        for ($i = 0; $i < $length; $i++) {
-            $char = htmlspecialchars($code[$i], ENT_QUOTES, 'UTF-8');
-            $x = 22 + ($i * $charSpacing) + random_int(-3, 3);
-            $y = 48 + random_int(-5, 5);
-
-            $angle = random_int(-25, 25);
-            $fontSize = random_int(28, 34);
-            $color = $charColors[random_int(0, count($charColors) - 1)];
-            $fontFamily = $fontFamilies[random_int(0, count($fontFamilies) - 1)];
-            $fontWeight = (random_int(0, 1) === 1) ? 'bold' : '800';
-
-            // Add slight drop shadow filter or stroke on each letter for visual pop and bot confusion
-            $charactersSvg .= "<text x=\"{$x}\" y=\"{$y}\" "
-                . "font-family=\"{$fontFamily}\" "
-                . "font-size=\"{$fontSize}px\" "
-                . "font-weight=\"{$fontWeight}\" "
-                . "fill=\"{$color}\" "
-                . "transform=\"rotate({$angle}, {$x}, {$y})\" "
-                . "letter-spacing=\"2\" "
-                . "filter=\"url(#charGlow)\">{$char}</text>\n";
-        }
-
-        // SVG markup
-        $svg = <<<SVG
-<svg xmlns="http://www.w3.org/2000/svg" width="{$width}" height="{$height}" viewBox="0 0 {$width} {$height}" style="border-radius: 8px; user-select: none; -webkit-user-select: none;">
-    <defs>
-        <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="{$selectedBg[0]}" />
-            <stop offset="50%" stop-color="{$selectedBg[1]}" />
-            <stop offset="100%" stop-color="{$selectedBg[2]}" />
-        </linearGradient>
-        <pattern id="gridPattern" width="16" height="16" patternUnits="userSpaceOnUse">
-            <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#000000" stroke-width="0.5" stroke-opacity="0.04" />
-        </pattern>
-        <filter id="charGlow" x="-10%" y="-10%" width="120%" height="120%">
-            <feDropShadow dx="1" dy="1" stdDeviation="0.8" flood-opacity="0.25" />
-        </filter>
-    </defs>
-    
-    <!-- Background -->
-    <rect width="{$width}" height="{$height}" fill="url(#bgGrad)" rx="8" />
-    <rect width="{$width}" height="{$height}" fill="url(#gridPattern)" rx="8" />
-    
-    <!-- Background Distortions -->
-    {$noiseSvg}
-    {$curveLinesSvg}
-    
-    <!-- CAPTCHA Characters -->
-    {$charactersSvg}
-    
-    <!-- Outer Border -->
-    <rect width="{$width}" height="{$height}" fill="none" stroke="#cbd5e1" stroke-width="1.5" rx="8" />
-</svg>
-SVG;
-
-        return trim($svg);
+        return 'data:image/png;base64,' . base64_encode((string) ob_get_clean());
     }
 }

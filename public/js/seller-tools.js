@@ -25,14 +25,11 @@
             menu.classList.remove('show');
             box.dispatchEvent(new CustomEvent('book:pick', { bubbles: true, detail: b }));
         };
-        box.addEventListener('input', () => {
+        const look = (q, wait) => {
             clearTimeout(timer);
-            id.value = '';
-            const q = box.value.trim();
-            if (!q) { menu.classList.remove('show'); return; }
             timer = setTimeout(() => {
                 const mine = ++asked;
-                fetch(box.dataset.bookPick + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(list => {
+                fetch(box.dataset.bookPick + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } }).then(r => { if (!r.ok || r.redirected) throw 0; return r.json(); }).then(list => {
                     if (mine !== asked) return;
                     if (!list.length) { note('কোনো বই মেলেনি।'); return; }
                     menu.replaceChildren(...list.map(b => {
@@ -44,8 +41,10 @@
                     }));
                     menu.classList.add('show');
                 }).catch(() => note('তালিকা আসেনি। ইন্টারনেট দেখে আবার লিখুন।'));
-            }, 250);
-        });
+            }, wait);
+        };
+        box.addEventListener('input', () => { id.value = ''; look(box.value.trim(), 250); });
+        box.addEventListener('focus', () => { if (!box.value.trim()) look('', 0); });
         document.addEventListener('click', e => { if (!box.parentElement.contains(e.target)) menu.classList.remove('show'); });
     }
     const ready = root => root.querySelectorAll('[data-book-pick]').forEach(picker);

@@ -338,6 +338,16 @@
                             </div>
                         </div>
 
+                        {{-- Goods still to come: the bill goes into the pre-order register --}}
+                        @if(\App\Support\PreOrders::ready())
+                        <div class="col-12">
+                            <div class="input-group input-group-sm">
+                                <label class="input-group-text bg-white" style="font-size: 13px;"><input type="hidden" name="is_preorder" value="0"><input type="checkbox" class="form-check-input mt-0 me-2" name="is_preorder" value="1" @checked(old('is_preorder'))>প্রি-অর্ডার, দেওয়া হবে</label>
+                                <input type="date" name="expected_on" class="form-control" aria-label="কবে দেওয়া হবে" value="{{ old('expected_on') }}" style="height: 34px;">
+                            </div>
+                        </div>
+                        @endif
+
                         {{-- Book Printing Cost Calculator Integration Button --}}
                         <div class="col-12 pt-1">
                             <button type="button" class="btn btn-outline-warning text-dark btn-sm w-100 fw-bold d-flex align-items-center justify-content-center gap-1.5 shadow-2xs" 
@@ -2118,8 +2128,8 @@
                 if (data && data.total_due > 0) {
                     if (noticeEl) {
                         noticeEl.style.display = 'block';
-                        const invoiceWord = (data.invoices_count || data.due_count || 1) + ' invoices';
-                        noticeEl.innerHTML = `<span class="text-danger"><i class="fa-solid fa-circle-exclamation me-1"></i>Previous Outstanding Due: <strong>৳${data.total_due.toFixed(2)}</strong> (${invoiceWord})</span> <button type="button" class="btn btn-xs btn-outline-danger ms-2 py-0 px-1.5 fw-bold" onclick="applyCustomerDue(${data.total_due})">Add to Invoice</button>`;
+                        const invoiceWord = (data.invoices_count || data.due_count || 1) + 'টি বিল';
+                        noticeEl.innerHTML = `<span class="text-danger"><i class="fa-solid fa-circle-exclamation me-1"></i>আগের বাকি: <strong>৳${data.total_due.toFixed(2)}</strong> (${invoiceWord})</span> <button type="button" class="btn btn-xs btn-outline-danger ms-2 py-0 px-1.5 fw-bold" onclick="applyCustomerDue(${data.total_due})">এই বিলে যোগ করুন</button>`;
                     }
                 } else {
                     if (noticeEl) noticeEl.style.display = 'none';

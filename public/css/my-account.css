@@ -1689,3 +1689,15 @@ html:not(.acc-ready) .acc-tabs-ink { transition: none; }
 [data-bs-theme="dark"] .acc-line-cover, [data-bs-theme="dark"] .acc-msg.is-shop { background: #1e293b; color: #e2e8f0; }
 [data-bs-theme="dark"] .acc-msg { background: #1e3a5f; color: #e2e8f0; }
 [data-bs-theme="dark"] .acc-lines small, [data-bs-theme="dark"] .acc-msg small { color: #b6c2d1; }
+
+/* an appointed seller: the way to the selling pages */
+.acc-sell { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .9rem 1.4rem; margin-bottom: 1.1rem; padding: 1rem 1.1rem; border: 1px solid #bbdccb; border-radius: 14px; background: #f0faf4; color: #14532d; }
+.acc-sell b { display: block; font-size: 1.05rem; }
+.acc-sell small { color: #3f6250; }
+.acc-sell-keys { display: flex; flex-wrap: wrap; gap: .55rem; }
+.acc-sell-note { margin: 0 0 .9rem; padding: .7rem .9rem; border-radius: 10px; background: #f0faf4; color: #14532d; font-size: .9rem; }
+.acc-sell-note a { font-weight: 700; color: #166534; text-decoration: underline; }
+@media (max-width: 575.98px) { .acc-sell-keys { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .acc-sell-keys > a { justify-content: center; text-align: center; } }
+:where(.dark-mode body, body.dark-mode) .acc-sell, :where(.dark-mode body, body.dark-mode) .acc-sell-note { background: #14291f; border-color: #2c5a43; color: #d3f0df; }
+:where(.dark-mode body, body.dark-mode) .acc-sell small { color: #a9cdb8; }
+:where(.dark-mode body, body.dark-mode) .acc-sell-note a { color: #8fe0b3; }

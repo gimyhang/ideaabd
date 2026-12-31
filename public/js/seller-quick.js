@@ -11,6 +11,8 @@
     const bn = v => String(v).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
     const taka = n => '৳' + bn((Math.round(n * 100) / 100).toLocaleString('en-IN'));
     const latin = s => String(s).replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+    /** One copy after its discount; an offer price that came as a rounded percent is a whole taka again (same rule on the site). */
+    const unit = (p, off) => { const n = p * (1 - off / 100), w = Math.round(n); return off > 0 && Math.abs(n - w) <= Math.min(.25, p * .00005 + .0001) ? w : n; };
     const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
     const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
     let books = load(BOOKS, []), cart = [], sending = false;
@@ -18,30 +20,56 @@
     const say = (t, bad) => { const n = $('#qSay'); n.textContent = t; n.className = 'alert py-2 ' + (bad ? 'alert-danger' : 'alert-success'); n.hidden = !t; };
 
     /* ---- finding ---- */
-    const plain = s => latin(s).toLowerCase().replace(/\s+/g, ' ').trim();
+    const plain = s => latin(String(s).normalize('NFC')).toLowerCase().replace(/\s+/g, ' ').trim();   // য় and ড় are written in two ways
+    const STEP = 30;
+    let limit = STEP, trouble = '';
     function find(q) {
-        const words = plain(q).split(' ').filter(Boolean), out = [];
-        for (const b of books) {
-            const hay = plain(b.t + ' ' + b.a) + ' ' + b.c.join(' ').toLowerCase();
-            if (words.every(w => hay.includes(w))) { out.push(b); if (out.length > 14) break; }
-        }
-        return out;
+        const words = plain(q).split(' ').filter(Boolean);
+        return books.filter(b => { const hay = plain(b.t + ' ' + b.a) + ' ' + b.c.join(' ').toLowerCase(); return words.every(w => hay.includes(w)); });
     }
     const byCode = code => { const c = latin(code).replace(/\W/g, '').toLowerCase(); return c && books.find(b => b.c.some(x => x.replace(/\W/g, '').toLowerCase() === c)); };
 
-    function hits(list, q) {
-        const box = $('#qHits');
-        box.replaceChildren(...list.map(b => {
-            const key = document.createElement('button');
-            key.type = 'button'; key.className = 'q-hit';
-            const l = document.createElement('span'), r = document.createElement('b');
+    /** The books under the search box: all of them until something is typed. */
+    function hits() {
+        const q = $('#qSearch').value.trim(), box = $('#qHits'), list = q ? find(q) : books, at = box.scrollTop;
+        box.replaceChildren(...list.slice(0, limit).map(b => {
+            const key = document.createElement('button'), n = cart.filter(i => i.id === b.i).reduce((s, i) => s + i.qty, 0);
+            key.type = 'button'; key.className = 'q-hit' + (n ? ' is-in' : '');
+            const l = document.createElement('span'), r = document.createElement('span');
             l.append(Object.assign(document.createElement('b'), { textContent: b.t }), Object.assign(document.createElement('small'), { textContent: b.a }));
-            r.textContent = taka(b.p * (1 - b.d / 100));
+            r.className = 'q-price';
+            r.append(Object.assign(document.createElement('b'), { textContent: taka(unit(b.p, b.d)) }), Object.assign(document.createElement('small'), { textContent: n ? 'বিলে ' + bn(n) + ' কপি' : 'বিলে নিন' }));
             key.append(l, r);
-            key.addEventListener('click', () => { add(b); $('#qSearch').value = ''; hits([], ''); });
+            key.addEventListener('click', () => { if (q) { $('#qSearch').value = ''; limit = STEP; } add(b); });
             return key;
         }));
-        if (q && !list.length) box.append(Object.assign(document.createElement('p'), { className: 'small text-muted m-2', textContent: books.length ? 'কোনো বই মেলেনি।' : 'বইয়ের তালিকা এখনো নামেনি। একবার ইন্টারনেট চালু করে পাতাটি খুলুন।' }));
+        if (list.length > limit) {
+            const more = Object.assign(document.createElement('button'), { type: 'button', className: 'q-more', textContent: 'আরও বই দেখুন (' + bn(list.length - limit) + 'টি বাকি)' });
+            more.addEventListener('click', () => { limit += STEP; hits(); });
+            box.append(more);
+        }
+        if (q && books.length && !list.length) box.append(Object.assign(document.createElement('p'), { className: 'small text-muted m-2', textContent: 'কোনো বই মেলেনি। বানান বদলে বা লেখকের নাম দিয়ে দেখুন।' }));
+        box.hidden = !box.childElementCount;
+        box.scrollTop = q ? 0 : at;
+        $('#qCount').textContent = trouble || (books.length ? (q ? bn(list.length) + 'টি বই মিলেছে' : 'মোট ' + bn(books.length) + 'টি বই। নামের ওপর চাপলে বিলে উঠবে।') : 'বইয়ের তালিকা নামছে…');
+        $('#qCount').classList.toggle('text-danger', !!trouble);
+        $('#qAgain').hidden = !trouble;
+    }
+    /** Today's prices from the site. The list already on the phone stays in use when they cannot be had. */
+    async function getBooks() {
+        trouble = ''; hits();
+        const old = books.length ? ' আগের তালিকা দিয়ে বিক্রি চালানো যাবে।' : '';
+        try {
+            const r = await fetch(cfg.books, { headers: { Accept: 'application/json' } });
+            if (r.redirected || r.status === 401) trouble = 'লগইনের মেয়াদ শেষ। আবার লগইন করুন।' + old;
+            else if (r.status === 403) trouble = 'আপনার অ্যাকাউন্টে বইয়ের তালিকা খোলার অনুমতি নেই। অফিসকে জানান।';
+            else if (!r.ok) trouble = 'বইয়ের তালিকা আসেনি (' + bn(r.status) + ')।' + old;
+            else {
+                const list = await r.json();
+                if (list.length) { books = list; save(BOOKS, list); } else trouble = 'দাম বসানো কোনো বই এখন চালু নেই। অফিসকে জানান।';
+            }
+        } catch (e) { trouble = navigator.onLine ? 'বইয়ের তালিকা আসেনি।' + old : (books.length ? '' : 'ইন্টারনেট নেই, তাই বইয়ের তালিকা নামেনি।'); }
+        hits();
     }
 
     /* ---- the bill ---- */
@@ -50,7 +78,7 @@
         old ? old.qty++ : cart.push({ id: b.i, title: b.t, author: b.a, price: b.p, off: b.d, qty: 1 });
         say(''); draw();
     }
-    const net = i => Math.round(i.qty * i.price * 100 - Math.round(i.qty * i.price * i.off)) / 100;
+    const net = i => Math.round(i.qty * unit(i.price, i.off) * 100) / 100;
     const total = () => {
         const sum = cart.reduce((n, i) => n + net(i), 0), off = Math.min(100, parseFloat(latin($('#qOff').value)) || 0);
         return Math.round((sum - Math.round(sum * off) / 100) * 100) / 100;
@@ -74,6 +102,9 @@
         const rest = paid === '' ? 0 : total() - (got || 0);
         $('#qRest').textContent = rest > 0.004 ? 'বাকি ' + taka(rest) : (rest < -0.004 ? 'ফেরত ' + taka(-rest) : '');
         $('#qSave').disabled = !cart.length;
+        $('#qJump').hidden = !cart.length;
+        $('#qJump').textContent = 'বিল দেখুন · ' + bn(cart.reduce((n, i) => n + i.qty, 0)) + ' কপি · ' + taka(total());
+        hits();
     }
 
     /* ---- saving ---- */
@@ -157,12 +188,12 @@
         draw(); waiting(); scrollTo(0, 0);
     });
 
-    $('#qSearch').addEventListener('input', e => hits(e.target.value.trim() ? find(e.target.value) : [], e.target.value.trim()));
+    $('#qSearch').addEventListener('input', () => { limit = STEP; $('#qHits').scrollTop = 0; hits(); });
     $('#qSearch').addEventListener('keydown', e => {
         if (e.key !== 'Enter') return;
         e.preventDefault();   // a scanning machine types the code and presses Enter
-        const b = byCode(e.target.value) || find(e.target.value)[0];
-        if (b) { add(b); e.target.value = ''; hits([], ''); } else hits([], e.target.value);
+        const b = e.target.value.trim() ? byCode(e.target.value) || find(e.target.value)[0] : null;
+        if (b) { e.target.value = ''; add(b); }
     });
     $('#qScan').addEventListener('click', () => window.SellerScan(code => { const b = byCode(code); b ? add(b) : say('এই কোডের বই তালিকায় নেই: ' + code, true); }));
     ['#qOff', '#qPaid'].forEach(s => $(s).addEventListener('input', draw));
@@ -170,8 +201,17 @@
     addEventListener('online', net_); addEventListener('offline', net_);
     setInterval(() => navigator.onLine && load(QUEUE, []).some(b => !b.error) && flush(), 60000);
 
+    $('#qAgain').addEventListener('click', getBooks);
+    $('#qJump').addEventListener('click', () => $('#qBill').scrollIntoView({ behavior: 'smooth' }));
+
     draw(); waiting(); net_();
-    fetch(cfg.books, { headers: { Accept: 'application/json' } }).then(r => r.ok && !r.redirected ? r.json() : null).then(list => { if (list && list.length) { books = list; save(BOOKS, list); $('#qCount').textContent = bn(list.length) + 'টি বইয়ের দাম ফোনে আছে'; } }).catch(() => {});
-    if (books.length) $('#qCount').textContent = bn(books.length) + 'টি বইয়ের দাম ফোনে আছে';
+    // a book chosen on the list page (/seller/books) comes along in the address
+    const want = Number(new URLSearchParams(location.search).get('add'));
+    getBooks().then(() => {
+        const b = want && books.find(x => x.i === want);
+        if (!want) return;
+        history.replaceState(null, '', location.pathname + (cfg.seller ? '?seller_id=' + cfg.seller : ''));
+        b ? add(b) : say('বইটি বিক্রির তালিকায় নেই। দাম বসানো আছে কি না অফিসকে জিজ্ঞেস করুন।', true);
+    });
     if ('serviceWorker' in navigator && cfg.keep) navigator.serviceWorker.register('/seller-sw.js', { scope: '/seller/' }).then(() => navigator.serviceWorker.ready).then(r => r.active && r.active.postMessage({ keep: true })).catch(() => {});
 })();

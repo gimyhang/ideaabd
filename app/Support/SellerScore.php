@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Bill;
+use App\Models\PosSale;
 use App\Models\SellerBadge;
 use App\Models\SellerCollection;
 use App\Models\SellerContest;
@@ -10,18 +11,39 @@ use App\Models\SellerGoal;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 
-/** How the sellers stand: goals, ranking, contests. */
+/** How the sellers stand: goals, ranking, contests. Their own bills and their sales at the counter both count. */
 final class SellerScore
 {
     public static function sales(int $sellerId, string $from, string $to): float
     {
-        return (float) Bill::sales()->where('seller_id', $sellerId)->dated($from, $to)->sum('total');
+        return (float) Bill::sales()->where('seller_id', $sellerId)->dated($from, $to)->sum('total')
+            + (float) PosSale::ofSellers($sellerId, $from, $to)->sum('total');
+    }
+
+    /** Sales of everybody over some days. @return array<int, float> seller id => money */
+    private static function salesOfAll(string $from, string $to): array
+    {
+        $sums = Bill::sales()->dated($from, $to)->whereNotNull('seller_id')->toBase()->selectRaw('seller_id, SUM(total) AS total')->groupBy('seller_id')->pluck('total', 'seller_id')->all();
+        foreach (PosTerminal::sellersReady() ? PosSale::ofSellers(null, $from, $to)->toBase()->selectRaw('seller_id, SUM(total) AS total')->groupBy('seller_id')->pluck('total', 'seller_id') : [] as $id => $total) {
+            $sums[$id] = (float) ($sums[$id] ?? 0) + (float) $total;
+        }
+
+        return $sums;
     }
 
     /** Copies sold per book over some days. @return array<int, array{title:string, qty:int, money:float}> book id (or title) => … */
-    public static function books($bills): array
+    public static function books($bills, $counter = null): array
     {
         $out = [];
+        foreach ($counter ? $counter->pluck('items_json') : [] as $items) {
+            foreach ((array) $items as $i) {
+                $title = trim((string) ($i['title'] ?? 'বই'));
+                $key = (int) ($i['id'] ?? 0) ?: 't' . mb_strtolower($title);
+                $out[$key] ??= ['id' => (int) ($i['id'] ?? 0), 'title' => $title, 'qty' => 0, 'money' => 0.0];
+                $out[$key]['qty'] += (int) ($i['quantity'] ?? 1);
+                $out[$key]['money'] += (float) ($i['total'] ?? 0);
+            }
+        }
         (clone $bills)->select(['id', 'items'])->chunkById(500, function ($chunk) use (&$out) {
             foreach ($chunk as $bill) {
                 foreach ((array) $bill->items as $i) {
@@ -49,7 +71,7 @@ final class SellerScore
                 default => [$g->from_on ?? $g->created_at, $g->to_on ?? today()],
             };
             $done = $g->kind === 'book'
-                ? (float) (self::books(Bill::sales()->where('seller_id', $userId)->dated($from->toDateString(), $to->toDateString()))[$g->book_id]['qty'] ?? 0)
+                ? (float) (self::books(Bill::sales()->where('seller_id', $userId)->dated($from->toDateString(), $to->toDateString()), PosSale::ofSellers($userId, $from->toDateString(), $to->toDateString()))[$g->book_id]['qty'] ?? 0)
                 : self::sales($userId, $from->toDateString(), $to->toDateString());
             $out[] = ['goal' => $g, 'done' => $done, 'percent' => $g->target > 0 ? (int) min(100, floor($done / $g->target * 100)) : 0];
         }
@@ -60,7 +82,7 @@ final class SellerScore
     /** Active sellers by the sales of a month, best first. @return array<int, array{id:int, name:string, sales:float}> */
     public static function ranking(string $month): array
     {
-        $sums = Bill::sales()->inMonth($month)->toBase()->selectRaw('seller_id, SUM(total) AS total')->groupBy('seller_id')->pluck('total', 'seller_id');
+        $sums = self::salesOfAll($month . '-01', Carbon::createFromFormat('!Y-m', $month)->endOfMonth()->toDateString());
 
         return User::where('role', User::ROLE_SELLER)->where('is_active', true)->where('reg_status', User::STATUS_APPROVED)->get(['id', 'name'])
             ->map(fn ($u) => ['id' => $u->id, 'name' => $u->name, 'sales' => (float) ($sums[$u->id] ?? 0)])->sortByDesc('sales')->values()->all();
@@ -72,13 +94,13 @@ final class SellerScore
         [$from, $to] = [$c->from_on->toDateString(), $c->to_on->toDateString()];
         $score = match (true) {
             $c->metric === 'collected' => SellerCollection::payments()->between($from, $to)->toBase()->selectRaw('seller_id, SUM(amount) AS total')->groupBy('seller_id')->pluck('total', 'seller_id')->all(),
-            $c->metric === 'sales' && !$c->book_id => Bill::sales()->dated($from, $to)->toBase()->selectRaw('seller_id, SUM(total) AS total')->groupBy('seller_id')->pluck('total', 'seller_id')->all(),
+            $c->metric === 'sales' && !$c->book_id => self::salesOfAll($from, $to),
             default => null,
         };
 
         return User::where('role', User::ROLE_SELLER)->where('is_active', true)->where('reg_status', User::STATUS_APPROVED)->get(['id', 'name'])->map(function ($u) use ($c, $score, $from, $to) {
             if ($score === null) {
-                $rows = collect(self::books(Bill::sales()->where('seller_id', $u->id)->dated($from, $to)))->when($c->book_id, fn ($r) => $r->where('id', $c->book_id));
+                $rows = collect(self::books(Bill::sales()->where('seller_id', $u->id)->dated($from, $to), PosSale::ofSellers($u->id, $from, $to)))->when($c->book_id, fn ($r) => $r->where('id', $c->book_id));
                 $mine = (float) $rows->sum($c->metric === 'copies' ? 'qty' : 'money');
             }
 

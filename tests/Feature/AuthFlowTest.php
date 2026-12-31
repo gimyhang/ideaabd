@@ -111,7 +111,10 @@ class AuthFlowTest extends TestCase
         $this->post('/logout');
         $this->assertGuest();
 
-        // 5. admin approves
+        // 5. admin approves (a sales representative needs a signed letter, a shop does not)
+        if ($category === 'seller') {
+            $user->update(['reg_data' => ['seller_type' => 'business'] + (array) $user->reg_data]);
+        }
         if ($category !== 'buyer') {
             $this->actingAs($admin)
                 ->post(route('admin.registrations.approve', $user->id))

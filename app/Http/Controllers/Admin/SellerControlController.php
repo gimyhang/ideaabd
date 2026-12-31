@@ -212,7 +212,7 @@ class SellerControlController extends Controller
                 $books = SellerReport::books($s->id, ...$range);
                 $sides[$side] = ['seller' => $s, 'top' => array_slice($books, 0, 5), 'figures' => SellerReport::sums($s->id, ...$range) + ['copies' => array_sum(array_column($books, 'qty')), 'books' => count($books),
                     'customers' => (int) Bill::sales()->where('seller_id', $s->id)->inMonth($month)->toBase()->selectRaw('COUNT(DISTINCT ' . \App\Http\Controllers\SubAdmin\BillingController::CUSTOMER_KEY . ') AS n')->value('n'),
-                    'online' => SellerLedger::month($s->id, $month)['online'], 'cash' => SellerLedger::cashInHand($s->id), 'present' => SellerLedger::attendance($s->id, $month)['present']]];
+                    'online' => ($sum = SellerLedger::month($s->id, $month))['online'], 'pos' => $sum['pos'], 'cash' => SellerLedger::cashInHand($s->id), 'present' => SellerLedger::attendance($s->id, $month)['present']]];
             }
         }
 

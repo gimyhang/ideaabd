@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @php
     use App\Support\Bn;
-    $rows = ['sales' => ['বিক্রি', 1], 'collected' => ['আদায়', 1], 'due' => ['ক্রেতার বাকি', 1], 'online' => ['অনলাইন বিক্রি', 1], 'discount' => ['ছাড়', 1], 'expense' => ['খরচ', 1], 'cash' => ['হাতে নগদ (আজ)', 1], 'bills' => ['বিল', 0], 'copies' => ['বিক্রীত কপি', 0], 'books' => ['কত রকম বই', 0], 'customers' => ['ক্রেতা', 0], 'present' => ['উপস্থিত দিন', 0]];
+    $rows = ['sales' => ['বিক্রি', 1], 'collected' => ['আদায়', 1], 'due' => ['ক্রেতার বাকি', 1], 'online' => ['অনলাইন বিক্রি', 1], 'pos' => ['কাউন্টারে বিক্রি', 1], 'discount' => ['ছাড়', 1], 'expense' => ['খরচ', 1], 'cash' => ['হাতে নগদ (আজ)', 1], 'bills' => ['বিল', 0], 'copies' => ['বিক্রীত কপি', 0], 'books' => ['কত রকম বই', 0], 'customers' => ['ক্রেতা', 0], 'present' => ['উপস্থিত দিন', 0]];
     $less = ['due', 'discount', 'expense', 'cash'];   // smaller is better
 @endphp
 @section('title', 'দুই সেলারের তুলনা')

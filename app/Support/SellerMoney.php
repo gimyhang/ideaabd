@@ -17,7 +17,8 @@ use Illuminate\Support\Facades\DB;
  * A seller marking a bill paid never earns by itself. The line waits until the office has the money:
  *  - cash: when an approved handover (or approved expense from sales cash) covers it, oldest line first, by itself;
  *  - bKash, Nagad, card, bank: when the administrator ticks it;
- *  - an online order: when it is delivered and paid, since the office collects that itself.
+ *  - an online order: when it is delivered and paid, since the office collects that itself;
+ *  - a sale at the counter: at once, its money is in the shop's own drawer.
  * Nothing is written into a closed month: what comes late, or is taken back late, goes to the current one.
  */
 class SellerMoney
@@ -304,6 +305,26 @@ class SellerMoney
                 $order->seller_id = $seller->id;
             }
         }
+    }
+
+    /**
+     * A counter sale of a seller: only what their commission is counted on. The money itself is in the shop's books already
+     * (pos_sales), so it is no payment, no cash in the seller's hands and no line in the main account.
+     */
+    public static function syncPos(\App\Models\PosSale $sale): void
+    {
+        if (!self::ready() || !PosTerminal::sellersReady()) {
+            return;
+        }
+        DB::transaction(function () use ($sale) {
+            $sold = $sale->created_at->format('Y-m');
+            $line = ['method' => 'counter', 'paid_on' => SellerLedger::closed($sold) ? now() : $sale->created_at, 'confirmed_at' => now(), 'commission_month' => self::openMonth($sold)];
+            $before = SellerCollection::where('pos_sale_id', $sale->id)->distinct()->pluck('seller_id')->map('intval')->all();
+            foreach (array_unique(array_merge($before, array_filter([(int) $sale->seller_id]))) as $sellerId) {
+                self::match(['pos_sale_id' => $sale->id, 'seller_id' => $sellerId, 'kind' => 'pos'],
+                    $sellerId === (int) $sale->seller_id && !$sale->isVoided() ? (float) $sale->total : 0.0, $line);
+            }
+        });
     }
 
     /** A deleted order earns nobody a commission any more. */

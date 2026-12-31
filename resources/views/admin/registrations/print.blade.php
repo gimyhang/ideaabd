@@ -163,7 +163,7 @@
                     <colgroup><col class="c-label"><col></colgroup>
                     <tbody>
                         <tr><th scope="row">পদ্ধতি</th><td>{{ \App\Models\SellerPayPlan::PAY_TYPES[$payPlan->pay_type] }}</td></tr>
-                        @if ($payPlan->hasSalary())<tr><th scope="row">মাসিক বেতন</th><td>৳{{ Bn::num($payPlan->monthly_salary) }}</td></tr>@endif
+                        @if ($payPlan->hasSalary())<tr><th scope="row">সম্মানী</th><td>{{ $payPlan->forTerm() ? 'পুরো মেয়াদে' : 'মাসে' }} ৳{{ Bn::num($payPlan->monthly_salary) }}</td></tr>@endif
                         @if ($payPlan->hasCommission())
                             <tr><th scope="row">কমিশন</th><td>{{ Bn::digits((string) $payPlan->commission_percent) }}% · {{ \App\Models\SellerPayPlan::BASES[$payPlan->commission_base] }}</td></tr>
                             <tr><th scope="row">মাসিক টার্গেট</th><td>{{ $payPlan->monthly_target > 0 ? '৳' . Bn::num($payPlan->monthly_target) . ' · বোনাস ৳' . Bn::num($payPlan->target_bonus) : 'নেই' }}</td></tr>

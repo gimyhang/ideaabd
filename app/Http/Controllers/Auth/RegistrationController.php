@@ -78,7 +78,7 @@ class RegistrationController extends Controller
             return response()->json([
                 'success'        => false,
                 'already_exists' => true,
-                'message'        => 'This email address is already registered. Please sign in.',
+                'message'        => 'এই ই-মেইলে আগেই অ্যাকাউন্ট আছে। লগইন করুন।',
                 'login_url'      => route('login'),
             ], 422);
         }
@@ -89,7 +89,7 @@ class RegistrationController extends Controller
             $remaining = Cache::get($cooldownKey) - time();
             return response()->json([
                 'success'  => false,
-                'message'  => 'Please wait ' . max(1, $remaining) . 's before requesting another code.',
+                'message'  => \App\Support\Bn::num(max(1, $remaining)) . ' সেকেন্ড পরে আবার কোড চাইতে পারবেন।',
                 'cooldown' => max(1, $remaining),
             ], 429);
         }
@@ -113,7 +113,7 @@ class RegistrationController extends Controller
 
         $responseData = [
             'success'  => true,
-            'message'  => 'A 6-digit verification code has been sent to your email (valid for 2 minutes).',
+            'message'  => 'ই-মেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে। মেয়াদ ২ মিনিট।',
             'cooldown' => 120,
         ];
 
@@ -151,7 +151,7 @@ class RegistrationController extends Controller
             Cache::forget('reg_email_otp_' . md5($email));
             return response()->json([
                 'success' => false,
-                'message' => 'Too many invalid attempts. The code has expired. Please request a new code.',
+                'message' => 'অনেকবার ভুল হয়েছে। নতুন কোড নিন।',
             ], 422);
         }
 
@@ -162,7 +162,7 @@ class RegistrationController extends Controller
             Cache::put($failCountKey, $fails + 1, now()->addMinutes(10));
             return response()->json([
                 'success' => false,
-                'message' => 'Invalid or expired verification code (2-minute limit). Please try again.',
+                'message' => 'কোড ভুল, নয়তো মেয়াদ শেষ।',
             ], 422);
         }
 
@@ -264,7 +264,7 @@ class RegistrationController extends Controller
                     'has_password'  => $hasPassword,
                     'is_verified'   => $isVerified,
                     'phone'         => $localPhone,
-                    'message'       => "A customer account exists for this number. Verify with OTP to continue as {$roleLabel}.",
+                    'message'       => 'এই নম্বরে ক্রেতা অ্যাকাউন্ট আছে। কোড দিয়ে যাচাই করলে একই অ্যাকাউন্ট ' . ($category === 'author' ? 'লেখক' : ($category === 'publisher' ? 'প্রকাশক' : 'সেলার')) . ' হিসেবে চলবে।',
                     'login_url'     => route('login'),
                     'forgot_url'    => route('password.request'),
                 ]);
@@ -341,7 +341,7 @@ class RegistrationController extends Controller
                     'success'        => false,
                     'already_exists' => true,
                     'is_admin'       => true,
-                    'message'        => 'This number belongs to a staff account.',
+                    'message'        => 'এই নম্বরটি কর্মীর অ্যাকাউন্টের।',
                     'login_url'      => route('login'),
                 ], 422);
             }
@@ -352,7 +352,7 @@ class RegistrationController extends Controller
                 return response()->json([
                     'success'        => false,
                     'already_exists' => true,
-                    'message'        => "This number already has an approved {$roleLabel} account.",
+                    'message'        => 'এই নম্বরে আগেই অনুমোদিত অ্যাকাউন্ট আছে। লগইন করুন।',
                     'login_url'      => route('login'),
                     'forgot_url'     => route('password.request'),
                 ], 200);
@@ -368,7 +368,7 @@ class RegistrationController extends Controller
                 return response()->json([
                     'success'        => false,
                     'already_exists' => true,
-                    'message'        => 'An account with this number already exists.',
+                    'message'        => 'এই নম্বরে আগেই অ্যাকাউন্ট আছে। লগইন করুন।',
                     'phone'          => $localPhone,
                     'login_url'      => route('login'),
                     'forgot_url'     => route('password.request'),
@@ -383,7 +383,7 @@ class RegistrationController extends Controller
             if ($remaining > 0) {
                 return response()->json([
                     'success'  => false,
-                    'message'  => "Wait {$remaining} seconds before requesting a new code.",
+                    'message'  => \App\Support\Bn::num($remaining) . ' সেকেন্ড পরে আবার কোড চাইতে পারবেন।',
                     'cooldown' => max(1, $remaining),
                 ], 429);
             }
@@ -434,7 +434,7 @@ class RegistrationController extends Controller
         $responseData = [
             'success'              => true,
             'is_existing'          => (bool) $existing,
-            'message'              => 'A 6-digit code was sent. Valid for 2 minutes.',
+            'message'              => '৬ সংখ্যার কোড পাঠানো হয়েছে। মেয়াদ ২ মিনিট।',
             'cooldown'             => 120,
             'phone'                => $localPhone,
             'support_whatsapp_url' => $supportWhatsappUrl,
@@ -477,7 +477,7 @@ class RegistrationController extends Controller
             Cache::forget('reg_otp_' . $cleanDigits);
             return response()->json([
                 'success' => false,
-                'message' => 'Too many wrong attempts. Request a new code.',
+                'message' => 'অনেকবার ভুল হয়েছে। নতুন কোড নিন।',
             ], 422);
         }
 
@@ -489,7 +489,7 @@ class RegistrationController extends Controller
             Cache::put($failCountKey, $fails + 1, now()->addMinutes(10));
             return response()->json([
                 'success' => false,
-                'message' => 'Wrong or expired code.',
+                'message' => 'কোড ভুল, নয়তো মেয়াদ শেষ।',
             ], 422);
         }
 
@@ -629,7 +629,7 @@ class RegistrationController extends Controller
                 return response()->json([
                     'success' => false,
                     'require_captcha' => true,
-                    'message' => 'CAPTCHA verification expired. Please complete the CAPTCHA again.',
+                    'message' => 'ছবির যাচাইয়ের মেয়াদ শেষ। নতুন ছবির অক্ষরগুলো লিখুন।',
                 ], 422);
             }
         }
@@ -672,7 +672,7 @@ class RegistrationController extends Controller
             return response()->json([
                 'success'        => false,
                 'already_exists' => true,
-                'message'        => 'An account with this phone or email already exists.',
+                'message'        => 'এই মোবাইল বা ই-মেইলে আগেই অ্যাকাউন্ট আছে। লগইন করুন।',
                 'login_url'      => route('login'),
                 'forgot_url'     => route('password.request'),
             ], 422);
@@ -683,7 +683,7 @@ class RegistrationController extends Controller
             return response()->json([
                 'success'        => false,
                 'already_exists' => true,
-                'message'        => 'Reserved account.',
+                'message'        => 'এই মোবাইল বা ই-মেইল ব্যবহার করা যাবে না।',
                 'login_url'      => route('login'),
             ], 422);
         }
@@ -704,7 +704,7 @@ class RegistrationController extends Controller
             if ($emailCollision) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'This email is already in use.',
+                    'message' => 'এই ই-মেইল আগেই ব্যবহার হয়েছে।',
                 ], 422);
             }
         }
@@ -718,7 +718,7 @@ class RegistrationController extends Controller
             return response()->json([
                 'success'           => false,
                 'require_phone_otp' => true,
-                'message'           => 'Your mobile number has not been verified. Please complete OTP verification.',
+                'message'           => 'মোবাইল নম্বর যাচাই হয়নি। কোডটি দিন।',
             ], 422);
         }
 
@@ -731,7 +731,7 @@ class RegistrationController extends Controller
             return response()->json([
                 'success'           => false,
                 'require_email_otp' => true,
-                'message'           => 'Your email address has not been verified. Please complete OTP verification.',
+                'message'           => 'ই-মেইল যাচাই হয়নি। কোডটি দিন।',
             ], 422);
         }
 
@@ -1016,16 +1016,16 @@ class RegistrationController extends Controller
 
         $customMessages = [
             'name.required'      => 'Name is required.',
-            'phone.required'     => 'Phone is required.',
-            'phone.unique'       => 'Phone already registered.',
+            'phone.required'     => 'মোবাইল নম্বর লিখুন।',
+            'phone.unique'       => 'এই নম্বরে আগেই অ্যাকাউন্ট আছে।',
             'email.required'     => 'Email is required.',
             'email.email'        => 'Enter a valid email.',
             'email.unique'       => 'Email already in use.',
-            'password.required'  => 'Password is required.',
+            'password.required'  => 'পাসওয়ার্ড লিখুন।',
             'password.min'       => 'Minimum 8 characters.',
             'password.max'       => 'Maximum 25 characters.',
             'password.regex'     => 'Add a special character.',
-            'password.confirmed' => 'Passwords do not match.',
+            'password.confirmed' => 'দুটি পাসওয়ার্ড এক নয়।',
         ];
 
         $passwordRules = [

@@ -45,7 +45,7 @@
         @if($lines)
             <div class="op-items" title="{{ collect($lines)->map(fn ($l) => $l['title'] . ' ×' . $l['qty'] . (empty($l['arrives']) ? '' : ' (আসবে ' . $l['arrives'] . ')'))->implode("\n") }}">
                 <span class="op-items__first">{{ $lines[0]['title'] }}</span>
-                @if($comes = collect($lines)->pluck('arrives')->filter()->first())<small class="op-come">প্রি-অর্ডার, আসবে {{ $comes }}</small>@endif
+                @if($comes = \App\Support\PreOrders::tag($order) ?? (($day = collect($lines)->pluck('arrives')->filter()->first()) ? "প্রি-অর্ডার, আসবে {$day}" : null))<small class="op-come">{{ $comes }}</small>@endif
                 @if(count($lines) > 1)<span class="op-more">+{{ \App\Support\Bn::num(count($lines) - 1) }}</span>@endif
                 <span class="op-sub">· {{ \App\Support\Bn::num($copies) }}{{ $unit }}</span>
             </div>
@@ -117,6 +117,7 @@
             </button>
             <ul class="dropdown-menu dropdown-menu-end op-menu">
                 <li><button type="button" class="dropdown-item" data-action="edit">সম্পাদনা</button></li>
+                <li><a class="dropdown-item" href="{{ route('admin.ecommerce-orders.paper', $order) }}" target="_blank" rel="noopener">বিল, চালান ও ডুপ্লিকেট</a></li>
                 <li><a class="dropdown-item" href="{{ route('admin.ecommerce-orders.slip', $order) }}" target="_blank" rel="noopener">স্লিপ</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li><button type="button" class="dropdown-item text-danger" data-action="delete">মুছুন</button></li>

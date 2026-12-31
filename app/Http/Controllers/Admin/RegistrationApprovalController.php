@@ -472,7 +472,11 @@ class RegistrationApprovalController extends Controller
                 $role === 'author' && $this->approval()->publishAuthor($user, true);
                 $role === 'publisher' && $note = $this->approval()->publishPublisher($user);
             } else {
-                $note = $this->approval()->approve($user, $role, $request->boolean('keep_roles'));
+                try {
+                    $note = $this->approval()->approve($user, $role, $request->boolean('keep_roles'));
+                } catch (\Illuminate\Validation\ValidationException $e) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['reg_status' => 'তথ্য সংরক্ষণ হয়েছে, তবে অনুমোদন হয়নি। ' . $e->getMessage()]);
+                }
                 if ($request->has('is_active') && !$request->boolean('is_active')) {
                     $this->approval()->setActive($user, false);
                 }
@@ -523,29 +527,37 @@ class RegistrationApprovalController extends Controller
             return $this->reject($request, $user);
         }
 
-        // waiting applicants sign in as customers; the seller portal opens only on approval
-        $this->approval()->putBack($user, 'seller');
-        // preliminary approval opens the appointment letter to the candidate and nothing else; plain pending closes it
+        $flow = app(\App\Services\AppointmentFlow::class);
+        // sending opens the letter to the candidate and nothing else; plain pending closes it
         $preliminary = $status === 'preliminary';
         if ($preliminary) {
-            $letter = \App\Models\AppointmentLetter::firstOrNew(['user_id' => $user->id]);
-            if (!$letter->exists) {
-                $letter->fill(['data' => \App\Support\Appointment::dataFor($user), 'updated_by' => auth()->id()]);
+            if ($why = $flow->open($user)) {
+                return $this->toLetter($request, $user, $why);
             }
-            $letter->released_at = now();
-            $letter->save();
         } else {
-            \App\Models\AppointmentLetter::where('user_id', $user->id)->update(['released_at' => null]);
+            // waiting applicants sign in as customers; the seller portal opens only on approval
+            $this->approval()->putBack($user, 'seller');
+            $flow->shut($user);
         }
-        $user->unsetRelation('appointmentLetter');
         SecurityAuditService::log($preliminary ? 'SELLER_PRELIMINARY_APPROVAL' : 'SELLER_STATUS_PENDING', ['staff_id' => auth()->id(), 'seller_id' => $user->id]);
         $message = $preliminary
-            ? "{$user->name} — প্রাথমিক অনুমোদন দেওয়া হলো। প্রার্থী এখন নিয়োগ শর্তাবলি দেখে স্বাক্ষর করতে পারবেন।"
+            ? "{$user->name} — নিয়োগপত্র প্রার্থীর কাছে খোলা হলো। প্রার্থী এখন পড়ে স্বাক্ষর করতে পারবেন।" . ($user->reg_status === User::STATUS_APPROVED ? ' অ্যাকাউন্ট আগের মতোই চালু আছে।' : '')
             : "{$user->name} — আবার অপেক্ষমাণ (Pending) করা হয়েছে।";
 
         return $request->wantsJson()
             ? response()->json(['success' => true, 'message' => $message] + $this->rowState($user))
             : back()->with('success', $message);
+    }
+
+    /** The letter is what is left to do: say so, and lead there whoever may open it. */
+    private function toLetter(Request $request, User $user, string $why)
+    {
+        $page = auth()->user()->isAdmin() ? route('admin.registrations.appointment', $user) : null;
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['success' => false, 'message' => $why, 'redirect' => $page], 422);
+        }
+
+        return ($page ? redirect()->to($page) : back())->with('error', $why);
     }
 
     /** What the list needs to redraw one row. */
@@ -565,7 +577,11 @@ class RegistrationApprovalController extends Controller
     public function approve(Request $request, User $user)
     {
         $this->requireApplicant($user);
-        $note = $this->approval()->approve($user, null, $request->boolean('keep_roles'));
+        try {
+            $note = $this->approval()->approve($user, null, $request->boolean('keep_roles'));
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return $this->toLetter($request, $user, $e->getMessage());
+        }
         $note = $note ? ' ' . $note : '';
 
         if ($request->wantsJson() || $request->ajax()) {
@@ -685,7 +701,10 @@ class RegistrationApprovalController extends Controller
             'target_bonus'       => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'note'               => ['nullable', 'string', 'max:500'],
             'effective_month'    => ['nullable', 'date_format:Y-m', 'before_or_equal:' . now()->format('Y-m')],
-            'start_date'         => ['nullable', 'date', 'after:2000-01-01'],
+            'start_date'         => ['nullable', 'date', 'after:2000-01-01', 'required_if:salary_mode,term'],
+            'end_date'           => ['nullable', 'date', 'required_if:salary_mode,term', ...($request->filled('start_date') ? ['after_or_equal:start_date'] : [])],
+            'salary_mode'        => ['nullable', 'in:' . implode(',', array_keys(\App\Models\SellerPayPlan::SALARY_MODES))],
+            'daily_allowance'    => ['nullable', 'numeric', 'min:0', 'max:100000'],
             'tiers'              => ['nullable', 'array', 'max:10'],
             'tiers.*.from'       => ['nullable', 'required_with:tiers.*.percent', 'numeric', 'min:1', 'max:999999999'],
             'tiers.*.percent'    => ['nullable', 'required_with:tiers.*.from', 'numeric', 'min:0', 'max:100'],
@@ -696,7 +715,9 @@ class RegistrationApprovalController extends Controller
             'book_rates.*.book'    => ['nullable', 'required_with:book_rates.*.percent', 'string', 'max:300'],
             'book_rates.*.percent' => ['nullable', 'required_with:book_rates.*.book', 'numeric', 'min:0', 'max:100'],
         ], [
-            'monthly_salary.required_unless'     => 'মাসিক বেতনের পরিমাণ দিন।',
+            'monthly_salary.required_unless'     => 'সম্মানীর পরিমাণ দিন।',
+            'start_date.required_if' => 'পুরো মেয়াদের সম্মানী হলে যোগদানের তারিখ লাগবে।', 'end_date.required_if' => 'পুরো মেয়াদের সম্মানী হলে শেষ তারিখ লাগবে।',
+            'end_date.after_or_equal' => 'শেষ তারিখ যোগদানের আগে হতে পারে না।',
             'commission_percent.required_unless' => 'কমিশনের হার (%) দিন।',
             'required_with' => 'বিশেষ হারের দুটি ঘরই পূরণ করুন, অথবা দুটিই খালি রাখুন।',
         ]);
@@ -709,7 +730,8 @@ class RegistrationApprovalController extends Controller
         $salaried = $data['pay_type'] !== 'commission';
         $commissioned = $data['pay_type'] !== 'salary';
 
-        $user->payPlan()->updateOrCreate(['effective_month' => $month], [
+        $terms = \App\Models\SellerPayPlan::termsReady();
+        $row = \App\Models\SellerPayPlan::firstOrNew(['user_id' => $user->id, 'effective_month' => $month])->fill([
             'pay_type'           => $data['pay_type'],
             'monthly_salary'     => $salaried ? (float) $data['monthly_salary'] : 0,
             'commission_percent' => $commissioned ? (float) $data['commission_percent'] : 0,
@@ -719,9 +741,22 @@ class RegistrationApprovalController extends Controller
             'target_bonus'       => $commissioned ? (float) ($data['target_bonus'] ?? 0) : 0,
             'note'               => $data['note'] ?? null,
             'updated_by'         => auth()->id(),
-        ] + (\App\Support\SellerMoney::ready() ? ['rates' => $commissioned && $rates ? $rates : null, 'start_date' => $data['start_date'] ?? null] : []));
+        ] + (\App\Support\SellerMoney::ready() ? ['rates' => $commissioned && $rates ? $rates : null, 'start_date' => $data['start_date'] ?? null] : [])
+          + ($terms ? ['end_date' => $data['end_date'] ?? null, 'salary_mode' => $salaried ? ($data['salary_mode'] ?? 'monthly') : 'monthly', 'daily_allowance' => (float) ($data['daily_allowance'] ?? 0)] : []));
+        // both sides have signed other figures: only on purpose, and it stays visible
+        $letter = $terms ? \App\Models\AppointmentLetter::where('user_id', $user->id)->first() : null;
+        $agreed = $letter?->consented_at ? $letter->data : $letter?->inForce()?->data;
+        $differs = $agreed ? \App\Support\Appointment::differences($agreed, $row) : [];
+        if ($differs && !$request->boolean('differs_ok')) {
+            return back()->withInput()->with('pay_differs', $differs)->with('error', 'স্বাক্ষরিত নিয়োগপত্রের সঙ্গে মিলছে না। ' . implode('; ', $differs) . '। আগে পত্র বদলে নতুন স্বাক্ষর নিন, অথবা জেনেশুনে বদলাতে চাইলে নিচের ঘরে টিক দিন।');
+        }
+        if ($differs && $terms) {
+            $row->letter_code = null;
+        }
+        $row->save();
+        $user->unsetRelation('payPlan');
         \App\Models\SellerNotice::tell($user->id, 'আপনার বেতন/কমিশনের নিয়ম হালনাগাদ হয়েছে।', '/seller/pay');
-        SecurityAuditService::log('SELLER_PAY_PLAN_SAVED', ['staff_id' => auth()->id(), 'seller_id' => $user->id]);
+        SecurityAuditService::log('SELLER_PAY_PLAN_SAVED', ['staff_id' => auth()->id(), 'seller_id' => $user->id] + ($differs ? ['differs_from_letter' => $differs] : []));
 
         return back()->with('success', "{$user->name} — বেতন/কমিশন সংরক্ষণ করা হয়েছে।");
     }

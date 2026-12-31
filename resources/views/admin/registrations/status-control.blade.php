@@ -5,14 +5,14 @@
     $canManage = auth()->user()->hasPermission('users.manage');
     $held = implode(', ', array_map(\App\Support\AccountRole::label(...), array_diff(\App\Support\AccountRole::granted($user), ['seller'])));
     $state = in_array($user->reg_status, ['pending', 'approved'], true) ? $user->reg_status : 'rejected';
-    $look = ['pending' => ['warning', 'dark', 'hourglass-half', 'অপেক্ষমাণ'], 'approved' => ['success', 'white', 'circle-check', 'অনুমোদিত'], 'rejected' => ['danger', 'white', 'circle-xmark', 'বাতিল'], 'preliminary' => ['info', 'dark', 'file-signature', 'প্রাথমিক অনুমোদিত']];
+    $look = ['pending' => ['warning', 'dark', 'hourglass-half', 'অপেক্ষমাণ'], 'approved' => ['success', 'white', 'circle-check', 'অনুমোদিত'], 'rejected' => ['danger', 'white', 'circle-xmark', 'বাতিল'], 'preliminary' => ['info', 'dark', 'file-signature', 'পত্র পাঠানো হয়েছে']];
     // a representative between pending and approved: the letter is open for reading and signing
     $employee = \App\Support\Appointment::appliesTo($user);
     if ($employee && $state === 'pending' && $user->appointmentLetter?->released_at) {
         $state = 'preliminary';
     }
     $look = $look[$state];
-    $choices = ['pending' => 'অপেক্ষমাণ'] + ($employee ? ['preliminary' => 'প্রাথমিক অনুমোদন'] : []) + ['approved' => 'অনুমোদিত', 'rejected' => 'বাতিল'];
+    $choices = ['pending' => 'অপেক্ষমাণ'] + ($employee ? ['preliminary' => $state === 'preliminary' ? 'পত্র পাঠানো হয়েছে' : 'নিয়োগপত্র পাঠান'] : []) + ['approved' => 'অনুমোদিত', 'rejected' => 'বাতিল'];
 @endphp
 <div class="d-inline-flex flex-column align-items-center justify-content-center" data-status="{{ $state }}">
     @if ($sellerRow && $canManage)
@@ -46,8 +46,10 @@
     @if ($state === 'rejected' && filled($user->rejection_reason))
         <span class="reg-reason text-danger small mt-1">কারণ: {{ \Illuminate\Support\Str::limit($user->rejection_reason, 90) }}</span>
     @endif
-    @if ($sellerRow && $user->appointmentLetter?->consented_at)
-        <span class="badge bg-success-subtle text-success border border-success-subtle mt-1">স্বাক্ষর করেছেন</span>
+    @if ($sellerRow && $state === 'approved' && $employee && \App\Support\Appointment::past($user->appointmentLetter?->consented_at ? $user->appointmentLetter->lastDay() : null))
+        <a class="badge bg-danger text-decoration-none mt-1" href="{{ route('admin.registrations.appointment', $user) }}">নিয়োগের মেয়াদ শেষ</a>
+    @elseif ($sellerRow && $user->appointmentLetter?->consented_at)
+        <span class="badge bg-success-subtle text-success border border-success-subtle mt-1">{{ $state === 'approved' || $user->appointmentLetter->issuer_signature ? 'স্বাক্ষর হয়েছে' : 'কর্তৃপক্ষের স্বাক্ষর বাকি' }}</span>
     @elseif ($sellerRow && $user->appointmentLetter?->request_at)
         <a class="badge bg-danger text-decoration-none mt-1" href="{{ route('admin.registrations.appointment', $user) }}">পত্র নিয়ে প্রশ্ন আছে</a>
     @endif

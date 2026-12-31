@@ -46,7 +46,7 @@
             @if($item->is_online_order && $item->is_synced && $item->stream !== 'online')
                 <div class="mt-1">
                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-0.5" style="font-size: 12px; border: 1px solid #bbf7d0;" title="অনলাইন অর্ডার মেলানো">
-                        <i class="fa-solid fa-link me-1"></i>অর্ডার নম্বর{{ $item->online_order_number }}
+                        <i class="fa-solid fa-link me-1"></i>অর্ডার নম্বর {{ $item->online_order_number }}
                     </span>
                 </div>
             @endif
@@ -80,6 +80,9 @@
             <div class="text-muted small text-truncate mt-1" style="max-width: 240px; font-size: 12px;" title="{{ $item->items_summary }}">
                 {{ $item->items_summary }}
             </div>
+            @if($tag = in_array($item->channel, ['online', 'online_invoiced', 'institutional', 'offline_bill'], true) ? \App\Support\PreOrders::tag($item->channel === 'online_invoiced' ? \App\Support\PreOrders::find('invoice-' . $item->id) : $item->raw_model) : null)
+                <a href="{{ route('admin.accounting.pre-orders.index', ['tab' => 'all', 'q' => $item->channel === 'online_invoiced' ? $item->raw_model->reference_no : $item->doc_no]) }}" class="badge bg-info-subtle text-info-emphasis border border-info-subtle text-decoration-none mt-1">{{ $tag }}</a>
+            @endif
             @if($item->notes)
                 <div class="text-secondary small fst-italic text-truncate mt-0.5" style="max-width: 240px; font-size: 12px;" title="{{ $item->notes }}">
                     <i class="fa-regular fa-comment-dots me-1"></i>{{ $item->notes }}
@@ -168,22 +171,22 @@
         <td class="py-3.5 pe-4 text-center" style="width: 140px;">
             <div class="btn-group btn-group-sm rounded-pill p-0.5 bg-light border shadow-2xs" style="border: 1px solid #e2e8f0;">
                 {{-- Quick Pay Trigger (if due > 0) --}}
-                @if($hasDue && !$item->proposal_status && ($item->channel === 'institutional' || $item->channel === 'offline_bill' || $item->channel === 'online'))
+                @if($hasDue && !$item->proposal_status && ($item->channel === 'institutional' || $item->channel === 'offline_bill' || $item->channel === 'online' || $item->channel === 'online_invoiced'))
                     @php
                         $targetType = ($item->channel === 'offline_bill') ? 'bill' : (($item->channel === 'online') ? 'order' : 'invoice');
                     @endphp
                     <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2 py-1" 
                             onclick="openUniversalQuickPayModal('{{ $targetType }}', {{ $item->id }}, '{{ $item->doc_no }}', {{ $item->due_amount }}, '{{ addslashes($item->party_name) }}')" 
-                            title="টাকা দিন" style="border: 1px solid #86efac;">
+                            title="টাকা নিন" aria-label="টাকা নিন" style="border: 1px solid #86efac;">
                         <i class="fa-solid fa-hand-holding-dollar"></i>
                     </button>
                 @endif
 
                 {{-- Sync to Invoice for Unsynced Online Order --}}
                 @if($item->can_sync_invoice && $item->sync_url)
-                    <form action="{{ $item->sync_url }}" method="POST" class="d-inline" onsubmit="return confirm('Do you want to create an invoice for this online order?');">
+                    <form action="{{ $item->sync_url }}" method="POST" class="d-inline" data-confirm="এই অনলাইন অর্ডারের বিল বানাবেন?">
                         @csrf
-                        <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1" title="বিল" style="border: 1px solid #93c5fd;">
+                        <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1" title="বিল বানান" aria-label="বিল বানান" style="border: 1px solid #93c5fd;">
                             <i class="fa-solid fa-file-circle-plus text-primary"></i>
                         </button>
                     </form>
@@ -191,20 +194,27 @@
 
                 {{-- View Details --}}
                 @if($item->view_url)
-                    <a href="{{ $item->view_url }}" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1" title="দেখুন" style="border: 1px solid #93c5fd;">
+                    <a href="{{ $item->view_url }}" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1" title="দেখুন" aria-label="দেখুন" style="border: 1px solid #93c5fd;">
                         <i class="fa-solid fa-eye"></i>
+                    </a>
+                @endif
+
+                {{-- Clean bill, invoice and challan, with duplicates --}}
+                @if($source = ['online' => 'order', 'online_invoiced' => 'invoice', 'institutional' => 'invoice', 'quotation' => 'invoice', 'offline_bill' => 'bill'][$item->channel] ?? null)
+                    <a href="{{ route('admin.accounting.paper', ['source' => $source, 'id' => $item->id]) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-dark rounded-pill px-2 py-1" title="বিল, ইনভয়েস, চালান ও ডুপ্লিকেট ছাপুন" aria-label="বিল, ইনভয়েস, চালান ও ডুপ্লিকেট ছাপুন">
+                        <i class="fa-solid fa-print"></i>
                     </a>
                 @endif
 
                 {{-- Universal Slip --}}
                 @if(!empty($item->slip_url))
-                    <a href="{{ $item->slip_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" title="স্লিপ" style="border: 1px solid #cbd5e1;">
+                    <a href="{{ $item->slip_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" title="স্লিপ" aria-label="স্লিপ" style="border: 1px solid #cbd5e1;">
                         <i class="fa-solid fa-receipt"></i>
                     </a>
                 @endif
 
                 {{-- Print / Document View --}}
-                @if(!empty($item->print_url) && $item->print_url !== ($item->slip_url ?? null))
+                @if(!$source && !empty($item->print_url) && $item->print_url !== ($item->slip_url ?? null))
                     <a href="{{ $item->print_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" title="প্রিন্ট" style="border: 1px solid #cbd5e1;">
                         <i class="fa-solid fa-print"></i>
                     </a>
@@ -212,10 +222,10 @@
 
                 {{-- Delete (for ledger entries) --}}
                 @if($item->channel === 'ledger' && $item->delete_url)
-                    <form action="{{ $item->delete_url }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this transaction record?');">
+                    <form action="{{ $item->delete_url }}" method="POST" class="d-inline" data-confirm="এই লেনদেনটি মুছে ফেলবেন?">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" title="মুছুন" style="border: 1px solid #fca5a5;">
+                        <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1" title="মুছুন" aria-label="মুছুন" style="border: 1px solid #fca5a5;">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </form>
@@ -229,7 +239,7 @@
             <div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center p-4 mb-3" style="width: 75px; height: 75px; border: 1px solid #e2e8f0;">
                 <i class="fa-solid fa-magnifying-glass fs-2 text-muted opacity-50"></i>
             </div>
-            <h6 class="fw-bold text-dark mb-0">খালি</h6>
+            <h6 class="fw-bold text-dark mb-0">এই বাছাইয়ে কোনো লেনদেন নেই</h6>
         </td>
     </tr>
 @endforelse

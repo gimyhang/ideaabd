@@ -247,7 +247,12 @@ final class CartQuote
                 'left' => $model instanceof Ebook ? 1 : ($model instanceof Product && ! $hidden && $model->max_qty ? min($model->max_qty, self::left($model) ?? $model->max_qty) : self::left($model)),
                 'min' => $model instanceof Product ? max(1, (int) $model->min_qty) : 1,
                 'url' => $model instanceof Ebook ? route('ebook.show', $model->slug ?: $model->id) : ($model instanceof Product ? ($model->slug ? route('products.show', ['type' => $model->type ?: 'electronics', 'slug' => $model->slug]) : null) : route('book.show', $model->slug ?: $model->id)),
-                'arrives' => $model instanceof Product && $model->stock_status === 'pre_order' ? $model->arrivalFor(now()) : null,
+                'arrives' => match (true) {
+                    $model instanceof Ebook || $model->stock_status !== 'pre_order' => null,
+                    $model instanceof Product => $model->arrivalFor(now()),
+                    // a book's day that has gone by promises nothing
+                    default => ($day = PreOrders::releaseDay($model)) && $day >= today()->toDateString() ? Bn::date($day) : null,
+                },
                 'weight' => $model instanceof Ebook ? 0 : (int) ($model instanceof Book ? $model->weight : $model->weight_grams),
             ];
         }

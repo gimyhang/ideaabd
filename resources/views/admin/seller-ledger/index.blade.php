@@ -21,7 +21,7 @@
         $monthName = fn (string $m) => Bn::text(\Illuminate\Support\Carbon::createFromFormat('!Y-m', $m)->format('F Y'));
         $now = now()->format('Y-m');
         $fair = (now()->month >= 2 ? now()->year : now()->year - 1) . '-02';
-        $columns = ['sales' => 'বিক্রি', 'online' => 'অনলাইন', 'collected' => 'আদায়', 'due' => 'ক্রেতার বকেয়া', 'expense' => 'খরচ', 'earned' => 'বেতন-কমিশন',
+        $columns = ['sales' => 'বিক্রি', 'online' => 'অনলাইন', 'pos' => 'কাউন্টার', 'collected' => 'আদায়', 'due' => 'ক্রেতার বকেয়া', 'expense' => 'খরচ', 'earned' => 'বেতন-কমিশন',
             'advance' => 'অগ্রিম', 'deduction' => 'কর্তন', 'paid' => 'পরিশোধ', 'payable' => 'সেলার পাবেন', 'cash' => 'হাতে নগদ', 'profit' => 'নিট লাভ'];
         $uncosted = $totals['uncosted'] ?? 0;
     @endphp
@@ -156,6 +156,7 @@
                 @csrf
                 <div><label class="form-label small fw-semibold mb-1" for="close_month">মাস</label>
                     <input type="month" class="form-control" id="close_month" name="month" value="{{ now()->subMonthNoOverflow()->format('Y-m') }}" max="{{ now()->subMonthNoOverflow()->format('Y-m') }}" required></div>
+                @if(session('attendance_left'))<label class="small fw-semibold"><input type="checkbox" class="form-check-input" name="skip_attendance" value="1"> হাজিরার কর্তন/ভাতা বাদ দিয়ে বন্ধ করুন</label>@endif
                 <button class="s3d-btn s3d-btn--slate" type="submit">হিসাব বন্ধ করুন</button>
             </form>
             @foreach($closes as $close)

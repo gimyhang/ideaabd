@@ -56,6 +56,10 @@
         <div class="sb-alerts" aria-label="যা দেখা দরকার">@foreach($alerts as [$text, $url, $tone])<a href="{{ $url }}" class="is-{{ $tone }}">{{ $text }}</a>@endforeach</div>
     @endif
 
+    @if(!$isAdmin)
+        @include('partials.appointment-notice')
+    @endif
+
     @if($isAdmin && $profile && !$profile->isAdmin() && \App\Support\Appointment::appliesTo($profile))
         @include('seller.partials.appoint', ['seller' => $profile])
     @endif
@@ -75,6 +79,7 @@
                     <span>গতকাল এই সময় পর্যন্ত বিক্রি ছিল না</span>
                 @endif
             </div>
+            @if($atCounter->today > 0)<div class="sd-today-foot">আজ কাউন্টারে <b>৳@bn($atCounter->today)</b></div>@endif
             <div class="sd-today-foot">আজ আদায় <b>৳@bn($stats->today_paid)</b></div>
             <div class="sd-today-foot">হাতে নগদ <b>৳@bn($cashInHand)</b></div>
         </section>
@@ -216,6 +221,7 @@
         $ready = \App\Support\SellerRules::ready() && (!$isAdmin || $sellerId);   // an administrator picks a seller first
         $features = array_merge(!$ready ? [] : [
             ['green',  'fa-bolt',         'দ্রুত বিক্রি',     'মোবাইলে, ইন্টারনেট ছাড়াও',  route('subadmin.quick', $billScope)],
+            ['blue',   'fa-book',         'বইয়ের তালিকা',    'সব বই, আজকের দাম ও স্টক',    route('subadmin.books', $billScope)],
             ['amber',  'fa-boxes-stacked', 'হাতের স্টক',     'বই চাওয়া, ফেরত ও গোনা',    route('subadmin.stock', $billScope)],
             ['indigo', 'fa-wallet',       'আমার টাকা',      'পে-স্লিপ, নগদ ও খরচ',      route('subadmin.money', $billScope)],
             ['violet', 'fa-store',        'অনলাইন দোকান',   'লিংক, পোস্টার ও অর্ডার',    route('subadmin.shop', $billScope)],
@@ -229,7 +235,6 @@
             ['rose',   'fa-hand-holding-dollar',  'বকেয়া আদায়',   '৳' . Bn::num($stats->due) . ' বাকি',  route('subadmin.bills.index', $billScope + ['payment_status' => 'due'])],
             ['amber',  'fa-wallet',               'হিসাব-নিকাশ',    'আয়, আদায় ও লেজার',      route('subadmin.accounts', $billScope)],
             ['cyan',   'fa-file-arrow-down',      'বিল ডাউনলোড',    'এক্সেলে খোলার মতো CSV',  route('subadmin.bills.export', $billScope)],
-            ['violet', 'fa-book-open',            'বইয়ের তালিকা',   'দাম ও স্টক দেখুন',       route('book.index')],
             ['teal',   'fa-id-card',              'দোকানের প্রোফাইল', $completion ? 'প্রোফাইল ' . Bn::num($completion['percent']) . '% পূর্ণ' : 'তথ্য ও কাগজপত্র', $isAdmin ? ($sellerId ? route('admin.registrations.show', $sellerId) : route('admin.registrations.sellers')) : route('my-account', ['tab' => 'kyc'])],
             $isAdmin
                 ? ['slate', 'fa-scale-balanced', 'সব সেলারের আয়-ব্যয়', 'মাসভিত্তিক তুলনা ও CSV', route('admin.seller-ledger.index')]
@@ -254,7 +259,7 @@
             </div>
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0 sd-sellers" data-no-wrap data-rsp="off">
-                    <thead><tr><th>সেলার</th><th class="text-end">আজ</th><th class="text-end">এ মাস</th><th class="text-end">{{ $from ? 'বাছাই করা সময়' : 'মোট বিক্রি' }}</th><th class="text-end">আদায়</th><th class="text-end">বাকি</th><th class="text-end">অনলাইন</th><th class="text-end">বিল</th></tr></thead>
+                    <thead><tr><th>সেলার</th><th class="text-end">আজ</th><th class="text-end">এ মাস</th><th class="text-end">{{ $from ? 'বাছাই করা সময়' : 'মোট বিক্রি' }}</th><th class="text-end">আদায়</th><th class="text-end">বাকি</th><th class="text-end">অনলাইন</th><th class="text-end">কাউন্টার</th><th class="text-end">বিল</th></tr></thead>
                     <tbody>
                         @foreach($leaders as $l)
                             <tr>
@@ -265,12 +270,29 @@
                                 <td class="text-end text-success">৳@bn($l->paid)</td>
                                 <td class="text-end {{ $l->due > 0 ? 'text-danger fw-bold' : '' }}">৳@bn($l->due)</td>
                                 <td class="text-end">৳@bn($l->online)</td>
+                                <td class="text-end">৳@bn($l->counter)</td>
                                 <td class="text-end"><a href="{{ route('subadmin.bills.index', ['seller_id' => $l->seller_id]) }}">@bn($l->bills)টি</a></td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
             </div>
+        </section>
+    @endif
+
+    {{-- Sales at the shop's or the fair stall's counter in the seller's name --}}
+    @if($counterSales->isNotEmpty())
+        <section class="sp-card mb-3" id="counterSales">
+            <div class="sp-card-head"><h2>কাউন্টারে বিক্রি</h2><span class="small text-muted">আজ ৳@bn($atCounter->today) · {{ $from ? 'বাছাই করা সময়ে' : 'মোট' }} ৳@bn($atCounter->total) · @bn($atCounter->bills)টি বিল</span></div>
+            @foreach($counterSales as $c)
+                <div class="sp-book">
+                    <div class="min-w-0">
+                        <div class="fw-semibold font-monospace">@if($isAdmin)<a href="{{ route('admin.pos.receipt', $c->id) }}">{{ $c->receipt_no }}</a>@else{{ $c->receipt_no }}@endif</div>
+                        <small class="text-muted">{{ $bd($c->created_at) }}@if($isAdmin && !$sellerId) · {{ $sellersList[$c->seller_id] ?? '—' }}@endif</small>
+                    </div>
+                    <div class="text-end flex-shrink-0"><b>৳@bn($c->total)</b><small class="d-block">@bn($c->totalItemCount()) কপি</small></div>
+                </div>
+            @endforeach
         </section>
     @endif
 

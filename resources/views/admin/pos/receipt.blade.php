@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>রসিদ নম্বর{{ $sale->receipt_no }} — আইডিয়া প্রকাশন</title>
+    <title>রসিদ নম্বর {{ $sale->receipt_no }} — আইডিয়া প্রকাশন</title>
     <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/font-awesome-6.6.0/css/all.min.css') }}">
     <style>
@@ -159,6 +159,12 @@
             <td>ক্যাশিয়ার:</td>
             <td class="text-right">{{ $sale->cashier->name ?? 'স্টল স্টাফ' }}</td>
         </tr>
+        @if($sale->seller_id && $sale->seller_id !== $sale->cashier_id)
+            <tr>
+                <td>বিক্রয় প্রতিনিধি:</td>
+                <td class="text-right">{{ $sale->seller?->name }}</td>
+            </tr>
+        @endif
         @if($sale->customer_name && $sale->customer_name !== 'ওয়াক-ইন ক্রেতা (Walk-in)')
             <tr>
                 <td>গ্রাহক:</td>

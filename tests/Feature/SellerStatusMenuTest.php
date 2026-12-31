@@ -25,7 +25,7 @@ class SellerStatusMenuTest extends TestCase
     {
         Mail::fake();
         $admin = $this->user('admin');
-        $seller = $this->user('customer', ['reg_type' => 'seller', 'reg_status' => 'pending']);
+        $seller = $this->user('customer', ['reg_type' => 'seller', 'reg_status' => 'pending', 'reg_data' => ['seller_type' => 'business']]);
         $url = route('admin.registrations.status', $seller);
 
         $this->actingAs($admin)->get(route('admin.registrations.index'))->assertOk()->assertSee("statusSelect-{$seller->id}", false);
@@ -42,6 +42,18 @@ class SellerStatusMenuTest extends TestCase
         $this->assertNull($seller->rejection_reason);
         $this->assertTrue($seller->is_active);
         $this->actingAs($seller)->get(route('subadmin.dashboard'))->assertRedirect(route('pending.approval'));
+    }
+
+    public function test_a_representative_is_not_approved_without_a_signed_letter(): void
+    {
+        Mail::fake();
+        $seller = $this->user('customer', ['reg_type' => 'seller', 'reg_status' => 'pending']);
+        $letter = route('admin.registrations.appointment', $seller);
+        $this->actingAs($this->user('admin'))->postJson(route('admin.registrations.status', $seller), ['status' => 'approved'])
+            ->assertStatus(422)->assertJsonPath('redirect', $letter);
+        $this->post(route('admin.registrations.approve', $seller))->assertRedirect($letter);
+        $this->assertSame(['customer', 'pending'], [$seller->fresh()->role, $seller->fresh()->reg_status]);
+        Mail::assertNothingSent();
     }
 
     public function test_only_the_administrator_and_only_for_sellers(): void

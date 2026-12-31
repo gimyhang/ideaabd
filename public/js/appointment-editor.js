@@ -18,6 +18,7 @@
         }
         return Promise.resolve(window.confirm(text));
     }
+    function plain(name) { return String(name).normalize('NFC').replace(/[\s.।:\u200b-\u200d]+/g, '').toLowerCase(); }
     function grow(area) {
         if (!area.offsetParent) return;
         area.style.height = 'auto';
@@ -26,8 +27,12 @@
     // the same reading of a line as App\Support\Appointment::lines
     function parse(text) {
         return text.split(/\r?\n/).map(function (line) { return line.trim(); }).filter(Boolean).map(function (line) {
-            var at = line.indexOf(':');
-            return at > -1 && at <= 60 ? { head: line.slice(0, at).trim(), body: line.slice(at + 1).trim() } : { head: '', body: line };
+            if (line[0] === ':') return { head: '', body: line.slice(1).trim() };
+            for (var at = line.indexOf(':'); at > 0 && at <= 60; at = line.indexOf(':', at + 1)) {
+                // ১০:৩০ is a time, not a heading
+                if (!(/[0-9০-৯]/.test(line[at - 1]) && /[0-9০-৯]/.test(line[at + 1] || ''))) return { head: line.slice(0, at).trim(), body: line.slice(at + 1).trim() };
+            }
+            return { head: '', body: line };
         });
     }
     function el(tag, attrs, text) {
@@ -36,6 +41,9 @@
         if (text) node.textContent = text;
         return node;
     }
+
+    function kind() { return form.elements.kind.value === 'regular' ? 'regular' : 'fair'; }
+    function original(raw, which) { return raw.getAttribute('data-' + which + '-' + kind()); }
 
     form.querySelectorAll('[data-wording]').forEach(function (part) {
         var raw = part.querySelector('textarea[name]');
@@ -54,7 +62,9 @@
             raw.value = Array.prototype.map.call(list.children, function (item) {
                 var head = item.querySelector('input').value.replace(/:/g, ' -').trim();
                 var body = item.querySelector('textarea').value.replace(/\s*\n\s*/g, ' ').trim();
-                return head ? head + ': ' + body : body;
+                if (head) return head + ': ' + body;
+                // a sentence with a colon near its start would otherwise be read as a heading
+                return body && parse(body)[0].head ? ': ' + body : body;
             }).filter(Boolean).join('\n');
             count();
             changed();
@@ -119,7 +129,15 @@
             });
         });
         part.querySelectorAll('[data-reset]').forEach(function (button) {
-            button.addEventListener('click', function () { remember(); raw.value = raw.dataset[button.dataset.reset]; show(); changed(); });
+            button.addEventListener('click', function () { remember(); raw.value = original(raw, button.dataset.reset); show(); changed(); });
+        });
+        // the other kind of appointment has its own wording; what was written by hand is left alone
+        form.elements.kind.addEventListener('change', function () {
+            var other = kind() === 'fair' ? 'regular' : 'fair', now = raw.value.trim();
+            if (now !== '' && now !== raw.getAttribute('data-default-' + other).trim() && now !== raw.getAttribute('data-site-' + other).trim()) return;
+            remember();
+            raw.value = original(raw, 'default');
+            show();
         });
         // heights can only be measured once the part is open
         part.addEventListener('toggle', function () { if (part.open) part.querySelectorAll('textarea').forEach(grow); });
@@ -130,10 +148,8 @@
     var overlap = document.getElementById('apOverlap');
     var subjects = { 'মেয়াদ': /মেয়াদ/, 'ছুটি / উপস্থিতি': /ছুটি|উপস্থিতি/, 'দায়বদ্ধতা': /দায়/, 'বাতিল / অব্যাহতি': /বাতিল|অব্যাহতি/ };
     function checkOverlap() {
-        function same(name) { return form.elements[name].value.trim() === form.elements[name].dataset.site.trim(); }
         function heads(name) { return parse(form.elements[name].value).map(function (p) { return p.head.normalize('NFC'); }).join(' | '); }
-        // the site's own two texts agree with each other: only an edited one needs a second look
-        var found = same('clauses') && same('terms') ? [] : Object.keys(subjects).filter(function (s) {
+        var found = Object.keys(subjects).filter(function (s) {
             var pattern = new RegExp(subjects[s].source.normalize('NFC'));
             return pattern.test(heads('clauses')) && pattern.test(heads('terms'));
         });
@@ -153,30 +169,51 @@
     }
     function day(name) { var v = field(name).value; return /^\d{4}-\d\d-\d\d$/.test(v) ? new Date(v + 'T00:00:00') : null; }
     function readBack() {
-        var start = day('start_date'), end = day('end_date'), letter = day('letter_date'), year = ascii(field('year').value);
+        var start = day('start_date'), end = day('end_date'), letter = day('letter_date'), year = ascii(field('year').value), fair = kind() === 'fair';
         [['letter_date', letter], ['start_date', start], ['end_date', end]].forEach(function (pair) {
             var d = pair[1];
             live(pair[0], d ? bn(d.getDate()) + ' ' + MONTHS[d.getMonth()] + ' ' + bn(d.getFullYear()) + ', ' + DAYS[d.getDay()] : '');
         });
-        live('year', year && !/^20\d\d$/.test(year) ? 'সাল চার অঙ্কে লিখুন, যেমন ২০২৭' : '', true);
-        if (!/./.test(form.querySelector('[data-live="year"]').textContent)) field('year').setCustomValidity('');
-        if (start && year && String(start.getFullYear()) !== year) live('start_date', 'শুরুর তারিখ বইমেলার সালের সঙ্গে মেলে না', true);
+        var badYear = fair && year && !/^20\d\d$/.test(year);
+        live('year', badYear ? 'সাল চার অঙ্কে লিখুন, যেমন ২০২৭' : '', badYear);
+        if (fair && start && year && String(start.getFullYear()) !== year) live('start_date', 'শুরুর তারিখ মেলার সালের সঙ্গে মেলে না', true);
+        if (letter && start && letter > start && form.dataset.hired !== '1') live('letter_date', 'পত্রের তারিখ কাজ শুরুর তারিখের পরে', true);
+        var days = start && end && end >= start ? Math.round((end - start) / 864e5) + 1 : 0, most = fair ? 120 : 366;
         if (start && end && end < start) live('end_date', 'শেষের তারিখ শুরুর আগে', true);
-        else if (letter && end && letter > end) live('letter_date', 'পত্রের তারিখ মেয়াদ শেষের পরে', true);
-        var days = start && end && end >= start ? Math.round((end - start) / 864e5) + 1 : 0;
-        if (days) live('end_date', form.querySelector('[data-live="end_date"]').textContent + ' · মোট ' + bn(days) + ' দিন');
+        else if (days > most) live('end_date', 'মেয়াদ সর্বোচ্চ ' + bn(most) + ' দিন', true);
+        else if (days) live('end_date', form.querySelector('[data-live="end_date"]').textContent + ' · মোট ' + bn(days) + ' দিন');
 
         var salary = ascii(field('salary').value).replace(/\/-$/, ''), percent = ascii(field('commission_percent').value);
         var bad = salary && !/^\d+(\.0+)?$/.test(salary);
         live('salary', bad ? 'শুধু টাকার অঙ্ক লিখুন' : (+salary ? '৳' + bn((+salary).toLocaleString('en-US')) + (days > 1 && field('timing').value !== 'monthly' ? ' · দিনে প্রায় ৳' + bn(Math.round(salary / days).toLocaleString('en-US')) : '') : ''), bad);
-        bad = percent && (!/^\d+(\.\d+)?$/.test(percent) || +percent > 100);
-        live('commission_percent', bad ? '০ থেকে ১০০-এর মধ্যে সংখ্যা লিখুন' : (+percent ? '১,০০০ টাকার বিক্রিতে ৳' + bn(+(percent * 10).toFixed(2)) : ''), bad);
+        bad = percent && (!/^\d+(\.\d{1,2})?$/.test(percent) || +percent > 100);
+        live('commission_percent', bad ? '০ থেকে ১০০-এর মধ্যে, দশমিকের পর দুই ঘর পর্যন্ত' : (+percent ? '১,০০০ টাকার বিক্রিতে ৳' + bn(+(percent * 10).toFixed(2)) : ''), bad);
         live('target', field('target').value.trim() && !+percent ? 'কমিশনের হার না দিলে এই শর্ত পত্রে ছাপা হবে না' : '');
         var minutes = ascii(field('arrive_minutes').value);
-        bad = minutes && (!/^\d+$/.test(minutes) || +minutes > 600);
-        live('arrive_minutes', bad ? 'মিনিট সংখ্যায় লিখুন' : '', bad);
+        bad = minutes && (!/^\d+$/.test(minutes) || +minutes > 600 || +minutes < 1);
+        live('arrive_minutes', bad ? '১ থেকে ৬০০ মিনিটের মধ্যে লিখুন' : (!minutes && /\{মিনিট\}/.test(form.elements.clauses.value) ? 'পত্রের শর্তে এই সংখ্যা লাগবে' : ''), bad);
+        // the second instalment is what is left of the sum
+        var first = +ascii(field('pay1_amount').value) || 0, two = field('timing').value === 'two';
+        live('pay1_amount', two && first ? (first >= +salary ? 'মোট সম্মানীর চেয়ে কম হতে হবে' : 'বাকি কিস্তি ৳' + bn((salary - first).toLocaleString('en-US'))) : '', two && first && first >= +salary);
+        var target = +ascii(field('monthly_target').value) || 0, bonus = +ascii(field('target_bonus').value) || 0;
+        live('monthly_target', target && !+percent && !bonus ? 'কমিশনের হার অথবা বোনাসও দিন' : (target ? '৳' + bn(target.toLocaleString('en-US')) : ''), target && !+percent && !bonus);
+        live('target_bonus', bonus && !target ? 'বোনাস দিতে হলে মাসিক টার্গেট লাগবে' : (bonus ? '৳' + bn(bonus.toLocaleString('en-US')) : ''), bonus && !target);
+        var daily = +ascii(field('allowance_daily').value) || 0;
+        live('allowance_daily', daily ? '৳' + bn(daily.toLocaleString('en-US')) + (days > 1 ? ' · পুরো মেয়াদে সর্বোচ্চ ৳' + bn((daily * days).toLocaleString('en-US')) : '') : '');
         var phone = field('phone').value.trim() && field('phone').value.replace(/[০-৯]/g, '0').replace(/\D/g, '').length < 11;
         live('phone', phone ? 'মোবাইল নম্বরে অন্তত ১১ সংখ্যা লাগবে' : '', phone);
+    }
+    // boxes that belong to one kind of appointment or one way of paying
+    function fit() {
+        form.querySelectorAll('[data-when]').forEach(function (cell) {
+            var rule = /^(\w+)(!?=)(.+)$/.exec(cell.dataset.when), on = (field(rule[1]).value === rule[3]) === (rule[2] === '=');
+            cell.hidden = !on;
+            // a hidden box is not checked by the browser, and the server does not take it
+            cell.querySelectorAll('input, select').forEach(function (f) { f.disabled = !on; });
+        });
+        var last = form.querySelector('label[for="f_pay2_date"]');
+        last.textContent = field('timing').value === 'two' ? 'শেষ কিস্তির তারিখ' : 'সম্মানী দেওয়ার তারিখ';
+        document.getElementById('h_pay2_date').hidden = field('timing').value === 'two';
     }
     // a new fair year takes the dates along
     field('year').addEventListener('change', function () {
@@ -196,14 +233,16 @@
     var note = document.getElementById('apDirty');
     var leaving = false;
     function snapshot() {
-        return Array.prototype.filter.call(form.elements, function (f) { return f.name && f.name !== '_token' && !f.hasAttribute('data-own') && f.name !== 'make_default' && f.type !== 'submit'; })
+        return Array.prototype.filter.call(form.elements, function (f) { return f.name && f.name !== '_token' && !f.hasAttribute('data-own') && !f.disabled && f.name !== 'make_default' && f.type !== 'submit'; })
             .map(function (f) { return f.name + '=' + f.value.replace(/\r\n/g, '\n').trim(); }).join('&');
     }
+    fit();
     var start = snapshot();
     function edited() { return snapshot() !== start; }
     function dirty() { return form.dataset.unsaved === '1' || edited(); }
     function changed() {
         if (start === undefined) return; // still building the editor
+        fit();
         note.hidden = !dirty();
         readBack();
         checkOverlap();
@@ -222,6 +261,27 @@
             if (box.showModal && !box.open) box.showModal();
             return;
         }
+        // the paper in one name, the signature from an account in another
+        var sameName = form.elements.name_ok;
+        if (button && button.value === 'release' && !sameName.checked && plain(field('name').value) !== plain(form.dataset.accountName)) {
+            e.preventDefault();
+            ask('পত্রে নাম “' + field('name').value.trim() + '”, অ্যাকাউন্টে “' + form.dataset.accountName + '”। একই ব্যক্তি?', 'হ্যাঁ, একই ব্যক্তি').then(function (yes) {
+                if (!yes) return;
+                sameName.checked = true;
+                form.requestSubmit(button);
+            });
+            return;
+        }
+        var season = form.dataset.lastDay && field('start_date').value > form.dataset.lastDay;
+        if (resign && !resign.checked && dirty() && season) {
+            e.preventDefault();
+            ask('এটি নতুন মেয়াদের পত্র হবে। আগের স্বাক্ষরিত পত্র নিজের মেয়াদ পর্যন্ত কার্যকর থাকবে।', 'নতুন পত্র তৈরি করুন').then(function (yes) {
+                if (!yes) return;
+                resign.checked = true;
+                form.requestSubmit(button);
+            });
+            return;
+        }
         if (resign && !resign.checked && dirty()) {
             e.preventDefault();
             ask('প্রার্থী স্বাক্ষর করেছেন' + (form.dataset.hired === '1' ? ' এবং নিয়োগ চালু আছে' : '') + '। এই বদল সংরক্ষণ করলে আবার স্বাক্ষর লাগবে। আগের স্বাক্ষরিত কপি "আগের সংস্করণ"-এ থাকবে।', 'সংরক্ষণ করুন').then(function (yes) {
@@ -238,9 +298,30 @@
     document.addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 's') {
             e.preventDefault();
-            form.requestSubmit(form.querySelector('.ap-actions [value="stay"]'));
+            var save = form.querySelector('.ap-actions [value="stay"]');
+            // the candidate is reading this letter: a habit of the hand must not change it under their eyes
+            if (form.dataset.open !== '1') { form.requestSubmit(save); return; }
+            ask('পত্রটি প্রার্থীর সামনে খোলা। সংরক্ষণ করলে তিনি সঙ্গে সঙ্গে নতুন লেখা দেখবেন।', 'সংরক্ষণ করুন').then(function (yes) { if (yes) form.requestSubmit(save); });
         }
     });
+    // paper is printed from what is saved
+    page.querySelectorAll('[data-saved-only]').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+            if (!edited()) return;
+            e.preventDefault();
+            ask('সংরক্ষণ না করা বদল আছে। ছাপা কাগজে সেগুলো থাকবে না।', 'তবু ছাপুন').then(function (yes) { if (yes) window.open(a.href, '_blank', 'noopener'); });
+        });
+    });
+    // the days added by a longer fair, at the letter's own rate
+    var longer = document.getElementById('apExtend');
+    if (longer && +longer.dataset.perDay) {
+        longer.elements.extended_to.addEventListener('change', function () {
+            var add = Math.round((new Date(this.value + 'T00:00:00') - new Date(longer.dataset.from + 'T00:00:00')) / 864e5);
+            if (!(add > 0)) return;
+            longer.elements.extended_pay.value = Math.round(add * longer.dataset.perDay);
+            longer.querySelector('[data-extra]').textContent = 'মূল মেয়াদের পরে ' + bn(add) + ' দিন, দিনের হিসাবে প্রস্তাবিত। বদলাতে পারেন।';
+        });
+    }
     window.addEventListener('beforeunload', function (e) {
         if (leaving || !(edited() || form.dataset.unsaved === '1' && document.getElementById('apErrors'))) return;
         e.preventDefault();

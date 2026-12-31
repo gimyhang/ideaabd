@@ -21,11 +21,13 @@
             <input type="search" id="qSearch" class="form-control form-control-lg" placeholder="বই, লেখক বা ISBN" aria-label="বই খুঁজুন" autocomplete="off">
             <button type="button" id="qScan" class="s3d-btn s3d-btn--blue">স্ক্যান</button>
         </div>
-        <div id="qHits"></div>
-        <small class="text-muted" id="qCount">বইয়ের তালিকা নামছে…</small>
+        <div class="d-flex align-items-center gap-2 my-2"><small class="text-muted" id="qCount" role="status">বইয়ের তালিকা নামছে…</small><button type="button" id="qAgain" class="s3d-btn s3d-btn--sm s3d-btn--blue" hidden>আবার আনুন</button></div>
+        <div id="qHits" hidden></div>
+        <noscript><a href="{{ route('subadmin.books') }}">বইয়ের তালিকা খুলুন</a></noscript>
+        <button type="button" id="qJump" class="s3d-btn s3d-btn--green w-100 mt-3" hidden></button>
     </section>
 
-    <section class="s3d-card" style="--c:#059669">
+    <section class="s3d-card" style="--c:#059669" id="qBill">
         <h3>বিল</h3>
         <p class="sb-none" id="qEmpty">এখনো কোনো বই নেওয়া হয়নি।</p>
         <div id="qCart"></div>

@@ -137,6 +137,16 @@
     </section>
 @endif
 
+@php $counterLines = collect($lines)->filter(fn ($l) => $l['pos'] ?? null); @endphp
+@if($counterLines->isNotEmpty())
+    <section class="s3d-card" style="--c:#b45309">
+        <h3>{{ $monthName($month) }} — কাউন্টারে বিক্রি</h3>
+        @foreach($counterLines as $l)
+            <div class="sb-line"><span><b>{{ $l['pos']->receipt_no }}</b> · {{ $date($l['date']) }}@if($l['amount'] < 0) · ফেরত@endif</span><span class="text-end">{{ $tk($l['amount']) }}<small class="d-block text-success">কমিশন {{ $tk($l['commission']) }}</small></span></div>
+        @endforeach
+    </section>
+@endif
+
 @if(!$admin && $row)
     <section class="s3d-card" style="--c:#7c3aed">
         <h3>অফিসে জানান</h3>

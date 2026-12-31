@@ -64,7 +64,7 @@
                             <h5 class="fw-bold mb-0 text-dark">
                                 {{ $isRawCategory ? 'কাঁচামাল, প্রেস ও ভেন্ডর ইনভয়েস তথ্য (Raw Materials & Press Details)' : 'Edit Book Purchase Invoice & Publisher Details' }}
                             </h5>
-                            <small class="text-muted">বিল নম্বর{{ $purchase->purchase_no }} — Modify supplier info, items, pricing & flexible payments</small>
+                            <small class="text-muted">বিল নম্বর {{ $purchase->purchase_no }} — Modify supplier info, items, pricing & flexible payments</small>
                         </div>
                     </div>
 

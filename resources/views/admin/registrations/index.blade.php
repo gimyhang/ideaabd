@@ -190,7 +190,7 @@ body.dark-mode .modal-body .form-control, body.dark-mode .modal-body .form-selec
                 <label class="form-label small fw-semibold mb-1" for="regStatus">অবস্থা</label>
                 <select id="regStatus" name="status" class="form-select" onchange="this.form.submit()">
                     <option value="">সব অবস্থা</option>
-                    @foreach (['pending' => 'অপেক্ষমাণ', 'preliminary' => 'প্রাথমিক অনুমোদিত', 'approved' => 'অনুমোদিত', 'rejected' => 'বাতিল', 'unrecorded' => 'অনুমোদনের রেকর্ড নেই'] as $value => $label)
+                    @foreach (['pending' => 'অপেক্ষমাণ', 'preliminary' => 'পত্র পাঠানো', 'approved' => 'অনুমোদিত', 'rejected' => 'বাতিল', 'unrecorded' => 'অনুমোদনের রেকর্ড নেই'] as $value => $label)
                         <option value="{{ $value }}" @selected(request('status') === $value)>{{ $label }}</option>
                     @endforeach
                 </select>
@@ -569,7 +569,7 @@ async function send(url, method, body) {
         body: body ? JSON.stringify(body) : undefined
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.success) throw new Error(data.message || COMM_ERROR);
+    if (!res.ok || !data.success) throw Object.assign(new Error(data.message || COMM_ERROR), { redirect: data.redirect });
     return data;
 }
 
@@ -625,7 +625,7 @@ window.changeSellerStatus = async function(userId, userName, select) {
         return;
     }
     const question = next === 'preliminary'
-        ? 'প্রাথমিক অনুমোদন দেবেন? প্রার্থী নিয়োগ শর্তাবলি দেখে স্বাক্ষর করতে পারবেন।'
+        ? 'নিয়োগপত্র প্রার্থীর কাছে খুলবেন? তিনি নিজের অ্যাকাউন্টে পড়ে স্বাক্ষর করতে পারবেন।'
         : next === 'approved'
         ? 'অনুমোদন দেবেন? সেলার ড্যাশবোর্ড চালু হবে।'
         : 'আবার অপেক্ষমাণ করবেন? অনুমোদন না দেওয়া পর্যন্ত সেলার ড্যাশবোর্ড বন্ধ থাকবে।';
@@ -641,6 +641,8 @@ window.changeSellerStatus = async function(userId, userName, select) {
     } catch (err) {
         select.disabled = false;
         showToast(err.message, false);
+        // what is left has to be done on the letter's page
+        if (err.redirect && await askConfirm(userName, err.message, 'নিয়োগপত্র খুলুন')) location.href = err.redirect;
     }
 };
 

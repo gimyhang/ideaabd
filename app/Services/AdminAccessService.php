@@ -810,6 +810,8 @@ class AdminAccessService
     private function assignPublicRole(User $user, string $role, string $status, bool $active, ?string $notes, bool $keep): User
     {
         $approval = app(AccountApproval::class);
+        // before anything is changed: a representative starts with a signed letter, also from this window
+        $status === User::STATUS_APPROVED && $approval->requireLetter($user, $role);
         if (AccountRole::isStaff($user)) {
             // leaves the post first: no staff right may survive under a public role
             $user->forceFill(['role' => User::ROLE_CUSTOMER, 'reg_type' => 'buyer', 'custom_role_id' => null])->save();

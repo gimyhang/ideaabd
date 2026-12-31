@@ -41,7 +41,7 @@
     $canManage = auth()->user()->hasPermission('users.manage');
     $held = array_map(\App\Support\AccountRole::label(...), array_diff(\App\Support\AccountRole::granted($user), [$mainRole]));
     $letterOpen = $user->reg_status === 'pending' && $user->appointmentLetter?->released_at;
-    $menu = ['pending' => 'অপেক্ষমাণ'] + (\App\Support\Appointment::appliesTo($user) ? ['preliminary' => 'প্রাথমিক অনুমোদন'] : []) + ['approved' => 'অনুমোদিত'];
+    $menu = ['pending' => 'অপেক্ষমাণ'] + (\App\Support\Appointment::appliesTo($user) ? ['preliminary' => 'নিয়োগপত্র পাঠান'] : []) + ['approved' => 'অনুমোদিত'];
 @endphp
 <div style="max-width:900px">
     <div class="row g-4">

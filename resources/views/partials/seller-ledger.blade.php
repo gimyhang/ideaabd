@@ -36,6 +36,7 @@
         <div class="s3d-stat"><small>বিক্রি</small><b>{{ $money($figures['sales']) }}</b></div>
         <div class="s3d-stat s3d-stat--green"><small>আদায়</small><b>{{ $money($figures['collected']) }}</b></div>
         @if($figures['online'] > 0)<div class="s3d-stat"><small>অনলাইন অর্ডার</small><b>{{ $money($figures['online']) }}</b></div>@endif
+        @if($figures['pos'] > 0)<div class="s3d-stat"><small>কাউন্টারে বিক্রি</small><b>{{ $money($figures['pos']) }}</b></div>@endif
         <div class="s3d-stat s3d-stat--amber"><small>অনুমোদিত খরচ</small><b>{{ $money($figures['expense']) }}</b></div>
         <div class="s3d-stat s3d-stat--violet"><small>বেতন, কমিশন ও বোনাস</small><b>{{ $money($figures['earned']) }}</b></div>
         <div class="s3d-stat s3d-stat--green"><small>{{ $figures['payable'] < 0 ? 'অতিরিক্ত নেওয়া হয়েছে' : ($admin ? 'সেলার পাবেন' : 'আমার পাওনা') }}</small><b>{{ $money(abs($figures['payable'])) }}</b></div>
@@ -59,7 +60,7 @@
     @if($admin)
         <section class="s3d-card" style="--c:#475569">
             <h3>লাভ-ক্ষতি (শুধু অ্যাডমিন)</h3>
-            <p class="mb-1 small">বিক্রি {{ $money($figures['sales'] + $figures['online']) }} − বইয়ের ক্রয়মূল্য {{ $money($figures['cost']) }} − খরচ {{ $money($figures['expense']) }} − বেতন-কমিশন (কর্তন বাদে) {{ $money($figures['earned'] - $figures['deduction']) }}</p>
+            <p class="mb-1 small">বিক্রি {{ $money($figures['sales'] + $figures['online'] + $figures['pos']) }} − বইয়ের ক্রয়মূল্য {{ $money($figures['cost']) }} − খরচ {{ $money($figures['expense']) }} − বেতন-কমিশন (কর্তন বাদে) {{ $money($figures['earned'] - $figures['deduction']) }}</p>
             <p class="mb-0 fs-5 fw-bold {{ $figures['profit'] < 0 ? 'sl-bad' : 'text-success' }}">{{ $figures['profit'] < 0 ? 'নিট ক্ষতি' : 'নিট লাভ' }}: {{ $money(abs($figures['profit'])) }}</p>
             @if($figures['uncosted'] > 0)<p class="mb-0 mt-1 small sl-bad">{{ Bn::num($figures['uncosted']) }} কপি বইয়ের ক্রয়মূল্য দেওয়া নেই, তাই লাভ বেশি দেখাচ্ছে।</p>@endif
         </section>
@@ -206,9 +207,9 @@
                     <input class="form-control" name="note" id="sl_anote" maxlength="255"></div>
                 <div class="col-md-2"><button type="submit" class="s3d-btn s3d-btn--rose w-100">সংরক্ষণ</button></div>
             </form>
-            @if($attendance['suggested'] > 0)
+            @if($attendance['suggested'] >= 1)
                 <form method="POST" action="{{ route('admin.seller-ledger.entry', $seller) }}" class="alert alert-warning d-flex flex-wrap gap-2 align-items-center" data-keep
-                      onsubmit="return confirm('অনুপস্থিতির কর্তন হিসাবে যোগ হবে। আগে যোগ করা থাকলে দুবার কাটা যাবে। নিশ্চিত?')">
+                      onsubmit="return confirm('অনুপস্থিতির কর্তন হিসাবে যোগ হবে। নিশ্চিত?')">
                     @csrf
                     <input type="hidden" name="kind" value="deduction"><input type="hidden" name="category" value="absent">
                     <input type="hidden" name="entry_date" value="{{ $today }}"><input type="hidden" name="month" value="{{ $month }}">
@@ -216,6 +217,17 @@
                     <input type="hidden" name="note" value="{{ Bn::num($attendance['absent']) }} দিন অনুপস্থিত">
                     <span>বেতনের অনুপাতে প্রস্তাবিত কর্তন: <b>{{ $money($attendance['suggested']) }}</b></span>
                     <button class="btn btn-sm btn-warning">কর্তন যোগ করুন</button>
+                </form>
+            @endif
+            @if(($attendance['allowance'] ?? 0) >= 1)
+                <form method="POST" action="{{ route('admin.seller-ledger.entry', $seller) }}" class="alert alert-success d-flex flex-wrap gap-2 align-items-center" data-keep>
+                    @csrf
+                    <input type="hidden" name="kind" value="expense"><input type="hidden" name="category" value="other"><input type="hidden" name="source" value="own">
+                    <input type="hidden" name="entry_date" value="{{ min($today, \Illuminate\Support\Carbon::createFromFormat('!Y-m', $month)->endOfMonth()->toDateString()) }}"><input type="hidden" name="month" value="{{ $month }}">
+                    <input type="hidden" name="amount" value="{{ $attendance['allowance'] }}">
+                    <input type="hidden" name="note" value="{{ \App\Support\SellerLedger::ALLOWANCE }}">
+                    <span>উপস্থিত দিনের ভাতা: <b>{{ $money($attendance['allowance']) }}</b></span>
+                    <button class="btn btn-sm btn-success">ভাতা যোগ করুন</button>
                 </form>
             @endif
         @endif

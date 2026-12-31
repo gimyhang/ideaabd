@@ -40,6 +40,25 @@ final class CustomerDues
         return $query->whereIn('customer_phone', $phones)->when($name !== '', fn ($q) => $q->where('customer_name', $name));
     }
 
+    /**
+     * Bills of one customer, for a form where the number may be left out: a name alone is enough as long as
+     * only one person has it.
+     */
+    public static function bills(?string $name, ?string $phone)
+    {
+        $all = fn () => IdeaInvoice::whereIn('type', ['invoice', 'challan']);
+        $phones = self::phones($phone);
+        $one = ! $phones && self::scope($all(), $name, null, true)->get(['customer_name', 'customer_phone'])
+            ->map(fn ($d) => self::key($d->customer_name, $d->customer_phone))->unique()->count() === 1;
+
+        return self::scope($all(), $name, $phone, $one);
+    }
+
+    public static function owedBy(?string $name, ?string $phone): float
+    {
+        return round((float) self::bills($name, $phone)->where('due_amount', '>', 0)->get()->sum(fn ($d) => self::open($d)), 2);
+    }
+
     /** The ways one number may have been typed. */
     public static function phones(?string $phone): array
     {

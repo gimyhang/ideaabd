@@ -29,7 +29,7 @@ body.dark-mode { --ap-ink: #e6ecf5; --ap-soft: #a3b1c6; --ap-line: #2a3955; --ap
 .ap-hero-who { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
 .ap-hero h2 { font-size: 20px; font-weight: 800; margin: 0 0 3px; } .ap-hero p { margin: 0; font-size: 13.5px; color: var(--ap-soft); line-height: 1.8; }
 .ap-face { flex: none; width: 54px; height: 54px; display: grid; place-items: center; border-radius: 16px; color: #fff; font-size: 22px; background: linear-gradient(160deg, #818cf8, #4338ca); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 4px 0 #312e81; }
-.ap-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.ap-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 .ap-steps li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--ap-line); border-radius: 14px; font-weight: 700; font-size: 14px; box-shadow: inset 0 2px 4px rgba(15, 23, 42, .07); }
 .ap-steps small { display: block; font-weight: 500; }
 .ap-steps b { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: linear-gradient(160deg, #94a3b8, #64748b); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 3px 0 #475569; }
@@ -93,6 +93,10 @@ body.dark-mode .ap-live.is-bad { color: #fca5a5; }
 .ap-file { position: relative; } .ap-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 .ap-pad-error { color: #b91c1c; font-weight: 700; }
 .ap-olds { list-style: none; margin: 0; padding: 0; } .ap-olds li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-top: 1px solid var(--ap-line); } .ap-olds li:first-child { border-top: 0; }
+.ap-answer { display: flex; flex-wrap: wrap; gap: 10px; flex: 1 1 320px; } .ap-answer .form-control { flex: 1 1 200px; width: auto; }
+.ap-talk { margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--ap-line); border-radius: 15px; background: var(--ap-face); } .ap-talk summary { font-weight: 700; cursor: pointer; } .ap-talk p { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--ap-line); overflow-wrap: anywhere; }
+.ap-tell { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 12px; } .ap-tell legend { font-size: 15px; font-weight: 700; margin: 0; } .ap-tell .ap-check { margin: 4px 0; }
+.ap [hidden] { display: none !important; }
 .ap-close { text-align: right; margin-bottom: 18px; }
 
 /* ── save bar, windows ── */
@@ -113,8 +117,8 @@ body.dark-mode .ap-live.is-bad { color: #fca5a5; }
     .ap-steps { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 767.98px) {
-    /* the pop-ups would cover the form on a phone; they still show on the other pages */
-    .bkr, #orderAlertToasts { display: none !important; }
+    /* the backup reminder would cover the form on a phone; it still shows on the other pages. New orders are told here too. */
+    .bkr { display: none !important; }
     .ap-hero, .ap-card { padding: 14px 12px; }
     .ap-steps { gap: 8px; } .ap-steps li { padding: 8px; gap: 8px; font-size: 13px; }
     .ap-menu { display: grid; grid-template-columns: 1fr 1fr; } .ap-menu .ap-key { padding: 8px; font-size: 13.5px; }

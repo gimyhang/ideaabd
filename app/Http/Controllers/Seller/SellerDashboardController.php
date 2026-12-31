@@ -160,6 +160,11 @@ class SellerDashboardController extends Controller
             ->when($from, fn ($q) => $q->where('created_at', '>=', $from)->where('created_at', '<', \Illuminate\Support\Carbon::parse($to)->addDay()->toDateString()));
         $online = (clone $orders)->toBase()->selectRaw("COUNT(*) AS orders, COALESCE(SUM(total_amount), 0) AS total, COALESCE(SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END), 0) AS delivered")->first();
 
+        // Sales at the shop's counter in a seller's name
+        $counter = \App\Models\PosSale::ofSellers($scope, $from, $to);
+        $atCounter = (clone $counter)->toBase()->selectRaw('COUNT(*) AS bills, COALESCE(SUM(total), 0) AS total')->first();
+        $atCounter->today = (float) \App\Models\PosSale::ofSellers($scope, $today, $today)->sum('total');   // today's, whatever period is chosen
+
         // Admin, all sellers: every seller on one line, those without a sale too (three queries).
         $leaders = collect();
         if ($isAdmin && !$sellerId) {
@@ -170,13 +175,14 @@ class SellerDashboardController extends Controller
                 ->selectRaw('seller_id, COUNT(*) AS bills, COALESCE(SUM(total), 0) AS sales, COALESCE(SUM(paid_amount), 0) AS paid, COALESCE(SUM(due_amount), 0) AS due')
                 ->groupBy('seller_id')->get()->keyBy('seller_id');
             $byOrder = (clone $orders)->toBase()->selectRaw('seller_id, SUM(total_amount) AS total')->groupBy('seller_id')->pluck('total', 'seller_id');
-            $ids = User::where('role', User::ROLE_SELLER)->pluck('id')->merge($sum->keys())->merge($byOrder->keys())->unique();
+            $byCounter = \App\Support\PosTerminal::sellersReady() ? (clone $counter)->toBase()->selectRaw('seller_id, SUM(total) AS total')->groupBy('seller_id')->pluck('total', 'seller_id') : collect();
+            $ids = User::where('role', User::ROLE_SELLER)->pluck('id')->merge($sum->keys())->merge($byOrder->keys())->merge($byCounter->keys())->unique();
             $gone = User::withTrashed()->whereIn('id', $ids)->pluck('name', 'id');
             $leaders = $ids->map(fn ($id) => (object) [
                 'seller_id' => $id, 'name' => $sellersList[$id] ?? $gone[$id] ?? ('#' . $id),
                 'today' => (float) ($sum[$id]->today ?? 0), 'month' => (float) ($sum[$id]->month ?? 0),
                 'sales' => (float) ($inPeriod[$id]->sales ?? 0), 'paid' => (float) ($inPeriod[$id]->paid ?? 0), 'due' => (float) ($inPeriod[$id]->due ?? 0),
-                'bills' => (int) ($inPeriod[$id]->bills ?? 0), 'online' => (float) ($byOrder[$id] ?? 0),
+                'bills' => (int) ($inPeriod[$id]->bills ?? 0), 'online' => (float) ($byOrder[$id] ?? 0), 'counter' => (float) ($byCounter[$id] ?? 0),
             ])->sortByDesc('sales')->values();
         }
 
@@ -205,6 +211,8 @@ class SellerDashboardController extends Controller
             'owed'         => $owed,
             'leaders'      => $leaders,
             'online'       => $online,
+            'atCounter'    => $atCounter,
+            'counterSales' => (clone $counter)->latest('id')->limit(5)->get(),
             'onlineOrders' => (clone $orders)->latest('id')->limit(5)->get(['id', 'order_number', 'seller_id', 'status', 'total_amount', 'created_at']),
             'period'       => $period,
             'from'         => $from,

@@ -432,6 +432,8 @@ const searchUrl = "{{ route('subadmin.books.search') }}";
 const $id = id => document.getElementById(id);
 const taka = n => '৳ ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const num = el => parseFloat(el.value) || 0;
+/** one copy after its discount: the same rule as BillingController::unitNet() */
+const unitNet = (p, off) => { const n = p * (1 - off / 100), w = Math.round(n); return off > 0 && Math.abs(n - w) <= Math.min(.25, p * .00005 + .0001) ? w : n; };
 let grandTotal = 0, goodsTotal = 0, couponOff = 0, points = null;
 const bn = (n, d) => n.toLocaleString('bn-BD', { minimumFractionDigits: d || 0, maximumFractionDigits: 2 });
 
@@ -455,7 +457,7 @@ function recalc() {
     document.querySelectorAll('#itemsBody .item-row').forEach((row, i) => {
         row.querySelector('.row-index').textContent = i + 1;
         const raw = num(row.querySelector('.item-qty-input')) * num(row.querySelector('.item-price-input'));
-        const line = Math.max(0, raw - Math.round(raw * num(row.querySelector('.item-disc-input'))) / 100);
+        const line = Math.round(num(row.querySelector('.item-qty-input')) * unitNet(num(row.querySelector('.item-price-input')), Math.min(100, num(row.querySelector('.item-disc-input')))) * 100) / 100;
         subtotal += raw;
         net += line;
         row.querySelector('.item-line-total').textContent = taka(line);
@@ -515,15 +517,12 @@ function attachAutocomplete(row) {
         menu.classList.remove('show');
         recalc();
     };
-    title.addEventListener('input', function () {
+    const look = (query, wait) => {
         clearTimeout(timer);
-        bookId.value = '';   // typed over: no longer the book that was picked
-        const query = this.value.trim();
-        if (!query) { menu.classList.remove('show'); return; }
         timer = setTimeout(() => {
             const mine = ++asked;
             fetch(searchUrl + '?q=' + encodeURIComponent(query), { headers: { Accept: 'application/json' } })
-                .then(r => r.json())
+                .then(r => { if (!r.ok || r.redirected) throw 0; return r.json(); })
                 .then(list => {
                     if (mine !== asked) return;
                     if (!list.length) { note('তালিকায় নেই। যা লিখেছেন সেভাবেই বিলে উঠবে।'); return; }
@@ -541,8 +540,10 @@ function attachAutocomplete(row) {
                     menu.classList.add('show');
                 })
                 .catch(() => note('বইয়ের তালিকা আসেনি। আবার চেষ্টা করুন।'));
-        }, 250);
-    });
+        }, wait);
+    };
+    title.addEventListener('input', () => { bookId.value = ''; look(title.value.trim(), 250); });   // typed over: no longer the book that was picked
+    title.addEventListener('focus', () => { if (!title.value.trim()) look('', 0); });   // the list opens before anything is typed
     document.addEventListener('click', e => { if (!row.contains(e.target)) menu.classList.remove('show'); });
 }
 

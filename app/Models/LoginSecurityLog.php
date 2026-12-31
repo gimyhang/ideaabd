@@ -217,13 +217,13 @@ class LoginSecurityLog extends Model
 
             $requiresCaptcha = !app()->environment('local') && ($log->attempt_count >= $threshold); // a local dev machine never enforces CAPTCHA, so never ask for it
 
-            $message = 'ইমেইল/ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।';
+            $message = 'মোবাইল/ই-মেইল বা পাসওয়ার্ড মেলেনি।';
             if ($cooldownSeconds > 0) {
                 $message = ($cooldownSeconds >= 60)
                     ? "একাধিক ভুল চেষ্টার কারণে লগইন সাময়িক স্থগিত করা হয়েছে। অনুগ্রহ করে " . ceil($cooldownSeconds / 60) . " মিনিট পর আবার চেষ্টা করুন।"
                     : "একাধিক ভুল চেষ্টার কারণে লগইন সাময়িক স্থগিত করা হয়েছে। অনুগ্রহ করে {$cooldownSeconds} সেকেন্ড পর আবার চেষ্টা করুন।";
             } elseif ($requiresCaptcha) {
-                $message = "নিরাপত্তা সতর্কতা: একাধিক ব্যর্থ লগইন চেষ্টার কারণে নিরাপত্তা ভেরিফিকেশন (CAPTCHA) সম্পন্ন করে আবার চেষ্টা করুন।";
+                $message = "কয়েকবার ভুল হয়েছে। আপনি মানুষ কি না যাচাই করে আবার চেষ্টা করুন।";
             }
 
             return [
@@ -245,7 +245,7 @@ class LoginSecurityLog extends Model
                 'requires_visual_challenge' => false,
                 'requires_captcha'          => false,
                 'show_captcha'              => false,
-                'message'                   => "ইমেইল/ইউজারনেম বা পাসওয়ার্ড সঠিক নয়।",
+                'message'                   => "মোবাইল/ই-মেইল বা পাসওয়ার্ড মেলেনি।",
             ];
         }
     }

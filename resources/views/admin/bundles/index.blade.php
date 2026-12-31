@@ -29,9 +29,9 @@
         <div class="col-12 col-sm-6">
             <div class="kpi" style="--bar: #ff6b35;">
                 <div class="kpi__icon bg-warning-subtle text-warning"><i class="fa-solid fa-hourglass-half"></i></div>
-                <p class="kpi__label">নতুন প্রি-অর্ডার</p>
-                <h3 class="kpi__value text-dark">{{ \App\Support\Bn::text(number_format($totalPreOrdersCount)) }}</h3>
-                <p class="kpi__foot text-muted">বই বের হওয়ার অপেক্ষায়</p>
+                <p class="kpi__label">ডেলিভারি বাকি প্রি-অর্ডার</p>
+                <h3 class="kpi__value text-dark">{{ \App\Support\Bn::text(number_format($totalPreOrdersCount + \App\Support\PreOrders::money()['open'])) }}</h3>
+                <p class="kpi__foot text-muted"><a href="{{ route('admin.accounting.pre-orders.index') }}">কারা অপেক্ষায়, দেখুন</a></p>
             </div>
         </div>
     </div>
@@ -87,10 +87,11 @@
         </div>
     </div>
 
-    <!-- Pre-Orders Pipeline Table -->
+    {{-- An old list that the shop no longer writes to: shown only while something is left in it. --}}
+    @if($preOrders->isNotEmpty())
     <div class="adm-card bg-white">
         <div class="adm-card__head">
-            <h6 class="mb-0 fw-bold">প্রি-অর্ডার</h6>
+            <h6 class="mb-0 fw-bold">আগের প্রি-অর্ডার তালিকা</h6>
         </div>
         <div class="adm-card__body p-0">
             <div class="table-responsive">
@@ -105,7 +106,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @forelse($preOrders as $po)
+                        @foreach($preOrders as $po)
                             <tr>
                                 <td class="ps-3 fw-semibold text-dark">{{ $po->book->title ?? 'Book' }}</td>
                                 <td>
@@ -131,14 +132,13 @@
                                     </form>
                                 </td>
                             </tr>
-                        @empty
-                            <tr><td colspan="5" class="text-center py-4 text-muted small">কোনো প্রি-অর্ডার নেই।</td></tr>
-                        @endforelse
+                        @endforeach
                     </tbody>
                 </table>
             </div>
         </div>
     </div>
+    @endif
 
 </div>
 

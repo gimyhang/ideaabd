@@ -22,9 +22,11 @@
         <button type="button" class="ps-btn" data-action="shift" title="শিফটের হিসাব">
             <i class="fa-solid fa-file-invoice"></i> হিসাব
         </button>
+        @unless($self)
         <button type="button" class="ps-btn ps-btn--icon" data-bs-toggle="modal" data-bs-target="#psSettingsModal" title="POS সেটিংস">
             <i class="fa-solid fa-gear"></i>
         </button>
+        @endunless
         <button type="button" class="ps-btn ps-btn--icon" data-action="sound" title="শব্দ চালু/বন্ধ">
             <i class="fa-solid fa-volume-high" id="psSoundIcon"></i>
         </button>
@@ -124,6 +126,15 @@
             </div>
 
             <div class="ps-cart__body">
+                @if($self)
+                    <p class="ps-seller__own">সেলার: <b>{{ $self }}</b> · ছাড় সর্বোচ্চ @bn($limit)%</p>
+                @elseif($sellers)
+                    <label class="ps-seller" for="psSeller"><span class="ps-label">সেলার</span>
+                        <select id="psSeller">
+                            <option value="">অফিসের বিক্রি</option>
+                            @foreach($sellers as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
+                        </select></label>
+                @endif
                 <div class="ps-customer">
                     <input type="tel" id="psPhone" inputmode="tel" placeholder="ফোন (ঐচ্ছিক)" autocomplete="off" maxlength="20">
                     <input type="text" id="psName" placeholder="গ্রাহকের নাম" autocomplete="off" maxlength="150">
@@ -203,6 +214,10 @@
         <span class="ps-mobilebar__go">বিল দেখুন <i class="fa-solid fa-arrow-right"></i></span>
     </button>
 
+    <section class="ps-panel ps-sales" id="psPeople" @if(!$people) hidden @endif>
+        @include('admin.pos.partials.sellers', ['links' => auth()->user()->isAdmin()])
+    </section>
+
     {{-- today's bills --}}
     <section class="ps-panel ps-sales">
         <header class="ps-sales__head">
@@ -215,7 +230,7 @@
         <div class="table-responsive">
             <table class="ps-table">
                 <thead>
-                    <tr><th>রসিদ</th><th>গ্রাহক</th><th>বই</th><th>মাধ্যম</th><th class="text-end">টাকা</th><th></th></tr>
+                    <tr><th>রসিদ</th><th>গ্রাহক</th><th>সেলার</th><th>বই</th><th>মাধ্যম</th><th class="text-end">টাকা</th><th></th></tr>
                 </thead>
                 <tbody id="psSalesRows">
                     @include('admin.pos.partials.sales-rows', ['sales' => $sales])

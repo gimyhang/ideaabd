@@ -350,7 +350,7 @@ class LoginController extends Controller
 
         // 1. Invisible Honeypot Bot Check
         if ($request->filled('website_url_hp') || $request->filled('b_check_field')) {
-            $msg = 'Automated activity detected.';
+            $msg = 'লগইন হয়নি। পাতাটি নতুন করে খুলে চেষ্টা করুন।';
             if ($isAjax) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
@@ -361,7 +361,7 @@ class LoginController extends Controller
         $password   = (string) $request->input('password', '');
 
         if ($loginInput === '' || $password === '') {
-            $msg = 'Enter email and password.';
+            $msg = 'মোবাইল নম্বর বা ই-মেইল আর পাসওয়ার্ড লিখুন।';
             if ($isAjax) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
@@ -371,7 +371,7 @@ class LoginController extends Controller
         // 2. Intelligent IP Security & Progressive Delay Check
         $ipStatus = LoginSecurityLog::checkIpStatus($request->ip(), $loginInput);
         if ($ipStatus['status'] === 'blocked') {
-            $msg = "Too many failed attempts. This IP ({$request->ip()}) is blocked.";
+            $msg = 'অনেকবার ভুল হওয়ায় এই ইন্টারনেট সংযোগ থেকে লগইন আপাতত বন্ধ। সাহায্যের জন্য যোগাযোগ করুন।';
             if ($isAjax) {
                 return response()->json(['success' => false, 'is_blocked' => true, 'message' => $msg], 422);
             }
@@ -412,7 +412,7 @@ class LoginController extends Controller
 
             if (!$isVerified) {
                 Session::flash('show_captcha', true);
-                $msg = 'Verify the CAPTCHA to continue.';
+                $msg = 'আপনি মানুষ কি না, আগে যাচাই করুন।';
                 if ($isAjax) {
                     return response()->json([
                         'success'          => false,
@@ -431,7 +431,7 @@ class LoginController extends Controller
         $throttleKey = 'login_attempt:' . sha1($request->ip() . '|' . strtolower($loginInput));
         if (RateLimiter::tooManyAttempts($throttleKey, 10)) {
             $seconds = RateLimiter::availableIn($throttleKey);
-            $msg = "Too many attempts. Try again in {$seconds} sec.";
+            $msg = 'অনেকবার চেষ্টা হয়েছে। ' . \App\Support\Bn::num($seconds) . ' সেকেন্ড পরে আবার চেষ্টা করুন।';
             if ($isAjax) {
                 return response()->json(['success' => false, 'message' => $msg], 429);
             }
@@ -558,9 +558,9 @@ class LoginController extends Controller
 
                 if (isset($matchedUser->is_active) && ! $matchedUser->is_active) {
                     if ($isPendingAccount) {
-                        $msg = "Your {$roleName} account is pending admin approval.";
+                        $msg = 'আপনার অ্যাকাউন্ট অ্যাডমিনের অনুমোদনের অপেক্ষায় আছে।';
                     } else {
-                        $msg = 'Your account is disabled. Contact support.';
+                        $msg = 'আপনার অ্যাকাউন্ট বন্ধ আছে। আমাদের সঙ্গে যোগাযোগ করুন।';
                     }
                     if ($isAjax) {
                         return response()->json(['success' => false, 'message' => $msg, 'pending_approval' => true], 422);
@@ -569,7 +569,7 @@ class LoginController extends Controller
                 }
 
                 if ($matchedUser->reg_status === 'pending' && in_array($matchedUser->role, ['author', 'publisher', 'seller', 'vendor'], true)) {
-                    $msg = "Your {$roleName} account is pending admin approval.";
+                    $msg = 'আপনার অ্যাকাউন্ট অ্যাডমিনের অনুমোদনের অপেক্ষায় আছে।';
                     if ($isAjax) {
                         return response()->json(['success' => false, 'message' => $msg, 'pending_approval' => true], 422);
                     }
@@ -586,7 +586,7 @@ class LoginController extends Controller
                 Auth::login($matchedUser, $request->boolean('remember'));
                 $request->session()->regenerate();
 
-                $default = $matchedUser->isAdmin() ? route('admin.dashboard') : route('home');
+                $default = self::startPage($matchedUser);
                 $targetUrl = \App\Support\SafeRedirect::sanitize($request->input('redirect_to') ?: ($request->input('redirect') ?: session()->pull('url.intended')), $default);
                 $redirectUrl = $targetUrl;
 
@@ -612,7 +612,7 @@ class LoginController extends Controller
                 'line'  => $e->getLine(),
             ]);
 
-            $msg = 'Sign in failed. Try again.';
+            $msg = 'লগইন হয়নি। আবার চেষ্টা করুন।';
             if ($isAjax) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
@@ -643,8 +643,8 @@ class LoginController extends Controller
                     'show_captcha'     => $showCaptcha,
                     'captcha_required' => (bool) ($failResult['requires_captcha'] ?? false),
                     'message'          => $isUnverifiedAccount
-                        ? 'Set a password or verify your phone.'
-                        : ($failResult['message'] ?? 'Wrong email or password.'),
+                        ? 'এই অ্যাকাউন্টে পাসওয়ার্ড নেই। মোবাইলে কোড নিয়ে পাসওয়ার্ড বানান।'
+                        : ($failResult['message'] ?? 'মোবাইল/ই-মেইল বা পাসওয়ার্ড মেলেনি।'),
                 ], 422);
             }
 
@@ -657,18 +657,18 @@ class LoginController extends Controller
                 'attempts'         => $failResult['count'] ?? 1,
                 'cooldown_seconds' => $failResult['cooldown_seconds'] ?? 0,
                 'is_blocked'       => ($failResult['action'] ?? '') === 'auto_blocked',
-                'message'          => $failResult['message'] ?? 'Wrong email or password.',
+                'message'          => $failResult['message'] ?? 'মোবাইল/ই-মেইল বা পাসওয়ার্ড মেলেনি।',
             ], 422);
         }
 
         if ($isUnverifiedAccount) {
             throw ValidationException::withMessages([
-                'email' => 'No password set. Use OTP to create one.',
+                'email' => 'এই অ্যাকাউন্টে পাসওয়ার্ড নেই। মোবাইলে কোড নিয়ে পাসওয়ার্ড বানান।',
             ]);
         }
 
         throw ValidationException::withMessages([
-            'email' => $failResult['message'] ?? 'Wrong email or password.',
+            'email' => $failResult['message'] ?? 'মোবাইল/ই-মেইল বা পাসওয়ার্ড মেলেনি।',
         ]);
     }
 
@@ -690,7 +690,7 @@ class LoginController extends Controller
 
         $isEmail = filter_var(strtolower($rawPhone), FILTER_VALIDATE_EMAIL) !== false;
         if (!$isEmail && strlen($cleanDigits) < 10) {
-            $msg = 'Enter a valid phone number.';
+            $msg = 'সঠিক মোবাইল নম্বর লিখুন।';
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
@@ -703,14 +703,14 @@ class LoginController extends Controller
             $cleanDigits = preg_replace('/[^\d]/', '', (string) $user->phone);
         }
         if (!$user && $isEmail) {
-            $msg = 'No account uses this email. Enter your mobile number instead.';
+            $msg = 'এই ই-মেইলে কোনো অ্যাকাউন্ট নেই। মোবাইল নম্বর দিন।';
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
             return back()->withInput()->with('error', $msg);
         }
         if (strlen($cleanDigits) < 10) {
-            $msg = 'No phone number is saved for this account. Sign in with your password or use "Forgot password".';
+            $msg = 'এই অ্যাকাউন্টে মোবাইল নম্বর নেই। পাসওয়ার্ড দিয়ে লগইন করুন বা “ভুলে গেছেন?” চাপুন।';
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
@@ -794,7 +794,7 @@ class LoginController extends Controller
         }
 
         $maskedPhone = substr($targetPhone, 0, 3) . '****' . substr($targetPhone, -4);
-        $msg = "A 6-digit OTP verification code has been sent to {$maskedPhone} (Valid for 2 minutes). Please enter the code and set your password.";
+        $msg = "{$maskedPhone} নম্বরে ৬ সংখ্যার কোড পাঠানো হয়েছে। মেয়াদ ২ মিনিট।";
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
@@ -821,13 +821,13 @@ class LoginController extends Controller
             'password_confirmation' => ['required', 'string'],
             'redirect_to'           => ['nullable', 'string', 'max:500'],
         ], [
-            'phone.required'                 => 'Please provide your mobile phone number.',
-            'otp.required'                   => 'Please enter the 6-digit OTP code.',
+            'phone.required'                 => 'মোবাইল নম্বর লিখুন।',
+            'otp.required'                   => '৬ সংখ্যার কোডটি লিখুন।',
             'otp.digits'                     => 'OTP code must be exactly 6 digits.',
-            'password.required'              => 'Please enter your new password.',
-            'password.min'                   => 'Password must be at least 6 characters.',
-            'password.confirmed'            => 'Passwords do not match.',
-            'password_confirmation.required' => 'Please confirm your password.',
+            'password.required'              => 'নতুন পাসওয়ার্ড লিখুন।',
+            'password.min'                   => 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।',
+            'password.confirmed'            => 'দুটি পাসওয়ার্ড এক নয়।',
+            'password_confirmation.required' => 'পাসওয়ার্ড আবার লিখুন।',
         ]);
 
         $bn = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
@@ -846,7 +846,7 @@ class LoginController extends Controller
         }
 
         if (!$user || strlen($last10) < 10) {
-            $msg = 'User account not found. Please check your phone number.';
+            $msg = 'এই নম্বরে অ্যাকাউন্ট পাওয়া যায়নি। নম্বরটি দেখুন।';
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
@@ -883,7 +883,7 @@ class LoginController extends Controller
 
         if (!$matchedPayload) {
             \App\Support\OtpGuard::fail('login', (string) $user->id);
-            $msg = 'Wrong or expired code.';
+            $msg = 'কোড ভুল, নয়তো মেয়াদ শেষ।';
             if ($request->ajax() || $request->wantsJson()) {
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
@@ -916,8 +916,8 @@ class LoginController extends Controller
         \Illuminate\Support\Facades\Auth::login($user, true);
         $request->session()->regenerate();
 
-        $targetUrl = \App\Support\SafeRedirect::sanitize($request->input('redirect_to'), $user->isAdmin() ? route('admin.dashboard') : route('home'));
-        $msg = 'Password set. Signed in.';
+        $targetUrl = \App\Support\SafeRedirect::sanitize($request->input('redirect_to'), self::startPage($user));
+        $msg = 'পাসওয়ার্ড রাখা হলো, লগইন হয়েছে।';
 
         if ($request->ajax() || $request->wantsJson()) {
             return response()->json([
@@ -999,5 +999,15 @@ class LoginController extends Controller
         }
 
         return redirect($redirectTo)->with('success', 'Signed out.');
+    }
+
+    /** Where a person starts after signing in when no page was asked for: an appointed seller goes straight to the selling pages. */
+    private static function startPage(\App\Models\User $user): string
+    {
+        return match (true) {
+            $user->isAdmin() => route('admin.dashboard'),
+            \App\Support\SellerMoney::maySell($user) => route('subadmin.dashboard'),
+            default => route('home'),
+        };
     }
 }

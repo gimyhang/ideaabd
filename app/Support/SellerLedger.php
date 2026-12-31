@@ -19,7 +19,7 @@ use Modules\Book\Models\Book;
 class SellerLedger
 {
     /** Figures that add up over months, in the order of the report. */
-    public const SUMS = ['sales', 'online', 'collected', 'due', 'cost', 'uncosted', 'expense', 'handover', 'salary', 'commission', 'bonus', 'earned',
+    public const SUMS = ['sales', 'online', 'pos', 'collected', 'due', 'cost', 'uncosted', 'expense', 'handover', 'salary', 'commission', 'bonus', 'earned',
         'advance', 'deduction', 'reimburse', 'paid', 'payable', 'profit'];
 
     public const NO_ADJUSTMENTS = ['advance' => 0.0, 'deduction' => 0.0, 'reimburse' => 0.0];
@@ -73,12 +73,12 @@ class SellerLedger
             // older than the history goes: worked out on its own
             $pay = $history[$month] ?? ($kept ? null : SellerPayPlan::forMonth($userId, $month)?->monthSummary($month));
             // JSON gives whole numbers back as integers
-            $f = $kept ? array_map('floatval', $kept) + ['online' => 0.0] : self::compute($userId, $month, $pay) + ($adjust[$month] ?? self::NO_ADJUSTMENTS);
+            $f = $kept ? array_map('floatval', $kept) + ['online' => 0.0, 'pos' => 0.0] : self::compute($userId, $month, $pay) + ($adjust[$month] ?? self::NO_ADJUSTMENTS);
             $f['paid'] = (float) ($paid[$month] ?? 0);
             $f['carry'] = (float) ($pay['carry'] ?? 0);
             $f['payable'] = $history[$month]['due'] ?? round($f['earned'] + $f['reimburse'] - $f['advance'] - $f['deduction'] - $f['paid'], 2);
             // an advance is money paid early, not a cost of its own
-            $f['profit'] = round($f['sales'] + $f['online'] - $f['cost'] - $f['expense'] - ($f['earned'] - $f['deduction']), 2);
+            $f['profit'] = round($f['sales'] + $f['online'] + $f['pos'] - $f['cost'] - $f['expense'] - ($f['earned'] - $f['deduction']), 2);
             $out[$month] = $f;
         }
 
@@ -111,6 +111,16 @@ class SellerLedger
                 }
             }
         }
+        if ((float) ($money['pos'] ?? 0) > 0) {
+            $counter = SellerCollection::where('seller_id', $userId)->where('kind', 'pos')->where('amount', '>', 0)->between(...$days)->pluck('pos_sale_id');
+            foreach ($counter->chunk(500) as $chunk) {
+                foreach (\App\Models\PosSale::whereIn('id', $chunk)->pluck('items_json') as $items) {
+                    foreach ((array) $items as $item) {
+                        $sold[(int) ($item['id'] ?? 0)] = ($sold[(int) ($item['id'] ?? 0)] ?? 0) + (int) ($item['quantity'] ?? 1);
+                    }
+                }
+            }
+        }
         $costs = Book::withoutGlobalScopes()->whereIn('id', array_keys($sold) ?: [0])->pluck('cost_price', 'id');
         $cost = 0.0;
         $uncosted = 0;
@@ -128,6 +138,7 @@ class SellerLedger
             // a return on a bill of a closed month is taken off here (sale_drop is below zero)
             'sales'      => round((float) $sums->sales + (float) ($money['sale_drop'] ?? 0), 2),
             'online'     => round((float) ($money['order'] ?? 0), 2),
+            'pos'        => round((float) ($money['pos'] ?? 0), 2),      // at the shop's counter
             'collected'  => round((float) ($money['payment'] ?? 0), 2),
             'due'        => (float) $sums->due,
             'cost'       => round($cost, 2),
@@ -194,7 +205,7 @@ class SellerLedger
         return array_map(fn ($r) => $r + ['remaining' => $r['issue'] - $r['sold'] - $r['return'] - $r['lost']], $rows);
     }
 
-    /** Attendance of a month and what the absent days would cost of the salary. Only a suggestion. */
+    /** Attendance of a month, what the absent days cost and what the allowance comes to. Written into the account by the administrator; what is there already is left out. */
     public static function attendance(int $userId, string $month): array
     {
         $start = Carbon::createFromFormat('!Y-m', $month);
@@ -202,11 +213,15 @@ class SellerLedger
             ->orderByDesc('date')->get();
         $count = fn (string $s) => $days->where('status', $s)->count();
         $plan = SellerPayPlan::forMonth($userId, $month);
-        $salary = $plan?->hasSalary() ? (float) $plan->monthly_salary : 0.0;
+        $written = fn (string $kind, array $where) => (float) SellerEntry::where('user_id', $userId)->where('kind', $kind)->where('month', $month)->where('status', 'approved')->where($where)->sum('amount');
 
         return ['days' => $days, 'present' => $count('present'), 'late' => $count('late'), 'absent' => $count('absent'),
-            'suggested' => round($salary / $start->daysInMonth * $count('absent'), 2)];
+            'suggested' => max(0.0, round(($plan?->dayRate($month) ?? 0.0) * $count('absent') - $written('deduction', ['category' => 'absent']), 2)),
+            'allowance' => max(0.0, round((float) ($plan?->daily_allowance ?? 0) * ($count('present') + $count('late')) - $written('expense', ['note' => self::ALLOWANCE]), 2))];
     }
+
+    /** the note of an allowance line, by which it is known again */
+    public const ALLOWANCE = 'নিয়োগপত্রের দৈনিক ভাতা';
 
     /** Everyone who is, or has been, selling. A deleted account stays while there is money or a plan in its name. */
     public static function sellers()

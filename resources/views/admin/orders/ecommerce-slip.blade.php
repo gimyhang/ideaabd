@@ -93,7 +93,7 @@
         $qrUrl = \App\Services\BarcodeService::generateQrCodeDataUri($trackUrl, 100);
     @endphp
 
-    <title>স্লিপ নম্বর{{ $docNo }} — {{ $customerName }}</title>
+    <title>স্লিপ নম্বর {{ $docNo }} — {{ $customerName }}</title>
     
     <!-- Google Fonts -->
     <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">

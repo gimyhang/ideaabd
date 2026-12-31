@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>বিল নম্বর{{ $order->order_number ?? $order->id }} — {{ \App\Support\SiteSetting::name() ?: 'IDEA PROKASHON' }}</title>
+    <title>বিল নম্বর {{ $order->order_number ?? $order->id }} — {{ \App\Support\SiteSetting::name() ?: 'IDEA PROKASHON' }}</title>
     
     <!-- Google Fonts & FontAwesome -->
     <link rel="stylesheet" href="{{ asset('vendor/fonts/fonts.css') }}">
@@ -15,20 +15,20 @@
     <link rel="stylesheet" href="{{ asset('vendor/bootstrap-5.3.0/bootstrap.min.css') }}">
 
     @php
-        $siteLogo    = \App\Support\SiteSetting::logoUrl() ?: asset('images/logo.png');
-        $siteName    = 'IDEA PROKASHON';
-        $siteAddress = 'CENTRAL ROAD, RANGPUR-5400';
-        $sitePhone   = '+8801726976982';
-        $siteEmail   = 'ideapbd@gmail.com';
-        $siteWebsite = 'www.ideaabd.com';
+        $siteLogo    = \App\Support\SiteSetting::billLogoUrl($invoiceSettings['logo'] ?? null);
+        $siteName    = $invoiceSettings['sender_name'];
+        $siteAddress = $invoiceSettings['sender_address'];
+        $sitePhone   = $invoiceSettings['sender_phone'];
+        $siteEmail   = $invoiceSettings['sender_email'];
+        $siteWebsite = $invoiceSettings['sender_website'];
         
         $invoiceTerms = 'Please check the package upon receipt. In case of any issue or defect, please contact our support helpline immediately.';
-        if (!empty($invoiceSettings['invoice_terms']) && !str_contains($invoiceSettings['invoice_terms'], 'পণ্য')) {
+        if (!empty($invoiceSettings['invoice_terms']) && !str_starts_with($invoiceSettings['invoice_terms'], 'পণ্য গ্রহণের সময় অনুগ্রহ করে চেক')) {
             $invoiceTerms = $invoiceSettings['invoice_terms'];
         }
         
-        $invoiceFooter = 'Spreading the joy of reading books to everyone. Thank you for choosing IDEA PROKASHON!';
-        if (!empty($invoiceSettings['invoice_footer']) && !str_contains($invoiceSettings['invoice_footer'], 'বই')) {
+        $invoiceFooter = 'Spreading the joy of reading books to everyone. Thank you for choosing ' . $siteName . '!';
+        if (!empty($invoiceSettings['invoice_footer']) && !str_starts_with($invoiceSettings['invoice_footer'], 'বই পড়ার আনন্দ ছড়িয়ে')) {
             $invoiceFooter = $invoiceSettings['invoice_footer'];
         }
 
@@ -53,7 +53,7 @@
         if (str_starts_with($cleanPhone, '01')) {
             $cleanPhone = '88' . $cleanPhone;
         }
-        $whatsappMessage = "Dear {$order->customer_name}!\nYour order has been confirmed at IDEA PROKASHON.\n\nInvoice: #{$order->order_number}\nTotal: Tk " . number_format($bill['total'], 2) . "\nPayment: " . ($order->payment_status === 'paid' ? 'PAID' : 'Cash on Delivery (COD)') . "\n\nOnline Invoice & Tracking:\n{$trackUrl}\n\nThank you,\n{$siteName}";
+        $whatsappMessage = "Dear {$order->customer_name}!\nYour order has been confirmed at {$siteName}.\n\nInvoice: #{$order->order_number}\nTotal: Tk " . number_format($bill['total'], 2) . "\nPayment: " . ($order->payment_status === 'paid' ? 'PAID' : 'Cash on Delivery (COD)') . "\n\nOnline Invoice & Tracking:\n{$trackUrl}\n\nThank you,\n{$siteName}";
         $whatsappUrl = "https://api.whatsapp.com/send?phone={$cleanPhone}&text=" . urlencode($whatsappMessage);
     @endphp
 
@@ -621,17 +621,17 @@
             <div class="inv-header-left">
                 <div class="inv-brand-top">
                     @if($siteLogo)
-                        <img src="{{ $siteLogo }}" alt="IDEA" class="inv-logo" onerror="this.style.display='none';">
+                        <img src="{{ $siteLogo }}" alt="{{ $siteName }}" class="inv-logo" onerror="this.style.display='none';">
                     @endif
                     <div class="inv-brand-details">
-                        <div class="inv-brand-name">আইডিয়া প্রকাশন</div>
-                        <div class="inv-brand-address">সেন্ট্রাল রোড, রংপুর-৫৪০০</div>
+                        <div class="inv-brand-name">{{ $siteName }}</div>
+                        <div class="inv-brand-address">{{ $siteAddress }}</div>
                     </div>
                 </div>
                 <div class="inv-brand-contact-line">
-                    <span><i class="fa-solid fa-phone"></i> +8801726976982</span>
-                    <span><i class="fa-solid fa-envelope"></i> ideapbd@gmail.com</span>
-                    <span><i class="fa-solid fa-globe"></i> www.ideaabd.com</span>
+                    <span><i class="fa-solid fa-phone"></i> {{ $sitePhone }}</span>
+                    <span><i class="fa-solid fa-envelope"></i> {{ $siteEmail }}</span>
+                    <span><i class="fa-solid fa-globe"></i> {{ $siteWebsite }}</span>
                 </div>
             </div>
 

@@ -44,6 +44,9 @@ class Bill extends Model
         'coupon_code',
         'points_used',
         'allowed_off',
+        'is_preorder',
+        'expected_on',
+        'delivered_on',
     ];
 
     /** How the money being recorded by the next save came in: method, paid_on, note. Not a column. */
@@ -63,6 +66,9 @@ class Bill extends Model
         'points_used' => 'integer',
         'stock_taken' => 'array',
         'verified_at' => 'datetime',
+        'is_preorder' => 'boolean',
+        'expected_on' => 'date',
+        'delivered_on' => 'date',
     ];
 
     /** Invoices only: a challan is a delivery note and a quotation is an offer, neither is money earned. */

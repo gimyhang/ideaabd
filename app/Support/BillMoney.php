@@ -87,6 +87,10 @@ final class BillMoney
             return "{$reference} নম্বরের বিল অফিসের হিসাবে আগেই আছে। আলাদা বিল করলে একই টাকা দুবার ধরা হবে।";
         }
 
+        if (SchemaCache::has('pos_sales') && \App\Models\PosSale::where('status', '<>', 'voided')->where('receipt_no', ltrim($reference, '# '))->exists()) {
+            return "{$reference} কাউন্টারের বিল, এর বিক্রি আগেই হিসাবে আছে। আলাদা বিল করলে একই টাকা দুবার ধরা হবে।";
+        }
+
         return null;
     }
 }

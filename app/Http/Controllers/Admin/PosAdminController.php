@@ -8,6 +8,7 @@ use App\Models\PosSale;
 use App\Models\User;
 use App\Services\AdminAccessService;
 use App\Support\PosTerminal;
+use App\Support\SellerMoney;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,9 @@ class PosAdminController extends Controller
     {
         $methods = PosTerminal::methods();
         $settings = PosTerminal::settings();
+        if ($me = $this->counterSeller()) {   // no discount key past the seller's own limit
+            $settings['presets'] = array_values(array_filter($settings['presets'], fn ($p) => $p <= SellerMoney::maxDiscount($me)));
+        }
 
         return view('admin.pos.index', [
             'settings'   => $settings,
@@ -39,9 +43,13 @@ class PosAdminController extends Controller
             'places'     => class_exists(\Modules\Inventory\Models\Location::class)
                 ? rescue(fn () => \Modules\Inventory\Models\Location::active()->withSum('inventories as units', 'quantity')->ordered()->get(['id', 'name', 'is_central', 'type']), collect(), false)
                 : collect(),
-            'today'      => PosTerminal::today(),
-            'sales'      => PosTerminal::recentSales(),
+            'today'      => PosTerminal::today($me),
+            'sales'      => PosTerminal::recentSales(60, $me),
             'methods'    => $methods,
+            'sellers'    => $me ? [] : PosTerminal::sellers(),
+            'self'       => $me ? auth()->user()->name : null,
+            'limit'      => $me ? SellerMoney::maxDiscount($me) : null,
+            'people'     => $this->people(),
             'posConfig'  => [
                 'books'    => PosTerminal::books(160),
                 'methods'  => $methods,
@@ -58,6 +66,7 @@ class PosAdminController extends Controller
                     'open'     => route('admin.pos.register.open'),
                     'close'    => route('admin.pos.register.close'),
                     'settings' => route('admin.pos.settings'),
+                    'seller'   => route('admin.pos.seller', ['id' => '__ID__']),
                     'void'     => route('admin.pos.void', ['id' => '__ID__']),
                     'receipt'  => route('admin.pos.receipt', ['id' => '__ID__']),
                 ],
@@ -129,6 +138,7 @@ class PosAdminController extends Controller
             'customer_name'    => 'nullable|string|max:150',
             'customer_phone'   => 'nullable|string|max:50',
             'notes'            => 'nullable|string|max:500',
+            'seller_id'        => 'nullable|integer',
         ], [
             'items.required'          => 'কার্টে কোনো বই নেই।',
             'items.*.title.required_without' => 'হাতে লেখা আইটেমের নাম দিন।',
@@ -143,11 +153,12 @@ class PosAdminController extends Controller
         }
 
         try {
+            $seller = $this->sellerFor($data['seller_id'] ?? null);
             $settings = PosTerminal::settings();
             // validate() rebuilds the list rule by rule, which can reorder it; the receipt keeps the cashier's order
             ksort($data['items']);
             $stall = $register->stallLocationId();   // a book-fair stall sells from its own shelf
-            $sale = DB::transaction(function () use ($data, $register, $settings, $stall) {
+            $sale = DB::transaction(function () use ($data, $register, $settings, $stall, $seller) {
                 $lines = [];
                 foreach ($data['items'] as $item) {
                     $qty = (int) $item['qty'];
@@ -196,6 +207,9 @@ class PosAdminController extends Controller
 
                 $bill = PosTerminal::bill($lines, (float) ($data['discount_percent'] ?? 0), (float) ($data['discount'] ?? 0));
                 $total = $bill['total'];
+                if (($me = $this->counterSeller()) && $total + 0.01 < ($least = PosTerminal::sellerFloor($lines, $me))) {
+                    throw new \DomainException('আপনার ছাড়ের সীমা ' . \App\Support\Bn::num(SellerMoney::maxDiscount($me)) . '%। এই বিল ৳' . \App\Support\Bn::num(ceil($least)) . '-এর কমে করা যাবে না।');
+                }
                 $method = $data['payment_method'];
                 $kind = PosTerminal::methods()[$method]['kind'];
 
@@ -233,7 +247,8 @@ class PosAdminController extends Controller
                     'items_json'       => $lines,
                     'notes'            => $data['notes'] ?? null,
                     'status'           => 'completed',
-                ]);
+                ] + ($seller ? ['seller_id' => $seller] : []));
+                SellerMoney::syncPos($sale);
 
                 if ($paidCash > 0) {
                     $register->increment('current_cash', $paidCash);
@@ -323,6 +338,15 @@ class PosAdminController extends Controller
                         default => 0.0,
                     };
                     $note = 'অফলাইন বিল, পাঠানো ' . now()->format('d/m/Y h:i A');
+                    try {
+                        $seller = $this->sellerFor($saleData['seller_id'] ?? null);
+                    } catch (\DomainException) {
+                        $seller = null;   // the sale is made: it stays, without the seller
+                        $note .= ' · সেলার বসানো যায়নি, অ্যাকাউন্ট চালু নেই';
+                    }
+                    if (($me = $this->counterSeller()) && $total + 0.01 < PosTerminal::sellerFloor($lines, $me)) {
+                        $note .= ' · সেলারের ছাড়ের সীমার চেয়ে কম দামে বিক্রি';   // already sold: kept, and the office can see it
+                    }
                     if (abs($num('total') - $total) > 0.01) {
                         $note .= ' · যন্ত্রে মোট লেখা ছিল ৳' . number_format($num('total'), 2);
                     }
@@ -352,9 +376,10 @@ class PosAdminController extends Controller
                         'items_json'       => $lines,
                         'notes'            => $note,
                         'status'           => 'completed',
-                    ]);
+                    ] + ($seller ? ['seller_id' => $seller] : []));
                     $sale->created_at = $soldAt;   // the day it was sold, not the day it was sent
                     $sale->save();
+                    SellerMoney::syncPos($sale);
 
                     if ($register && $paidCash > 0) {
                         $register->increment('current_cash', $paidCash);
@@ -382,7 +407,7 @@ class PosAdminController extends Controller
 
     public function receipt(int $id): View
     {
-        $sale = PosSale::with(['cashier', 'register', 'voidedByUser'])->findOrFail($id);
+        $sale = PosSale::with(['cashier', 'register', 'voidedByUser'])->when($this->counterSeller(), fn ($q, $me) => $q->mine($me))->findOrFail($id);
 
         return view('admin.pos.receipt', compact('sale'));
     }
@@ -390,7 +415,11 @@ class PosAdminController extends Controller
     /** Cancels a bill: the copies go back on the shelf and its cash leaves the drawer. */
     public function voidSale(Request $request, int $id): JsonResponse
     {
-        $sale = PosSale::findOrFail($id);
+        $me = $this->counterSeller();
+        $sale = PosSale::when($me, fn ($q) => $q->mine($me))->findOrFail($id);
+        if ($me && !$sale->created_at->isToday()) {
+            return $this->fail('আগের দিনের বিল শুধু অফিস বাতিল করতে পারে।');
+        }
         $reason = $request->string('reason')->trim()->value() ?: 'Customer refund / void';
         $ids = [];
 
@@ -420,6 +449,7 @@ class PosAdminController extends Controller
                 'voided_at'   => now(),
                 'void_reason' => mb_substr($reason, 0, 250),
             ]);
+            SellerMoney::syncPos($sale);   // nobody earns on it any more
 
             $this->accessService->log('pos_sale_void', "Bill #{$sale->receipt_no} voided and stock restored. Reason: {$reason}");
 
@@ -436,10 +466,45 @@ class PosAdminController extends Controller
         ] + $this->live());
     }
 
+    /** Puts a finished bill in a seller's name, or back to the office. The figures of both sellers follow. */
+    public function setSeller(Request $request, int $id): JsonResponse
+    {
+        abort_if($this->selfSeller() !== null, 403, 'সেলার নিজে বিলের সেলার বদলাতে পারেন না।');
+        abort_unless(PosTerminal::sellersReady(), 503, 'ডাটাবেস আপডেট চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
+        $request->validate(['seller_id' => 'nullable|integer']);
+        try {
+            $seller = $this->sellerFor($request->input('seller_id'));
+        } catch (\DomainException $e) {
+            return $this->fail(\App\Support\SafeError::text($e));
+        }
+        $why = DB::transaction(function () use ($id, $seller) {
+            $sale = PosSale::lockForUpdate()->findOrFail($id);
+            if ($sale->isVoided()) {
+                return 'বাতিল বিলে সেলার বসানো যায় না।';
+            }
+            if (!$sale->created_at->isToday() && !auth()->user()->isAdmin()) {
+                return 'আগের দিনের বিলের সেলার শুধু অ্যাডমিন বদলাতে পারেন।';
+            }
+            $old = $sale->seller?->name ?? 'অফিস';
+            $sale->update(['seller_id' => $seller]);
+            SellerMoney::syncPos($sale);
+            $this->accessService->log('pos_sale_seller', "Bill #{$sale->receipt_no}: {$old} → " . ($sale->fresh()->seller?->name ?? 'অফিস'));
+
+            return null;
+        });
+
+        return $why ? $this->fail($why) : response()->json(['success' => true, 'message' => $seller ? 'বিলে সেলারের নাম বসেছে।' : 'বিলটি অফিসের বিক্রি হলো।'] + $this->live());
+    }
+
     /** The open register's shift (Z-report). */
     public function shiftReport(): JsonResponse
     {
-        return response()->json(['success' => true] + PosTerminal::shift());
+        $shift = PosTerminal::shift();
+        if ($this->counterSeller()) {
+            $shift['sellers'] = [];   // the drawer has to be counted, the other sellers' sales are not theirs to see
+        }
+
+        return response()->json(['success' => true] + $shift);
     }
 
     public function closeRegister(Request $request): JsonResponse
@@ -523,12 +588,49 @@ class PosAdminController extends Controller
 
         return response()->json(['success' => true, 'message' => 'সেটিংস সংরক্ষণ হয়েছে।', 'settings' => $settings]);
     }
+
+    /** The person at the counter, when that is a seller. */
+    private function counterSeller(): ?int
+    {
+        return auth()->user()?->role === User::ROLE_SELLER ? (int) auth()->id() : null;
+    }
+
+    /** The same, once the database can hold a seller on a bill: every bill they make is their own. */
+    private function selfSeller(): ?int
+    {
+        return PosTerminal::sellersReady() ? $this->counterSeller() : null;
+    }
+
+    /** Whose sale it is; null: the office's. Only an approved, active seller can be given one. */
+    private function sellerFor(mixed $wanted): ?int
+    {
+        $id = $this->selfSeller() ?? (is_numeric($wanted) ? (int) $wanted : 0);
+        if ($id < 1 || !PosTerminal::sellersReady()) {
+            return null;
+        }
+        $seller = User::find($id);
+        if (!$seller || !SellerMoney::maySell($seller)) {
+            throw new \DomainException('এই সেলারের অ্যাকাউন্ট চালু নেই। অন্য সেলার বা “অফিসের বিক্রি” বাছুন।');
+        }
+
+        return $id;
+    }
+
+    /** A seller at the counter sees only their own figures. */
+    private function people(): array
+    {
+        return PosTerminal::sellersToday($this->counterSeller());
+    }
+
     /** Today's figures plus the rendered sales list. */
     private function live(): array
     {
+        $me = $this->counterSeller();
+
         return [
-            'today' => PosTerminal::today(),
-            'rows'  => view('admin.pos.partials.sales-rows', ['sales' => PosTerminal::recentSales()])->render(),
+            'today' => PosTerminal::today($me),
+            'rows'  => view('admin.pos.partials.sales-rows', ['sales' => PosTerminal::recentSales(60, $me), 'sellers' => $me ? [] : PosTerminal::sellers()])->render(),
+            'people' => view('admin.pos.partials.sellers', ['people' => $this->people(), 'links' => auth()->user()->isAdmin()])->render(),
         ];
     }
 

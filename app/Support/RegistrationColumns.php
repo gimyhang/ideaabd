@@ -161,10 +161,11 @@ final class RegistrationColumns
 
         return match (true) {
             !$letter => 'তৈরি হয়নি',
-            (bool) $letter->issued_at && (bool) $letter->consented_at => 'সম্পন্ন',
-            (bool) $letter->consented_at => 'প্রার্থী স্বাক্ষর করেছেন',
+            $letter->consented_at && $user->reg_status === User::STATUS_APPROVED => Appointment::past($letter->lastDay()) ? 'মেয়াদ শেষ' : 'নিয়োগ চূড়ান্ত',
+            $letter->consented_at && $letter->issued_at => 'নিয়োগ চূড়ান্ত করা বাকি',
+            (bool) $letter->consented_at => 'কর্তৃপক্ষের স্বাক্ষর বাকি',
             (bool) $letter->request_at => 'প্রশ্ন আছে',
-            (bool) $letter->released_at => 'স্বাক্ষরের অপেক্ষায়',
+            (bool) $letter->released_at => 'প্রার্থীর স্বাক্ষর বাকি',
             default => 'খসড়া',
         };
     }

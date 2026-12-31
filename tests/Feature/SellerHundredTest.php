@@ -140,7 +140,7 @@ class SellerHundredTest extends TestCase
         $bill = $this->newBill(['payment_status' => 'partial', 'paid_amount' => 100]);
         SellerContest::create(['title' => 'ঈদের দৌড়', 'metric' => 'sales', 'from_on' => '2026-03-01', 'to_on' => '2026-03-30', 'created_by' => $this->admin->id]);
         $badge = SellerBadge::create(['user_id' => $this->seller->id, 'kind' => 'custom', 'title' => 'সেরা', 'period' => '2026-03']);
-        $pages = ['subadmin.dashboard', 'subadmin.quick', 'subadmin.customers', 'subadmin.stock', 'subadmin.money', 'subadmin.shop', 'subadmin.goals', 'subadmin.reports', 'subadmin.field', 'subadmin.office',
+        $pages = ['subadmin.dashboard', 'subadmin.quick', 'subadmin.books', 'subadmin.customers', 'subadmin.stock', 'subadmin.money', 'subadmin.shop', 'subadmin.goals', 'subadmin.reports', 'subadmin.field', 'subadmin.office',
             'subadmin.bills.index', 'subadmin.bills.create', 'subadmin.money.slip', 'subadmin.money.certificate', 'subadmin.shop.poster', 'subadmin.reports.month'];
         foreach ([[$this->seller, []], [$this->admin, ['seller_id' => $this->seller->id]]] as [$who, $of]) {
             foreach ($pages as $page) {

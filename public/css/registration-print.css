@@ -242,3 +242,6 @@ table { width: 100%; border-collapse: collapse; }
     .letter-foot { margin-top: 4mm; }
     .letter.is-draft::before { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+
+.letter-extended { margin-top: 4mm !important; padding: 2mm 3mm; border: 1px solid #333; break-inside: avoid; }
+.ask-past { margin: 0 0 .8rem; padding-bottom: .8rem; border-bottom: 1px solid #cbd5e1; overflow-wrap: anywhere; }

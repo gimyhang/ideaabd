@@ -6,12 +6,12 @@
 
 @php
     $typeTitles = [
-        'challan'   => 'Delivery Challan #',
-        'quotation' => 'Quotation / Proforma #',
-        'tender'    => 'Tender Proposal #',
-        'invoice'   => 'Bill & Invoice #'
+        'challan'   => 'চালান #',
+        'quotation' => 'কোটেশন #',
+        'tender'    => 'টেন্ডার #',
+        'invoice'   => 'বিল #'
     ];
-    $docTitle = ($typeTitles[$invoice->type] ?? 'Invoice #') . $invoice->invoice_no;
+    $docTitle = ($typeTitles[$invoice->type] ?? 'বিল #') . $invoice->invoice_no;
     
     $settings = $invoiceSettings ?? \App\Http\Controllers\Admin\IdeaAccountingController::getInvoiceSettings();
     $bizLogo = $settings['logo'] ?? '/images/logo.png';
@@ -118,6 +118,7 @@
 
 @section('actions')
     <div class="d-flex flex-wrap gap-2">
+        <span class="badge bg-success align-self-center" id="copyLinkNote" role="status" hidden>লিংক কপি হয়েছে</span>
         @if(in_array($invoice->type, ['quotation', 'tender']))
             @php
                 $proposalStatus = $invoice->effective_proposal_status;
@@ -153,66 +154,42 @@
             </button>
         @endif
 
-        {{-- Customer Ledger Link --}}
-        <a href="{{ route('admin.accounting.customer-ledger.index', ['customer_name' => $invoice->customer_name, 'customer_phone' => $invoice->customer_phone]) }}" class="btn btn-outline-info text-dark btn-sm rounded-pill px-3 fw-semibold shadow-sm" title="গ্রাহকের পুরো খতিয়ান দেখুন">
-            <i class="fa-solid fa-book-bookmark me-1 text-primary"></i> গ্রাহক খতিয়ান
-        </a>
+        <a class="btn btn-primary btn-sm" target="_blank" rel="noopener" href="{{ route('admin.accounting.paper', ['source' => 'invoice', 'id' => $invoice->id]) }}"><i class="fa-solid fa-print me-1"></i> বিল ও চালান ছাপুন</a>
+        <a href="{{ route('admin.accounting.invoices.edit', $invoice->id) }}" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-pen me-1"></i> সম্পাদনা</a>
 
-        <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 shadow-sm fw-semibold" onclick="window.print()">
-            প্রিন্ট / PDF
-        </button>
-
-        {{-- Send Invoice Link to Customer Email Button --}}
-        <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#sendInvoiceEmailModal" title="বিলের লিংক ই-মেইলে পাঠান">
-            <i class="fa-solid fa-paper-plane me-1.5"></i> ই-মেইল পাঠান
-            @if($invoice->emailed_at)
-                <span class="badge bg-success text-white ms-1 px-1.5 py-0.5 rounded-pill" title="ই-মেইল গেছে">✓</span>
-            @endif
-        </button>
-
-        {{-- Copy Customer Public Link --}}
-        <button type="button" class="btn btn-outline-secondary text-dark btn-sm rounded-pill px-3 fw-semibold shadow-sm" onclick="copyCustomerShareLink()" id="btnAdminCopyLink" title="গ্রাহকের লিংক কপি">
-            <i class="fa-solid fa-share-nodes me-1 text-primary"></i> লিংক কপি
-        </button>
-
-        <a href="{{ $invoice->public_url }}" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm rounded-pill px-3 shadow-sm" title="সবাই যেমন দেখবেন">
-            গ্রাহক যেমন দেখেন
-        </a>
-
-        {{-- Edit Document Button --}}
-        <a href="{{ route('admin.accounting.invoices.edit', $invoice->id) }}" class="btn btn-warning text-dark btn-sm rounded-pill px-3 fw-semibold shadow-sm">
-            কাগজ সম্পাদনা
-        </a>
-
-        {{-- Customize Memo Header Settings Button --}}
-        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="বিলের উপরের অংশ সাজান">
-            <i class="fa-solid fa-palette me-1 text-primary"></i> মেমোর সেটিংস
-        </button>
-
-        {{-- Convert to Invoice/Challan if currently Quotation or Tender --}}
+        {{-- A quotation or tender becomes a bill or a challan --}}
         @if(in_array($invoice->type, ['quotation', 'tender']))
-            <form action="{{ route('admin.accounting.invoices.convert', $invoice->id) }}" method="POST" class="d-inline"
-                  data-confirm="এই কোটেশন বা টেন্ডার থেকে বিল বানাবেন?" data-confirm-title="বিল বানান" data-confirm-icon="question">
-                @csrf
-                <input type="hidden" name="target_type" value="invoice">
-                <button type="submit" class="btn btn-success btn-sm rounded-pill px-3 fw-semibold shadow-sm">
-                    <i class="fa-solid fa-receipt me-1"></i> বিল বানান
-                </button>
-            </form>
-
-            <form action="{{ route('admin.accounting.invoices.convert', $invoice->id) }}" method="POST" class="d-inline"
-                  data-confirm="এই কোটেশন বা টেন্ডার থেকে চালান বানাবেন?" data-confirm-title="চালান বানান" data-confirm-icon="question">
-                @csrf
-                <input type="hidden" name="target_type" value="challan">
-                <button type="submit" class="btn btn-info text-white btn-sm rounded-pill px-3 fw-semibold shadow-sm">
-                    <i class="fa-solid fa-truck me-1"></i> চালান বানান
-                </button>
-            </form>
+            @foreach(['invoice' => 'বিল বানান', 'challan' => 'চালান বানান'] as $to => $label)
+                <form action="{{ route('admin.accounting.invoices.convert', $invoice->id) }}" method="POST" class="d-inline"
+                      data-confirm="এই কাগজ থেকে {{ $label }}?" data-confirm-title="{{ $label }}" data-confirm-icon="question">
+                    @csrf
+                    <input type="hidden" name="target_type" value="{{ $to }}">
+                    <button type="submit" class="btn btn-success btn-sm">{{ $label }}</button>
+                </form>
+            @endforeach
         @endif
 
-        <a href="{{ route('admin.accounting.invoices.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">
-            তালিকায় ফিরুন
-        </a>
+        {{-- Everything used now and then --}}
+        <div class="dropdown">
+            <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">আরও</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+                <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#sendInvoiceEmailModal">{{ $invoice->emailed_at ? 'ই-মেইল আবার পাঠান' : 'ই-মেইল পাঠান' }}</button></li>
+                <li><button type="button" class="dropdown-item" onclick="copyCustomerShareLink()" id="btnAdminCopyLink">গ্রাহকের লিংক কপি</button></li>
+                <li><a class="dropdown-item" href="{{ $invoice->public_url }}" target="_blank" rel="noopener">গ্রাহক যেমন দেখেন</a></li>
+                <li><a class="dropdown-item" href="{{ route('admin.accounting.customer-ledger.index', ['customer_name' => $invoice->customer_name, 'customer_phone' => $invoice->customer_phone]) }}">গ্রাহকের খতিয়ান</a></li>
+                @if(in_array($invoice->type, ['invoice', 'challan']) && \App\Support\PreOrders::ready())
+                    @php $sale = \App\Support\PreOrders::find('invoice-' . $invoice->id) ?? $invoice; @endphp
+                    @if($sale->is_preorder)
+                        <li><a class="dropdown-item" href="{{ route('admin.accounting.pre-orders.index', ['tab' => 'all', 'q' => $sale->order_number ?? $invoice->invoice_no]) }}">{{ \App\Support\PreOrders::tag($sale) }}</a></li>
+                    @else
+                        <li><form method="POST" action="{{ route('admin.accounting.pre-orders.mark') }}">@csrf<input type="hidden" name="keys[]" value="invoice-{{ $invoice->id }}"><button class="dropdown-item" name="answer" value="yes">প্রি-অর্ডারে রাখুন</button></form></li>
+                    @endif
+                @endif
+                <li><hr class="dropdown-divider"></li>
+                <li><button type="button" class="dropdown-item" onclick="window.print()">এই পাতা ছাপুন</button></li>
+                <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal">মেমোর সেটিংস</button></li>
+            </ul>
+        </div>
     </div>
 @endsection
 
@@ -246,10 +223,10 @@
         <div class="btn-group btn-group-sm">
             @if($invoice->type !== 'challan')
                 <button type="button" class="btn btn-outline-primary active" id="btnShowBoth" onclick="setViewMode('both')">
-                    <i class="fa-solid fa-file-lines me-1"></i>দুই পাতা ({{ $curDoc['page1_name'] }} & Challan)
+                    <i class="fa-solid fa-file-lines me-1"></i>দুই পাতা ({{ $curDoc['label'] }} ও চালান)
                 </button>
                 <button type="button" class="btn btn-outline-primary" id="btnShowBill" onclick="setViewMode('bill')">
-                    <i class="{{ $curDoc['icon'] }} me-1"></i>পাতা ১ ({{ $curDoc['page1_name'] }})
+                    <i class="{{ $curDoc['icon'] }} me-1"></i>পাতা ১ ({{ $curDoc['label'] }})
                 </button>
             @endif
             <button type="button" class="btn btn-outline-primary {{ $invoice->type === 'challan' ? 'active' : '' }}" id="btnShowChallan" onclick="setViewMode('challan')">
@@ -1113,11 +1090,11 @@
                     </div>
                     <div>
                         <h6 class="fw-bold mb-1 text-dark">
-                            গ্রাহক <span class="text-primary">{{ $invoice->customer_name }}</span> has dues across multiple bills
+                            গ্রাহক <span class="text-primary">{{ $invoice->customer_name }}</span>-এর একাধিক বিলে বাকি আছে
                         </h6>
                         <div class="text-muted small">
-                            মোট বাকি বিল: <strong class="text-dark">{{ $customerDueCount }}</strong> | Total Outstanding Due: <strong class="text-danger font-monospace fs-6">৳{{ number_format($customerTotalDue, 2) }}</strong>
-                            (Current Invoice Due: <strong class="text-dark font-monospace">৳{{ number_format($invoice->due_amount, 2) }}</strong>)
+                            মোট বাকি বিল: <strong class="text-dark">{{ $customerDueCount }}</strong> | সব মিলিয়ে বাকি: <strong class="text-danger font-monospace fs-6">৳{{ number_format($customerTotalDue, 2) }}</strong>
+                            (এই বিলে বাকি: <strong class="text-dark font-monospace">৳{{ number_format($invoice->due_amount, 2) }}</strong>)
                         </div>
                     </div>
                 </div>
@@ -1149,13 +1126,10 @@
                     </span>
                     <div>
                         <h5 class="card-title fw-bold mb-0 text-dark">পরিশোধ ও কিস্তি</h5>
-                        <div class="text-muted small">বিল নম্বর{{ $invoice->invoice_no }} — {{ $invoice->customer_name }}</div>
+                        <div class="text-muted small">বিল নম্বর {{ $invoice->invoice_no }} — {{ $invoice->customer_name }}</div>
                     </div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <a href="{{ route('admin.accounting.customer-ledger.index', ['customer_name' => $invoice->customer_name, 'customer_phone' => $invoice->customer_phone]) }}" class="btn btn-outline-info text-dark btn-sm rounded-pill px-3 fw-semibold shadow-xs">
-                        <i class="fa-solid fa-book-bookmark me-1 text-primary"></i> গ্রাহকের পুরো খতিয়ান
-                    </a>
                     @if($invoice->due_amount > 0 || ($customerTotalDue ?? 0) > 0)
                         <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold shadow-xs" data-bs-toggle="modal" data-bs-target="#recordInvoicePaymentModal">
                             <i class="fa-solid fa-plus me-1"></i> নতুন টাকা জমা লিখুন
@@ -1436,7 +1410,7 @@
                                         <div>{{ $latestSentAt->format('d M, Y') }}</div>
                                         <small class="text-muted fw-normal">{{ $latestSentAt->format('h:i A') }} ({{ $latestSentAt->diffForHumans() }})</small>
                                     @else
-                                        <span class="text-muted">— Not sent yet —</span>
+                                        <span class="text-muted">এখনও পাঠানো হয়নি</span>
                                     @endif
                                 </div>
                             </div>
@@ -1649,7 +1623,7 @@
                             <div>
                                 <h6 class="fw-bold mb-0 text-success">ই-মেইল গেছে</h6>
                                 <small class="text-muted">
-                                    শেষ ই-মেইল: <strong>{{ $invoice->emailed_at->format('d M, Y h:i A') }}</strong> ({{ $invoice->emailed_at->diffForHumans() }}) — Recipient: <strong class="font-monospace text-dark">{{ $invoice->customer_email ?: 'Customer Email' }}</strong>
+                                    শেষ ই-মেইল: <strong>{{ $invoice->emailed_at->format('d M, Y h:i A') }}</strong> ({{ $invoice->emailed_at->diffForHumans() }}) — প্রাপক: <strong class="font-monospace text-dark">{{ $invoice->customer_email ?: '—' }}</strong>
                                 </small>
                             </div>
                         </div>
@@ -1939,7 +1913,7 @@ function handleCustomMessageSubmit(e) {
     if (btnIcon) {
         btnIcon.className = "fa-solid fa-spinner fa-spin me-1.5";
     }
-    if (btnText) btnText.textContent = "Saving...";
+    if (btnText) btnText.textContent = "সংরক্ষণ হচ্ছে…";
 
     const formData = new FormData(form);
 
@@ -1957,13 +1931,13 @@ function handleCustomMessageSubmit(e) {
             alertBox.style.display = "block";
             if (data.success) {
                 alertBox.className = "alert alert-success border-success-subtle rounded-3 py-2 px-3 d-flex align-items-center justify-content-between mb-3 shadow-2xs";
-                alertBox.innerHTML = `<div><i class="fa-solid fa-circle-check text-success me-2"></i><strong>Success:</strong> ${admEsc(data.message || "Message successfully saved!")}</div><button type="button" class="btn-close btn-sm" onclick="this.parentElement.style.display='none'" aria-label="বন্ধ করুন"></button>`;
+                alertBox.innerHTML = `<div><i class="fa-solid fa-circle-check text-success me-2"></i>${admEsc(data.message || "বার্তা সংরক্ষণ হয়েছে।")}</div><button type="button" class="btn-close btn-sm" onclick="this.parentElement.style.display='none'" aria-label="বন্ধ করুন"></button>`;
                 setTimeout(() => {
                     if (alertBox) alertBox.style.display = "none";
                 }, 5000);
             } else {
                 alertBox.className = "alert alert-danger border-danger-subtle rounded-3 py-2 px-3 d-flex align-items-center justify-content-between mb-3 shadow-2xs";
-                alertBox.innerHTML = `<div><i class="fa-solid fa-circle-exmark text-danger me-2"></i><strong>Error:</strong> ${admEsc(data.message || "Failed to save message.")}</div><button type="button" class="btn-close btn-sm" onclick="this.parentElement.style.display='none'" aria-label="বন্ধ করুন"></button>`;
+                alertBox.innerHTML = `<div><i class="fa-solid fa-circle-exclamation text-danger me-2"></i>${admEsc(data.message || "সংরক্ষণ করা যায়নি।")}</div><button type="button" class="btn-close btn-sm" onclick="this.parentElement.style.display='none'" aria-label="বন্ধ করুন"></button>`;
             }
         }
         handleMessageInput();
@@ -1972,7 +1946,7 @@ function handleCustomMessageSubmit(e) {
         if (alertBox) {
             alertBox.style.display = "block";
             alertBox.className = "alert alert-danger border-danger-subtle rounded-3 py-2 px-3 d-flex align-items-center justify-content-between mb-3 shadow-2xs";
-            alertBox.innerHTML = `<div><i class="fa-solid fa-circle-exmark text-danger me-2"></i><strong>Error:</strong> Failed to save message (${admEsc(err.message)})</div><button type="button" class="btn-close btn-sm" onclick="this.parentElement.style.display='none'" aria-label="বন্ধ করুন"></button>`;
+            alertBox.innerHTML = `<div><i class="fa-solid fa-circle-exclamation text-danger me-2"></i>সংরক্ষণ করা যায়নি (${admEsc(err.message)})</div><button type="button" class="btn-close btn-sm" onclick="this.parentElement.style.display='none'" aria-label="বন্ধ করুন"></button>`;
         }
     })
     .finally(() => {
@@ -1980,7 +1954,7 @@ function handleCustomMessageSubmit(e) {
         if (btnIcon) {
             btnIcon.className = "fa-solid fa-save me-1.5";
         }
-        if (btnText) btnText.textContent = "Save Message Settings";
+        if (btnText) btnText.textContent = "বার্তা সংরক্ষণ করুন";
     });
 }
 
@@ -2147,7 +2121,7 @@ function openResendModal(emails, customMsg) {
                             <h5 class="modal-title fw-bold mb-0" id="recordInvoicePaymentModalLabel">
                                 টাকা জমা লিখুন
                             </h5>
-                            <small class="text-white-50" style="font-size: 11.5px;">গ্রাহক: {{ $invoice->customer_name }} ({{ $invoice->customer_phone ?: 'No phone' }})</small>
+                            <small class="text-white-50" style="font-size: 11.5px;">গ্রাহক: {{ $invoice->customer_name }} ({{ $invoice->customer_phone ?: 'নম্বর নেই' }})</small>
                         </div>
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="বন্ধ করুন"></button>
@@ -2164,15 +2138,15 @@ function openResendModal(emails, customMsg) {
                                 <div class="form-check form-check-inline m-0 p-2 bg-white rounded-2 border flex-fill">
                                     <input class="form-check-input ms-0 me-2" type="radio" name="payment_scope_selector" id="scopeSingleInvoice" value="single" checked onchange="togglePaymentScope('single')">
                                     <label class="form-check-label fw-bold text-dark small" for="scopeSingleInvoice">
-                                        1. This Invoice (#{{ $invoice->invoice_no }})
-                                        <span class="d-block text-danger font-monospace fw-normal" style="font-size: 11px;">Due: ৳{{ number_format($invoice->due_amount, 2) }}</span>
+                                        শুধু এই বিল (#{{ $invoice->invoice_no }})
+                                        <span class="d-block text-danger font-monospace fw-normal" style="font-size: 11px;">বাকি: ৳{{ number_format($invoice->due_amount, 2) }}</span>
                                     </label>
                                 </div>
                                 <div class="form-check form-check-inline m-0 p-2 bg-white rounded-2 border flex-fill">
                                     <input class="form-check-input ms-0 me-2" type="radio" name="payment_scope_selector" id="scopeAllInvoices" value="all" onchange="togglePaymentScope('all')">
                                     <label class="form-check-label fw-bold text-dark small" for="scopeAllInvoices">
-                                        2. Settle All Dues (FIFO)
-                                        <span class="d-block text-danger font-monospace fw-normal" style="font-size: 11px;">মোট {{ $customerDueCount }} Invoices: ৳{{ number_format($customerTotalDue, 2) }}</span>
+                                        সব বাকি, পুরোনো বিল আগে
+                                        <span class="d-block text-danger font-monospace fw-normal" style="font-size: 11px;">মোট {{ $customerDueCount }}টি বিল: ৳{{ number_format($customerTotalDue, 2) }}</span>
                                     </label>
                                 </div>
                             </div>
@@ -2198,7 +2172,7 @@ function openResendModal(emails, customMsg) {
                                 <span class="small fw-bold text-dark">
                                     <i class="fa-solid fa-list-check text-success me-1"></i>বাকি বিল (আগেরটা আগে):
                                 </span>
-                                <span class="badge bg-danger text-white">Total Due: ৳{{ number_format($customerTotalDue, 2) }}</span>
+                                <span class="badge bg-danger text-white">মোট বাকি: ৳{{ number_format($customerTotalDue, 2) }}</span>
                             </div>
                             <div class="table-responsive border rounded-3 bg-white" style="max-height: 160px; overflow-y: auto;">
                                 <table class="table table-sm table-hover align-middle mb-0" style="font-size: 11.5px;">
@@ -2251,10 +2225,10 @@ function openResendModal(emails, customMsg) {
                                 <span class="text-muted small fw-bold"><i class="fa-solid fa-arrow-right-arrow-left text-primary me-1"></i>হিসাবের ধরন:</span>
                                 <div class="btn-group btn-group-sm" role="group">
                                     <input type="radio" class="btn-check" name="calc_mode" id="calcModeGross" value="gross" checked onchange="switchCalcMode('gross')">
-                                    <label class="btn btn-outline-primary btn-sm py-0.5 px-2.5 font-monospace" for="calcModeGross" style="font-size: 11.5px;">1. Gross (From Due)</label>
+                                    <label class="btn btn-outline-primary btn-sm py-0.5 px-2.5 font-monospace" for="calcModeGross" style="font-size: 11.5px;">বাকি টাকা থেকে</label>
                                     
                                     <input type="radio" class="btn-check" name="calc_mode" id="calcModeNet" value="net" onchange="switchCalcMode('net')">
-                                    <label class="btn btn-outline-primary btn-sm py-0.5 px-2.5 font-monospace" for="calcModeNet" style="font-size: 11.5px;">2. Net (From Received)</label>
+                                    <label class="btn btn-outline-primary btn-sm py-0.5 px-2.5 font-monospace" for="calcModeNet" style="font-size: 11.5px;">পাওয়া টাকা থেকে</label>
                                 </div>
                             </div>
 
@@ -2439,7 +2413,7 @@ function togglePaymentScope(scope) {
             noteInput.value = 'Lump sum / installment payment against outstanding dues';
         }
         if (helpText) {
-            helpText.textContent = 'The payment will be automatically distributed sequentially starting from the oldest overdue bill.';
+            helpText.textContent = 'সবচেয়ে পুরোনো বিল থেকে একে একে মিটবে।';
         }
     } else {
         form.action = singleInvoiceActionUrl;
@@ -3212,14 +3186,14 @@ function updateRecipientPreview() {
 function copyCustomerShareLink() {
     const url = "{{ $invoice->public_url }}";
     navigator.clipboard.writeText(url).then(function() {
-        const btn = document.getElementById('btnAdminCopyLink');
-        if (btn) {
-            const original = btn.innerHTML;
-            btn.innerHTML = '<i class="fa-solid fa-check me-1 text-success"></i>Link Copied!';
-            setTimeout(() => { btn.innerHTML = original; }, 2500);
+        // the menu closes on the click, so the answer is shown on every copy button and as a line on the page
+        const note = document.getElementById('copyLinkNote');
+        if (note) {
+            note.hidden = false;
+            setTimeout(() => { note.hidden = true; }, 2500);
         }
     }).catch(function() {
-        prompt('Customer Public Link:', url);
+        prompt('গ্রাহকের লিংক:', url);
     });
 }
 

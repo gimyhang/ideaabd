@@ -10,9 +10,11 @@ use App\Models\SellerDraft;
 use App\Models\SellerNotice;
 use App\Services\SmsService;
 use App\Support\Bn;
+use App\Support\BookSearch;
 use App\Support\SellerAsk;
 use App\Support\SellerCommission;
 use App\Support\SellerCustomers;
+use App\Support\SellerLedger;
 use App\Support\SellerMoney;
 use App\Support\SellerRules;
 use App\Support\SellerSms;
@@ -21,11 +23,32 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Modules\Book\Models\Book;
+use Modules\Book\Models\Category;
 
 /** Around a bill: the quick page for a phone, drafts, one press from quotation to bill, exchange, and sending it to the customer. */
 class BillExtrasController extends BillingController
 {
     use PicksSeller;
+
+    /** All books of the shop with today's price: to look through, and to put on a bill with one press. */
+    public function books(Request $request)
+    {
+        $seller = $this->seller($request);
+        $q = mb_substr($request->string('q')->trim()->value(), 0, 100);
+        $category = $request->integer('category');
+        $books = Book::query()->with('authors')->where('is_active', true)->when($category, fn ($w) => $w->where('category_id', $category));
+        if ($q !== '') {
+            BookSearch::search($books, $q);
+            BookSearch::byRelevance($books, $q);
+        } else {
+            BookSearch::alphabetical($books, 'title');
+        }
+
+        return view('seller.books', ['seller' => $seller, 'q' => $q, 'category' => $category,
+            'books'      => $books->orderBy('books.id')->paginate(30)->withQueryString(),
+            'mine'       => collect(SellerLedger::stock($seller->id))->map(fn ($r) => $r['remaining']),
+            'categories' => Category::whereIn('id', Book::where('is_active', true)->whereNotNull('category_id')->distinct()->pluck('category_id'))->orderBy('name')->pluck('name', 'id')]);
+    }
 
     /** Selling on a phone, with or without internet. */
     public function quick(Request $request)
@@ -44,7 +67,7 @@ class BillExtrasController extends BillingController
     /** Titles and prices for selling without internet. No cost price, no stock history. */
     public function offlineBooks(): JsonResponse
     {
-        $books = Book::query()->where('is_active', true)->orderBy('title')->limit(5000)
+        $books = Book::query()->where('is_active', true)->tap(fn ($q) => BookSearch::alphabetical($q, 'title'))->limit(5000)
             ->get(['id', 'title', 'author_name', 'isbn', 'sku', 'price', 'discount_price', 'hardcover_price', 'hardcover_discount_price', 'cover_type'])
             ->map(function ($b) {
                 $hard = $b->cover_type === 'hardcover' && (float) $b->hardcover_price > 0;
@@ -52,7 +75,7 @@ class BillExtrasController extends BillingController
                 $offer = (float) ($hard ? $b->hardcover_discount_price : $b->discount_price);
 
                 return ['i' => $b->id, 't' => $b->title, 'a' => (string) $b->author_name, 'c' => array_values(array_filter([preg_replace('/\W/', '', (string) $b->isbn), (string) $b->sku])),
-                    'p' => $list, 'd' => $offer > 0 && $offer < $list ? round(($list - $offer) / $list * 100, 1) : 0];
+                    'p' => $list, 'd' => $offer > 0 && $offer < $list ? round(($list - $offer) / $list * 100, 2) : 0];
             })->filter(fn ($b) => $b['p'] > 0)->values();
 
         return response()->json($books);

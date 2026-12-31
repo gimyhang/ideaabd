@@ -29,7 +29,7 @@
     <section class="s3d-card" style="--c:#0f766e">
         <h3>আমার হাতের বই</h3>
         @if($rows->isEmpty())
-            <p class="sb-none">অফিস এখনো আপনার নামে কোনো বই ইস্যু করেনি। নিচে চাহিদা পাঠাতে পারেন।</p>
+            <p class="sb-none">অফিস এখনো আপনার নামে কোনো বই ইস্যু করেনি। নিচে চাহিদা পাঠাতে পারেন। <a href="{{ route('subadmin.books', auth()->user()->isAdmin() ? ['seller_id' => $seller->id] : []) }}" class="fw-bold">সব বইয়ের তালিকা দেখুন</a></p>
         @else
             <form method="POST" action="{{ route('subadmin.stock.count') }}" id="countForm">
                 @include('seller.partials.own')

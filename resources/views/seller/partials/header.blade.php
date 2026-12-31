@@ -24,6 +24,7 @@
         ['subadmin.customers',    $of,                               'fa-users',               'ক্রেতা', 'cyan',  $on('subadmin.customers*'), false],
     ];
     if ($own) {
+        array_splice($nav, 2, 0, [['subadmin.books', $of, 'fa-book', 'বইয়ের তালিকা', 'teal', $on('subadmin.books'), false]]);
         $nav[] = ['subadmin.stock',   $of, 'fa-boxes-stacked',     'স্টক', 'teal',            $on('subadmin.stock'), false];
         $nav[] = ['subadmin.money',   $of, 'fa-sack-dollar',       'আমার টাকা', 'amber',      $on('subadmin.money'), false];
         $nav[] = ['subadmin.shop',    $of, 'fa-globe',             'অনলাইন দোকান', 'blue',    $on('subadmin.shop'), true];
@@ -33,6 +34,9 @@
         $nav[] = ['subadmin.office',  $of, 'fa-comments',          'অফিস', 'cyan',            $on('subadmin.office'), true];
     }
     $nav[] = ['subadmin.accounts', $of, 'fa-wallet', 'হিসাব', 'amber', $on('subadmin.accounts'), true];
+    if (!$asAdmin && !request()->attributes->get('seller_assistant') && $me?->role === 'seller' && $me->hasPermission('pos.operate')) {
+        array_splice($nav, 3, 0, [['admin.pos.index', [], 'fa-cash-register', 'কাউন্টার', 'indigo', false, true]]);
+    }
     if (!$asAdmin) {
         $nav[] = ['subadmin.pay', [], 'fa-money-check-dollar', 'বেতন', 'green', $on('subadmin.pay'), true];
         if ($isRep) {
@@ -55,7 +59,7 @@
     }
     // the administrator can jump to another seller from any of these pages
     $pickList  = $asAdmin ? ($sellersList ?? \App\Models\User::whereIn('role', ['admin', 'sub_admin', 'seller'])->orderBy('name')->pluck('name', 'id')->all()) : [];
-    $pickRoute = request()->routeIs('subadmin.bills.index', 'subadmin.bills.create', 'subadmin.customers', 'subadmin.accounts', 'subadmin.quick', 'subadmin.stock', 'subadmin.money', 'subadmin.shop', 'subadmin.goals', 'subadmin.reports', 'subadmin.field', 'subadmin.office') ? request()->route()->getName() : 'subadmin.dashboard';
+    $pickRoute = request()->routeIs('subadmin.bills.index', 'subadmin.bills.create', 'subadmin.customers', 'subadmin.accounts', 'subadmin.quick', 'subadmin.books', 'subadmin.stock', 'subadmin.money', 'subadmin.shop', 'subadmin.goals', 'subadmin.reports', 'subadmin.field', 'subadmin.office') ? request()->route()->getName() : 'subadmin.dashboard';
 @endphp
 <link rel="stylesheet" href="{{ asset('css/seller-panel.css') }}?v={{ @filemtime(public_path('css/seller-panel.css')) ?: 1 }}">
 <link rel="stylesheet" href="{{ asset('css/seller-3d.css') }}?v={{ @filemtime(public_path('css/seller-3d.css')) ?: 1 }}">

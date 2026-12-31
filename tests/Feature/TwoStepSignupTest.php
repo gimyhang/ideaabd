@@ -37,13 +37,28 @@ class TwoStepSignupTest extends TestCase
     {
         $html = $this->get('/login?mode=register')->assertOk()->getContent();
 
-        $this->assertSame(2, substr_count($html, '<li class="reg-step'));
+        $this->assertSame(1, substr_count($html, 'id="panelCreateAccount"'));
         $this->assertStringContainsString('id="panelVerify"', $html);
         $this->assertStringContainsString('id="captchaInlineBox"', $html);                 // CAPTCHA sits in step 1
         $this->assertStringContainsString('autocomplete="one-time-code"', $html);           // the phone can fill the code
         foreach (['panelCaptcha', 'panelEmailOtp', 'panelAddMobile', 'panelCategoryAddress', 'regPasswordConfirmInput', 'bd-geo-data.js'] as $gone) {
             $this->assertStringNotContainsString($gone, $html, "$gone belongs to the old five-step form");
         }
+    }
+
+    public function test_the_captcha_is_a_real_picture_and_good_for_one_answer(): void
+    {
+        $got = $this->getJson('/auth/captcha/generate')->assertOk()->json();
+        $this->assertStringStartsWith('data:image/png;base64,', $got['image']);        // an SVG would spell its letters out
+        $code = \Illuminate\Support\Facades\Cache::get('captcha_challenge_' . $got['token'])['code'];
+        $this->assertStringNotContainsString($code, base64_decode(substr($got['image'], 22)));
+
+        $this->postJson('/auth/captcha/verify', ['captcha_token' => $got['token'], 'captcha_code' => 'WRONG1'])->assertStatus(422)->assertJsonStructure(['fresh_token', 'fresh_image']);
+        $this->postJson('/auth/captcha/verify', ['captcha_token' => $got['token'], 'captcha_code' => $code])->assertStatus(422);
+
+        $next = $this->getJson('/auth/captcha/generate')->json('token');
+        $code = \Illuminate\Support\Facades\Cache::get('captcha_challenge_' . $next)['code'];
+        $this->postJson('/auth/captcha/verify', ['captcha_token' => $next, 'captcha_code' => strtolower($code)])->assertOk()->assertJsonStructure(['proof_token']);
     }
 
     public function test_only_name_mobile_email_password_and_role_are_needed(): void

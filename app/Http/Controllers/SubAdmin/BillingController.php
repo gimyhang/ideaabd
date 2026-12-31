@@ -602,41 +602,19 @@ class BillingController extends Controller
         $q = $request->string('q')->trim()->value();
         $ids = array_values(array_filter(array_map('intval', is_array($request->input('ids')) ? $request->input('ids') : explode(',', (string) $request->input('ids', '')))));
 
-        if (strlen($q) < 1 && !$ids) {
-            return response()->json([]);
-        }
-
-        $bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
-        $enDigits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
-        $normalized = str_replace($bnDigits, $enDigits, $q);
-        $words = preg_split('/\s+/', $q, -1, PREG_SPLIT_NO_EMPTY);
-        $tokens = array_values(array_unique(array_filter(array_merge([$q, $normalized], $words))));
-
         $books = Book::query()
-            ->with(['publisher', 'authorLink', 'authors'])
+            ->with('authors')
             ->when($ids, fn ($query) => $query->whereIn('id', array_slice($ids, 0, 200)))
-            ->when(!$ids, fn ($query) => $query->where(function ($masterQuery) use ($tokens) {
-                foreach ($tokens as $token) {
-                    $like = '%' . $token . '%';
-                    $masterQuery->where(function ($query) use ($like, $token) {
-                        $query->where('title', 'like', $like)
-                              ->orWhere('subtitle', 'like', $like)
-                              ->orWhere('isbn', 'like', $like)
-                              ->orWhere('sku', 'like', $like)
-                              ->orWhere('author_name', 'like', $like)
-                              ->orWhere('translator_name', 'like', $like)
-                              ->orWhere('editor_name', 'like', $like)
-                              ->orWhereHas('authorLink', fn($a) => $a->where('name', 'like', $like))
-                              ->orWhereHas('authors', fn($a) => $a->where('name', 'like', $like))
-                              ->orWhereHas('publisher', fn($p) => $p->where('name', 'like', $like));
-
-                        $lower = mb_strtolower($token);
-                        if (str_contains($lower, 'idea') || str_contains($token, 'আইডিয়া') || str_contains($token, 'আইডিয়া')) {
-                            $query->orWhereNull('publisher_id');
-                        }
-                    });
-                }
-            }))
+            ->when(!$ids && $q !== '', function ($query) use ($q) {
+                \App\Support\BookSearch::search($query, $q);
+                $query->orderByDesc('books.is_active');
+                \App\Support\BookSearch::byRelevance($query, $q);
+            })
+            // nothing typed yet: the box still offers books to choose from
+            ->when(!$ids && $q === '', function ($query) {
+                $query->where('is_active', true)->where(fn ($w) => $w->where('price', '>', 0)->orWhere('hardcover_price', '>', 0));
+                \App\Support\BookSearch::alphabetical($query, 'title');
+            })
             ->limit($ids ? 200 : 20)
             ->get(['id', 'title', 'author_name', 'price', 'discount_price', 'hardcover_price', 'hardcover_discount_price', 'stock_quantity', 'cover_type', 'isbn', 'cover_image', 'slug'])
             ->map(function ($book) {
@@ -649,7 +627,7 @@ class BillingController extends Controller
                 $effectivePrice = $discountPrice ?? $regularPrice;
 
                 $calculatedDiscountPct = ($regularPrice > 0 && $discountPrice !== null && $discountPrice < $regularPrice)
-                    ? round((($regularPrice - $discountPrice) / $regularPrice) * 100, 1)
+                    ? round((($regularPrice - $discountPrice) / $regularPrice) * 100, 2)
                     : 0;
 
                 return [
@@ -664,7 +642,7 @@ class BillingController extends Controller
                     'stock_quantity' => (int) ($book->stock_quantity ?? 0),
                     'cover_type'     => $book->cover_type ?? 'paperback',
                     'isbn'           => $book->isbn,
-                    'cover_image'    => $book->cover_image ? asset('storage/' . ltrim($book->cover_image, '/')) : null,
+                    'cover_image'    => $book->cover_url,
                 ];
             });
 
@@ -835,6 +813,18 @@ class BillingController extends Controller
     }
 
 
+    /**
+     * One copy after its discount. An offer price (৳330 for ৳240) travels as a percent with two decimals (27.27), which alone
+     * gives ৳240.01: when a whole taka lies within that rounding, it is the price that was meant. Same rule in the two scripts.
+     */
+    protected static function unitNet(float $price, float $pct): float
+    {
+        $net = $price * (1 - $pct / 100);
+        $whole = round($net);
+
+        return $pct > 0 && abs($net - $whole) <= min(0.25, $price * 0.00005 + 0.0001) ? $whole : $net;
+    }
+
     protected function calculateBillTotals(array $data): array
     {
         $processedItems = [];
@@ -848,8 +838,8 @@ class BillingController extends Controller
             $itemDiscountPct = max(0, min(100, (float) ($item['discount_pct'] ?? 0)));
 
             $lineRawTotal = $qty * $unitPrice;
-            $lineDiscountAmount = round($lineRawTotal * ($itemDiscountPct / 100), 2);
-            $lineNetTotal = max(0, $lineRawTotal - $lineDiscountAmount);
+            $lineNetTotal = round($qty * self::unitNet($unitPrice, $itemDiscountPct), 2);
+            $lineDiscountAmount = round($lineRawTotal - $lineNetTotal, 2);
 
             $rawSubtotal += $lineRawTotal;
             $itemsDiscountTotal += $lineDiscountAmount;
