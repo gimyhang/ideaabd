@@ -130,7 +130,7 @@ class SellerPayPlan extends Model
         }
         $pay = ['met' => (bool) $pay['met'], 'progress' => (int) $pay['progress']] + array_map('floatval', $pay);
 
-        return $pay + ['expected' => 0.0, 'percent' => 0.0, 'accrued' => $pay['salary']];
+        return $pay + ['held' => 0.0, 'expected' => 0.0, 'percent' => 0.0, 'accrued' => $pay['salary']];
     }
 
     /**

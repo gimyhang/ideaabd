@@ -17,7 +17,7 @@
     const R = cfg.routes || {};
     const METHODS = cfg.methods || {};
     let settings = Object.assign({ sell_without_stock: true, edit_price: true, presets: [0, 10, 15, 20, 25, 30] }, cfg.settings || {});
-    const KEYS = { cart: 'pos_active_cart', held: 'pos_held_sales', queue: 'pos_offline_sales_queue', catalog: 'pos_offline_catalog', sound: 'pos_sound', print: 'pos_auto_print', pub: 'pos_shelf_pub', seller: 'pos_seller' };
+    const KEYS = { cart: 'pos_active_cart', held: 'pos_held_sales', queue: 'pos_offline_sales_queue', catalog: 'pos_offline_catalog', sound: 'pos_sound', print: 'pos_auto_print', pub: 'pos_shelf_pub', seller: 'pos_seller', keep: 'pos_keep_discount' };
     const GRID_LIMIT = 120;
 
     const $ = (sel, root = document) => root.querySelector(sel);
@@ -455,10 +455,11 @@
         const btn = $('#psCheckout');
         const registerOpen = $('#psRegister').dataset.open === '1';
         let label = cart.length ? 'বিল করুন ' + tk(t.total) : 'বিল করুন';
+        $('.ps-mobilebar__cash').textContent = registerOpen ? 'ক্যাশ নিয়ে বিল করুন' : 'রেজিস্টার খুলুন';
         if (!registerOpen) label = 'আগে রেজিস্টার খুলুন';
         else if (short) label = 'আরও ' + tk(t.total - tendered) + ' লাগবে';
         fills('checkout-label', label);
-        btn.disabled = !cart.length || !registerOpen || short;
+        btn.disabled = registerOpen && (!cart.length || short);   // with the register shut the button opens it
     }
 
     /** Quick buttons for what customers usually hand over: the exact bill, then the next round notes. */
@@ -484,11 +485,31 @@
         $('#psPhone').value = '';
         $('#psName').value = '';
         $('#psCustomerHint').hidden = true;
-        $('#psDiscount').value = 0;
+        const kept = Number(load(KEYS.keep, 0)) || 0;   // a fair has one discount for everybody
+        $('#psDiscount').value = kept;
+        $('#psKeepDiscount').checked = kept > 0;
         setDiscMode('percent');
-        $$('#psPresets button').forEach(b => b.classList.toggle('is-active', b.dataset.preset === '0'));
+        $$('#psPresets button').forEach(b => b.classList.toggle('is-active', Number(b.dataset.preset) === kept));
         const first = $('input[name="psMethod"]');
         if (first) first.checked = true;
+    }
+
+    function keepDiscount() {
+        const value = Math.min(100, Math.max(0, Number($('#psDiscount').value) || 0));
+        if (discMode !== 'percent' || !value) $('#psKeepDiscount').checked = false;   // only a percentage suits every bill
+        save(KEYS.keep, $('#psKeepDiscount').checked ? value : 0);
+    }
+
+    function openRegister() { window.bootstrap?.Modal.getOrCreateInstance($('#psOpenModal')).show(); }
+
+    /** Phone: the exact sum in cash, without opening the bill. */
+    function cashSale() {
+        const cash = $$('input[name="psMethod"]').find(r => r.dataset.kind === 'cash');
+        if (!cash) { setView('cart'); return; }
+        cash.checked = true;
+        $('#psTendered').value = '';
+        renderTotals();
+        checkout();
     }
 
     function setDiscMode(mode) {
@@ -501,6 +522,7 @@
 
     async function checkout() {
         if (busy || $('#psCheckout').disabled) return;
+        if ($('#psRegister').dataset.open !== '1') { openRegister(); return; }
         const t = totals();
         const k = kind();
         const m = method();
@@ -856,6 +878,9 @@
             window.bootstrap?.Modal.getInstance($('#psShiftModal'))?.hide();
             paintRegister(null);
             if (sellerBox) { sellerBox.value = ''; save(KEYS.seller, ''); paintSeller(); }   // the next shift chooses its own
+            save(KEYS.keep, 0);
+            resetPayment();
+            renderTotals();
             applyLive(data, false);
             const d = Number(data.difference) || 0;
             toast('রেজিস্টার বন্ধ হয়েছে' + (d === 0 ? ', হিসাব মিলেছে।' : (d > 0 ? ', ' + tk(d) + ' বেশি।' : ', ' + tk(-d) + ' কম।')), d === 0 ? 'success' : 'warning');
@@ -1058,12 +1083,13 @@
             setDiscMode('percent');
             $('#psDiscount').value = preset.dataset.preset;
             $$('#psPresets button').forEach(b => b.classList.toggle('is-active', b === preset));
+            keepDiscount();
             renderTotals();
             return;
         }
 
         const mode = t.closest('[data-disc-mode]');
-        if (mode) { setDiscMode(mode.dataset.discMode); $$('#psPresets button').forEach(b => b.classList.remove('is-active')); renderTotals(); return; }
+        if (mode) { setDiscMode(mode.dataset.discMode); $$('#psPresets button').forEach(b => b.classList.remove('is-active')); keepDiscount(); renderTotals(); return; }
 
         const tender = t.closest('[data-tender]');
         if (tender) { $('#psTendered').value = tender.dataset.tender; renderTotals(); return; }
@@ -1079,6 +1105,7 @@
         if (!action) return;
         switch (action.dataset.action) {
             case 'checkout': checkout(); break;
+            case 'cash': cashSale(); break;
             case 'hold': hold(false); break;
             case 'manual': toggleManual(); break;
             case 'manual-from-search': {
@@ -1096,7 +1123,7 @@
                 break;
             case 'held': renderHeld(); window.bootstrap?.Modal.getOrCreateInstance($('#psHeldModal')).show(); break;
             case 'shift': openShift(); break;
-            case 'open-register': window.bootstrap?.Modal.getOrCreateInstance($('#psOpenModal')).show(); break;
+            case 'open-register': openRegister(); break;
             case 'print-shift': window.print(); break;
             case 'sync': sync(false); break;
             case 'sound': sound = !sound; save(KEYS.sound, sound); paintSound(); beep(); break;
@@ -1122,7 +1149,11 @@
     search.addEventListener('search', () => { if (!search.value) onSearch(''); });
     $('#psGrid').addEventListener('keydown', gridKeys);
 
-    $('#psDiscount').addEventListener('input', () => { $$('#psPresets button').forEach(b => b.classList.remove('is-active')); renderTotals(); });
+    $('#psDiscount').addEventListener('input', () => { $$('#psPresets button').forEach(b => b.classList.remove('is-active')); keepDiscount(); renderTotals(); });
+    $('#psKeepDiscount').addEventListener('change', () => {
+        if ($('#psKeepDiscount').checked && (discMode !== 'percent' || !(Number($('#psDiscount').value) > 0))) toast('আগে শতকরা ছাড় বাছুন।', 'info');
+        keepDiscount();
+    });
     ['#psTendered', '#psSplitCash'].forEach(sel => $(sel).addEventListener('input', renderTotals));
     $('#psMethods').addEventListener('change', () => { renderTotals(); if (kind() === 'online') $('#psTrx').focus(); });
     $('#psTendered').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); checkout(); } });
@@ -1137,7 +1168,7 @@
     $('#psCameraModal').addEventListener('hidden.bs.modal', stopCamera);
 
     const autoPrint = $('#psAutoPrint');
-    autoPrint.checked = load(KEYS.print, true);
+    autoPrint.checked = load(KEYS.print, window.innerWidth >= 768);   // on a phone the receipt would open a new page after every bill
     autoPrint.addEventListener('change', () => save(KEYS.print, autoPrint.checked));
 
     document.addEventListener('keydown', e => {
@@ -1165,7 +1196,9 @@
     });
 
     /* ------------------------------------------------------------------ start */
+    resetPayment();
     setView('books');
+    if (app.dataset.self === '1' && $('#psRegister').dataset.open !== '1') window.addEventListener('load', openRegister);   // a seller's first step at the stall
     paintSound();
     paintHeld();
     paintQueue();

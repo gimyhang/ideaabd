@@ -219,6 +219,31 @@ class PosSellerTest extends TestCase
         $this->assertSame(0, PosSale::count());
     }
 
+    /** Salary by the month and 2% of the sales once the target is reached: seen by the seller every day. */
+    public function test_the_seller_sees_each_days_sales_and_the_bonus_after_the_target(): void
+    {
+        SellerPayPlan::where('user_id', $this->seller->id)->update(['pay_type' => 'both', 'monthly_salary' => 10000, 'commission_percent' => 2, 'commission_base' => 'sales', 'monthly_target' => 1500, 'target_rule' => 'required']);
+        $this->travelTo('2026-12-14 11:00:00');
+        $this->sell($this->seller, 2)->assertOk();
+        $this->travelTo('2026-12-15 11:00:00');
+        $this->sell($this->seller, 1)->assertOk();
+
+        $plan = SellerPayPlan::where('user_id', $this->seller->id)->first();
+        $pay = $plan->monthSummary();
+        $this->assertEquals([900, 0, 18, false], [$pay['base'], $pay['commission'], $pay['held'], $pay['met']]);
+        $daily = SellerScore::daily($this->seller->id, $plan);
+        $this->assertEquals([300, 900], [$daily['today'], $daily['total']]);
+        $this->assertEquals([['2026-12-14', 600, 600, 12], ['2026-12-15', 300, 900, 6]], array_map('array_values', $daily['days']));
+        $page = fn () => $this->actingAs($this->seller)->get(route('subadmin.dashboard'))->assertOk();
+        $page()->assertSee('টার্গেট পূরণ হলে জমা হবে (২%)')->assertSee('আর ৳৬০০ হলে টার্গেট পূরণ হবে')->assertSee('বইমেলার বিল');
+
+        $this->sell($this->seller, 2)->assertOk();
+        $pay = $plan->monthSummary();
+        $this->assertEquals([1500, 30, 0, true], [$pay['base'], $pay['commission'], $pay['held'], $pay['met']]);
+        $page()->assertSee('বোনাস জমা হয়েছে (২%)')->assertSee('টার্গেট পূরণ হয়েছে।')->assertDontSee('টার্গেট পূরণ হলে জমা হবে');
+        $this->assertStringNotContainsString('৳৩০</b>', $this->actingAs($this->other)->get(route('subadmin.dashboard'))->getContent());
+    }
+
     public function test_the_pages_show_the_counter_sales(): void
     {
         $this->sell($this->seller)->assertOk();
@@ -229,7 +254,7 @@ class PosSellerTest extends TestCase
             route('admin.seller-control.compare', ['a' => $this->seller->id, 'b' => $this->other->id])] as $url) {
             $this->actingAs($this->admin)->get($url)->assertOk();
         }
-        $this->actingAs($this->seller)->get(route('subadmin.dashboard'))->assertOk()->assertSee('কাউন্টারে বিক্রি')->assertSee('আজ কাউন্টারে')->assertSee($no);
+        $this->actingAs($this->seller)->get(route('subadmin.dashboard'))->assertOk()->assertSee('কাউন্টারে বিক্রি')->assertSee('এর মধ্যে কাউন্টারে')->assertSee($no);
         $this->get(route('subadmin.pay'))->assertOk()->assertSee($no);
         $this->get(route('subadmin.ledger'))->assertOk()->assertSee('কাউন্টারে বিক্রি');
         $this->actingAs($this->other)->get(route('subadmin.dashboard'))->assertOk()->assertDontSee($no);

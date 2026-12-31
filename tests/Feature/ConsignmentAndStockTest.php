@@ -124,6 +124,7 @@ class ConsignmentAndStockTest extends TestCase
 
     public function test_stall_report_adds_up_every_day_of_a_fair(): void
     {
+        $this->travelTo('2026-12-15 12:00:00');   // the report without dates is of this month: on the 1st "yesterday" is not in it
         $book = $this->book('মেলার বই', 100);
         foreach ([2, 1] as $daysAgo) {
             $r = PosRegister::create(['name' => 'বইমেলা ২০২৭ — স্টল ২৪১', 'opening_cash' => 0, 'current_cash' => 0, 'status' => 'closed']);

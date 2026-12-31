@@ -58,7 +58,7 @@
             'phone'      => ['মোবাইল', 'tel', 'col-md-6', false, $user->phone && preg_replace('/\D/', '', $user->phone) !== preg_replace('/\D/', '', Bn::latin((string) $data['phone'])) ? 'অ্যাকাউন্টের নম্বর: ' . $user->phone : $before],
             'father'     => ['পিতার নাম', 'text', 'col-md-6', false, 'পিতা বা মাতা, অন্তত একজনের নাম লাগবে'],
             'mother'     => ['মাতার নাম', 'text', 'col-md-6', false, null],
-            'salutation' => ['সম্বোধন', ['' => 'বাছুন'] + array_combine(Appointment::SALUTATIONS, Appointment::SALUTATIONS), 'col-md-4', true, null],
+            'salutation' => ['সম্বোধন', array_combine(Appointment::SALUTATIONS, Appointment::SALUTATIONS), 'col-md-4', true, null],
             'address'    => ['ঠিকানা', 'text', 'col-md-8', false, $before],
         ],
         'ap-term' => [
@@ -81,7 +81,7 @@
             'commission_base'    => ['কমিশন কিসের ওপর', \App\Models\SellerPayPlan::BASES, 'col-md-4', true, null],
             'monthly_target'     => ['মাসিক টার্গেট (টাকা)', 'numeric', 'col-md-4', false, 'না থাকলে খালি রাখুন'],
             'target_rule'        => ['টার্গেটের নিয়ম', \App\Models\SellerPayPlan::TARGET_RULES, 'col-md-4', true, null],
-            'target_bonus'       => ['টার্গেট বোনাস (টাকা)', 'numeric', 'col-md-4', false, null],
+            'target_bonus'       => ['টার্গেট বোনাস (নির্দিষ্ট টাকা)', 'numeric', 'col-md-4', false, 'শতাংশে দিলে কমিশনের ঘরে লিখুন'],
             'target'             => ['কমিশনের বাড়তি শর্ত', 'text', 'col-md-12', false, 'হিসাবে ধরা হয় না, শুধু পত্রে ছাপা হয়। না থাকলে খালি রাখুন।'],
             'allowance_daily'    => ['দৈনিক ভাতা (টাকা)', 'numeric', 'col-md-4', false, 'হাজিরা থেকে হিসাবে যোগ করা যাবে'],
             'allowance'          => ['খাবার বা অন্য সুবিধা', 'text', 'col-md-8', false, 'না থাকলে খালি রাখুন'],
@@ -226,6 +226,10 @@
         @foreach ($groups as $id => $fields)
             <section class="ap-card" id="{{ $id }}" aria-labelledby="{{ $id }}-h">
                 <h2 id="{{ $id }}-h"><i class="fa-solid fa-{{ $icons[$id] }}" aria-hidden="true"></i>{{ $sections[$id] }}</h2>
+                @if ($id === 'ap-pay')
+                    <div class="ap-row mb-3"><button type="button" class="ap-key k-green" id="apQuickPay" hidden><i class="fa-solid fa-bolt" aria-hidden="true"></i>মাসিক বেতন + টার্গেট পূরণে ২%</button>
+                        <small>চাপলে নিয়মগুলো বসে যাবে, আপনি শুধু বেতন ও টার্গেটের টাকা লিখুন।</small></div>
+                @endif
                 <div class="row g-3">
                     @foreach ($fields as $key => [$label, $type, $width, $required, $hint])
                         <div class="{{ $width }}" @isset($when[$key]) data-when="{{ $when[$key] }}" @endisset>
@@ -318,6 +322,7 @@
             <span>পত্রের নাম ও অ্যাকাউন্টের নাম আলাদা, তবে একই ব্যক্তি।</span></label>
 
         <div class="ap-actions">
+            <div class="ap-blocked" id="apBlocked" role="alert" hidden></div>
             @if ($open && !$signed)
                 <button class="ap-key is-big k-blue" name="then" value="stay"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>সংরক্ষণ, প্রার্থী দেখবেন</button>
                 <button class="ap-key is-big k-amber" name="then" value="draft"><i class="fa-solid fa-eye-slash" aria-hidden="true"></i>খসড়া রাখুন, প্রার্থীর কাছে বন্ধ</button>

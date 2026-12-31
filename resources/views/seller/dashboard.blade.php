@@ -19,7 +19,7 @@
     };
     $dayDelta   = $delta((float) $stats->today_sales, (float) $stats->yesterday_sales);
     $monthDelta = $delta((float) $stats->month_sales, (float) $stats->last_month_sales);
-    $collectPct = $period->sales > 0 ? min(100, max(0, round($period->paid / $period->sales * 100))) : 0;
+    $collectPct = $ownSales > 0 ? min(100, max(0, round($period->paid / $ownSales * 100))) : 0;
 
     // 30-day chart geometry (SVG units)
     $W = 600; $H = 150; $top = 14; $slot = $W / 30; $barW = $slot - 6;
@@ -79,7 +79,7 @@
                     <span>গতকাল এই সময় পর্যন্ত বিক্রি ছিল না</span>
                 @endif
             </div>
-            @if($atCounter->today > 0)<div class="sd-today-foot">আজ কাউন্টারে <b>৳@bn($atCounter->today)</b></div>@endif
+            @if($atCounter->today > 0)<div class="sd-today-foot">এর মধ্যে কাউন্টারে <b>৳@bn($atCounter->today)</b></div>@endif
             <div class="sd-today-foot">আজ আদায় <b>৳@bn($stats->today_paid)</b></div>
             <div class="sd-today-foot">হাতে নগদ <b>৳@bn($cashInHand)</b></div>
         </section>
@@ -120,6 +120,10 @@
         </section>
     </div>
 
+    @if($daily)
+        @include('seller.partials.daily')
+    @endif
+
     {{-- Numbers --}}
     @php
         $ranges = ['সব' => [null, null], 'আজ' => [now(), now()], '৭ দিন' => [now()->subDays(6), now()], 'এ মাস' => [now()->startOfMonth(), now()], 'গত মাস' => [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()]];
@@ -143,7 +147,7 @@
         <div class="sp-tile">
             <span class="sp-label">মোট বিক্রি</span>
             <span class="sp-value">৳@bn($period->sales)</span>
-            <span class="sp-sub">@bn($period->bills)টি বিল</span>
+            <span class="sp-sub">@bn($period->bills)টি বিল@if($atCounter->total > 0), কাউন্টারে ৳@bn($atCounter->total)@endif</span>
         </div>
         <div class="sp-tile">
             <span class="sp-label">আদায়</span>

@@ -164,6 +164,26 @@ class SellerDashboardController extends Controller
         $counter = \App\Models\PosSale::ofSellers($scope, $from, $to);
         $atCounter = (clone $counter)->toBase()->selectRaw('COUNT(*) AS bills, COALESCE(SUM(total), 0) AS total')->first();
         $atCounter->today = (float) \App\Models\PosSale::ofSellers($scope, $today, $today)->sum('total');   // today's, whatever period is chosen
+        // the big figures are everything the seller sold: own bills and the counter together, each sale once
+        $ownSales = (float) $period->sales;
+        $atFor = fn (string $a, string $b) => \App\Models\PosSale::ofSellers($scope, $a, $b);
+        $stats->today_sales += $atCounter->today;
+        $stats->today_bills += $atCounter->today > 0 ? $atFor($today, $today)->count() : 0;
+        $stats->yesterday_sales += (float) $atFor($yesterday, $yesterday)->where('created_at', '<=', now()->subDay())->sum('total');
+        $stats->month_sales += (float) $atFor($monthStart, $today)->sum('total');
+        $stats->last_month_sales += (float) $atFor($lastMonthStart, now()->subMonthNoOverflow()->toDateString())->sum('total');
+        $period->sales += (float) $atCounter->total;
+        $period->bills += (int) $atCounter->bills;
+        foreach ($atCounter->bills ? (clone $counter)->toBase()->select('items_json')->cursor() : [] as $row) {
+            $itemsSold += (int) array_sum(array_column((array) json_decode((string) $row->items_json, true), 'quantity'));
+        }
+        $perDay = $atFor($first->toDateString(), $today)->toBase()->selectRaw('DATE(created_at) AS d, SUM(total) AS sales, COUNT(*) AS bills')->groupBy('d')->get()->keyBy(fn ($r) => (string) $r->d);
+        foreach ($days as $i => $day) {
+            if ($row = $perDay->get($day['date']->toDateString())) {
+                $days[$i]['sales'] += (float) $row->sales;
+                $days[$i]['bills'] += (int) $row->bills;
+            }
+        }
 
         // Admin, all sellers: every seller on one line, those without a sale too (three queries).
         $leaders = collect();
@@ -212,6 +232,8 @@ class SellerDashboardController extends Controller
             'leaders'      => $leaders,
             'online'       => $online,
             'atCounter'    => $atCounter,
+            'ownSales'     => $ownSales,
+            'daily'        => $isSeller ? \App\Support\SellerScore::daily($owner->id, $history ? reset($history)['plan'] : null) : null,
             'counterSales' => (clone $counter)->latest('id')->limit(5)->get(),
             'onlineOrders' => (clone $orders)->latest('id')->limit(5)->get(['id', 'order_number', 'seller_id', 'status', 'total_amount', 'created_at']),
             'period'       => $period,

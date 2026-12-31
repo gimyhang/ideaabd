@@ -169,7 +169,7 @@
                 </div>
 
                 <div class="field" id="captchaInlineBox">
-                    <label for="captchaCodeInput">ছবির অক্ষরগুলো লিখুন</label>
+                    <label for="captchaCodeInput">ছবির অক্ষরগুলো দেখে লিখুন</label>
                     <div class="captcha">
                         <div class="captcha-pic"><span class="spinner-border" id="captchaLoadingSpinner"></span><span class="d-none" id="captchaFailed">ছবি আসেনি</span>
                             <img alt="ছবিতে লেখা পাঁচটি অক্ষর" id="captchaImageElement" class="d-none" draggable="false" width="138" height="46"></div>
@@ -686,7 +686,7 @@ async function submitAccountStep() {
     if (pwdMsg) return fieldError('regPasswordInput', pwd && pwd.length <= 64 ? 'উপরের জিনিসগুলো পাসওয়ার্ডে যোগ করুন।' : (pwd ? pwdMsg : 'পাসওয়ার্ড লিখুন।'));
 
     const captchaCode = (document.getElementById('captchaCodeInput')?.value || '').trim();
-    if (!regData.captcha_proof_token && !captchaCode) return fieldError('captchaCodeInput', 'ছবির অক্ষরগুলো লিখুন।');
+    if (!regData.captcha_proof_token && !captchaCode) return fieldError('captchaCodeInput', 'ছবির অক্ষরগুলো দেখে লিখুন।');
 
     // a changed number or email needs its own code again
     if (regData.phone !== phoneCheck.value || regData.countryCode !== phoneCheck.code) regData.phoneVerified = false;

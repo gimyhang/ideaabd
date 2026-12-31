@@ -83,9 +83,10 @@ class SellerCommission
             foreach ($set as $line) {
                 $value = $plan->hasCommission() ? $line['net'] * $this->rate($plan, $percent, $line['bill'] ?? $line['order'] ?? $line['pos'] ?? null) / 100 : 0.0;
                 $confirmed ? $commission += $value : $expected += $value;
-                $lines[] = $line + ['confirmed' => $confirmed, 'commission' => round($confirmed && !$earns ? 0.0 : $value, 2)];
+                $lines[] = $line + ['confirmed' => $confirmed, 'value' => round($value, 2), 'commission' => round($confirmed && !$earns ? 0.0 : $value, 2)];
             }
         }
+        $held = $earns ? 0.0 : round($commission, 2);   // comes the day the target is reached
         $commission = $earns ? round($commission, 2) : 0.0;
         $bonus = $met ? $plan->target_bonus : 0.0;
         [$salary, $soFar] = $this->salary($plan, $month);
@@ -101,6 +102,7 @@ class SellerCommission
             'salary'     => $salary,
             'accrued'    => $soFar,                    // salary for the days gone by
             'commission' => $commission,
+            'held'       => $held,
             'bonus'      => $bonus,
             'total'      => round($salary + $commission + $bonus, 2),
         ]];

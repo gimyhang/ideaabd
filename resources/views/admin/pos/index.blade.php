@@ -37,7 +37,7 @@
 @endsection
 
 @section('content')
-<div class="ps" id="posApp">
+<div class="ps" id="posApp" data-self="{{ $self ? 1 : 0 }}">
 
     {{-- register + today --}}
     <section class="ps-top">
@@ -155,6 +155,7 @@
                             <button type="button" data-preset="{{ $p }}" @class(['is-active' => $p === 0])>{{ \App\Support\Bn::num($p) }}%</button>
                         @endforeach
                     </div>
+                    <label class="ps-print"><input type="checkbox" id="psKeepDiscount"> সব বিলে এই ছাড় রাখুন</label>
                 </div>
 
                 <dl class="ps-sum">
@@ -209,10 +210,10 @@
     </div>
 
     {{-- phone: running bill at the bottom while choosing books --}}
-    <button type="button" class="ps-mobilebar" id="psMobileBar" data-view="cart" hidden>
-        <span><small data-f="cart-summary">খালি</small><strong data-f="total">৳০</strong></span>
-        <span class="ps-mobilebar__go">বিল দেখুন <i class="fa-solid fa-arrow-right"></i></span>
-    </button>
+    <div class="ps-mobilebar" id="psMobileBar" hidden>
+        <button type="button" data-view="cart"><small data-f="cart-summary">খালি</small><strong data-f="total">৳০</strong><span class="ps-mobilebar__go">বিল দেখুন</span></button>
+        <button type="button" class="ps-mobilebar__cash" data-action="cash">ক্যাশ নিয়ে বিল করুন</button>
+    </div>
 
     <section class="ps-panel ps-sales" id="psPeople" @if(!$people) hidden @endif>
         @include('admin.pos.partials.sellers', ['links' => auth()->user()->isAdmin()])
@@ -341,7 +342,7 @@
                         @endforeach
                     </select>
                 @else
-                    <div class="ps-hint">মূল গুদাম · <a href="{{ route('admin.inventory.locations') }}">স্টল যোগ করুন</a></div>
+                    <div class="ps-hint">মূল গুদাম@unless($self) · <a href="{{ route('admin.inventory.locations') }}">স্টল যোগ করুন</a>@endunless</div>
                 @endif
                 <label class="ps-label" for="psRegCash">ড্রয়ারে শুরুর ক্যাশ</label>
                 <input id="psRegCash" name="opening_cash" type="number" min="0" step="any" inputmode="decimal" required value="0">

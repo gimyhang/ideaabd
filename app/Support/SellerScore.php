@@ -20,6 +20,39 @@ final class SellerScore
             + (float) PosSale::ofSellers($sellerId, $from, $to)->sum('total');
     }
 
+    /**
+     * This month, a row for each day with a sale: the money, the month's sum up to that day and the commission of the day.
+     * While the target decides whether there is a commission at all, that is what the day would bring.
+     *
+     * @return array{today: float, total: float, days: list<array{date: string, sales: float, running: float, commission: float}>}
+     */
+    public static function daily(int $sellerId, ?\App\Models\SellerPayPlan $plan = null): array
+    {
+        [$from, $to] = [now()->startOfMonth()->toDateString(), now()->toDateString()];
+        $days = [];
+        foreach ([[Bill::sales()->where('seller_id', $sellerId)->dated($from, $to), 'bill_date'], [PosSale::ofSellers($sellerId, $from, $to), 'created_at']] as [$query, $column]) {
+            foreach ($query->toBase()->selectRaw("DATE({$column}) AS d, SUM(total) AS total")->groupBy('d')->get() as $row) {
+                $days[(string) $row->d]['sales'] = ($days[(string) $row->d]['sales'] ?? 0.0) + (float) $row->total;
+            }
+        }
+        foreach ($plan?->hasCommission() ? $plan->monthLines(now()->format('Y-m')) : [] as $line) {
+            if ($line['confirmed']) {
+                // money of an earlier bill counted this month stands on the first day
+                $d = max($from, Carbon::parse($line['date'])->toDateString());
+                $days[$d]['commission'] = ($days[$d]['commission'] ?? 0.0) + $line['value'];
+            }
+        }
+        ksort($days);
+        $running = 0.0;
+        $out = [];
+        foreach ($days as $d => $row) {
+            $running += $row['sales'] ?? 0.0;
+            $out[] = ['date' => $d, 'sales' => round($row['sales'] ?? 0.0, 2), 'running' => round($running, 2), 'commission' => round($row['commission'] ?? 0.0, 2)];
+        }
+
+        return ['today' => round($days[$to]['sales'] ?? 0.0, 2), 'total' => round($running, 2), 'days' => $out];
+    }
+
     /** Sales of everybody over some days. @return array<int, float> seller id => money */
     private static function salesOfAll(string $from, string $to): array
     {

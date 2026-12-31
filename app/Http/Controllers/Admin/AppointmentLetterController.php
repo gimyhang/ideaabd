@@ -117,7 +117,7 @@ class AppointmentLetterController extends Controller
             $result['done'] === 'season' => 'নতুন মেয়াদের পত্র তৈরি হয়েছে। আগের স্বাক্ষরিত পত্র নিজের মেয়াদ পর্যন্ত কার্যকর, "আগের সংস্করণ"-এ আছে।',
             $result['done'] === 'wiped' => 'সংরক্ষণ হয়েছে। পত্র বদলেছে, তাই প্রার্থীকে আবার স্বাক্ষর করতে হবে। নতুন স্বাক্ষর না হওয়া পর্যন্ত আগেরটিই কার্যকর; সেটি "আগের সংস্করণ"-এ আছে।',
             $draft                      => 'খসড়া হিসেবে রাখা হয়েছে। প্রার্থী এখন পত্রটি দেখতে পাচ্ছেন না।',
-            default                     => 'নিয়োগপত্র সংরক্ষণ করা হয়েছে।',
+            default                     => 'নিয়োগপত্র সংরক্ষণ করা হয়েছে।' . ($user->reg_status === User::STATUS_APPROVED ? ' দুই পক্ষের স্বাক্ষরের পর "পত্রের বেতন চালু করুন" চাপলে অঙ্কগুলো সেলারের হিসাবে বসবে।' : ''),
         };
 
         return redirect()->route('admin.registrations.appointment', $user)->with('success', $message);
@@ -360,6 +360,10 @@ class AppointmentLetterController extends Controller
     private function letterData(Request $request, User $user): array
     {
         $numbers = ['year', 'salary', 'commission_percent', 'arrive_minutes', 'pay1_amount', 'monthly_target', 'target_bonus', 'allowance_daily'];
+        if (is_string($share = $request->input('target_bonus')) && str_contains($share, '%')) {
+            // read as money it would become ৳2
+            throw ValidationException::withMessages(['target_bonus' => 'টার্গেট বোনাসের ঘরে টাকার অঙ্ক লিখুন। শতাংশ হলে কমিশনের ঘরে লিখে নিয়মে "' . \App\Models\SellerPayPlan::TARGET_RULES['required'] . '" বাছুন।']);
+        }
         foreach ($numbers as $key) {
             if (is_string($value = $request->input($key))) {
                 $request->merge([$key => str_replace([',', '৳', '%', ' ', '/-'], '', Bn::latin($value))]);

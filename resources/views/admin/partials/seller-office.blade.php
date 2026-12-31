@@ -53,6 +53,10 @@
         @endif
         <form method="POST" action="{{ route('admin.registrations.pay-plan', $seller) }}" class="row g-3">
             @csrf
+            <div class="col-12">
+                <button type="button" class="s3d-btn s3d-btn--green s3d-btn--sm" onclick="var f = this.form.elements, set = {pay_type: 'both', salary_mode: 'monthly', commission_base: 'sales', target_rule: 'required', target_bonus: ''}; for (var k in set) if (f[k]) f[k].value = set[k]; if (!(+f.commission_percent.value)) f.commission_percent.value = 2; f[+f.monthly_salary.value ? 'monthly_target' : 'monthly_salary'].focus();">মাসিক বেতন + টার্গেট পূরণে ২%</button>
+                <span class="form-text">চাপলে নিয়মগুলো বসে যাবে, আপনি শুধু বেতন ও টার্গেটের টাকা লিখুন।</span>
+            </div>
             <div class="col-md-4">
                 <label class="form-label small fw-semibold" for="pay_type">পদ্ধতি</label>
                 <select name="pay_type" id="pay_type" class="form-select">
@@ -86,7 +90,7 @@
                 <input type="number" step="0.01" min="0" name="monthly_target" id="monthly_target" class="form-control" value="{{ $val('monthly_target') }}" placeholder="না থাকলে ফাঁকা">
             </div>
             <div class="col-md-4">
-                <label class="form-label small fw-semibold" for="target_bonus">টার্গেট বোনাস (৳)</label>
+                <label class="form-label small fw-semibold" for="target_bonus">টার্গেট বোনাস (নির্দিষ্ট ৳)</label>
                 <input type="number" step="0.01" min="0" name="target_bonus" id="target_bonus" class="form-control" value="{{ $val('target_bonus') }}">
             </div>
             <div class="col-md-6">

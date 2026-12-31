@@ -220,3 +220,10 @@
 .sd-months-bars > div { flex: 1 1 0; min-width: 44px; max-width: 80px; display: flex; flex-direction: column; align-items: center; gap: .2rem; font-size: .75rem; }
 .sd-months-bars small { font-size: .75rem; font-variant-numeric: tabular-nums; }
 .sd-months-bars i { display: block; width: 70%; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, #8b5cf6, #6d28d9); box-shadow: 0 2px 0 #4c1d95; }
+
+/* this month day by day */
+.sd-daily { margin-bottom: 1rem; }
+.sd-daily-table { width: 100%; margin-top: .75rem; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.sd-daily-table th { font-size: .8rem; font-weight: 600; opacity: .75; }
+.sd-daily-table :is(th, td) { padding: .45rem .4rem; border-bottom: 1px solid rgba(100, 116, 139, .2); text-align: right; }
+.sd-daily-table :is(th, td):first-child { text-align: left; }

@@ -101,6 +101,21 @@ class AppointmentLetterTest extends TestCase
         $this->assertSame('rejected', $gone->fresh()->reg_status);
     }
 
+    public function test_monthly_salary_with_a_share_after_the_target_is_saved(): void
+    {
+        [$admin, $seller] = [$this->user('admin'), $this->user('seller')];
+        $save = route('admin.registrations.appointment.save', $seller);
+        // no way of address is known for this person: that must not stop the saving
+        $this->actingAs($admin)->get(route('admin.registrations.appointment', $seller))->assertOk()->assertSee('id="apQuickPay"', false)->assertSee('id="apBlocked"', false)->assertDontSee('<option value=""', false);
+        $pay = ['timing' => 'monthly', 'salary' => '১০,০০০', 'monthly_target' => '৫০,০০০', 'commission_percent' => '২%', 'commission_base' => 'sales', 'target_rule' => 'required', 'then' => 'stay'];
+        $this->post($save, $this->form(['target_bonus' => '২%'] + $pay))->assertSessionHasErrors('target_bonus');
+        $this->assertSame(0, AppointmentLetter::count());
+        $this->post($save, $this->form($pay))->assertSessionHasNoErrors()->assertSessionHas('success');
+        $data = $this->letterOf($seller)->data;
+        $this->assertSame(['10000', '50000', '2', 'required'], [$data['salary'], $data['monthly_target'], $data['commission_percent'], $data['target_rule']]);
+        $this->assertStringContainsString('২% হারে কমিশন', \App\Support\Appointment::paySentence($data));
+    }
+
     public function test_a_changed_letter_keeps_the_signed_one_and_its_old_paper_is_known_as_old(): void
     {
         [$admin, $candidate] = [$this->user('admin'), $this->candidate()];

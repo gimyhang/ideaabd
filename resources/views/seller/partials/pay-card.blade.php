@@ -32,17 +32,6 @@
             @if($pay['advance'] > 0) · অগ্রিম −৳{{ Bn::num($pay['advance']) }}@endif @if($pay['deduction'] > 0) · কর্তন −৳{{ Bn::num($pay['deduction']) }}@endif
             @if($pay['paid'] > 0) · পরিশোধ −৳{{ Bn::num($pay['paid']) }}@endif @if($pay['carry'] < 0) · আগের মাসের অতিরিক্ত {{ $signed($pay['carry']) }}@endif
         </p>
-        @if($pay['target'] > 0)
-            <div class="mt-3">
-                <div class="d-flex justify-content-between small fw-semibold"><span>মাসিক টার্গেট ৳{{ Bn::num($pay['target']) }}</span><span>{{ Bn::num($pay['progress']) }}%</span></div>
-                <div class="s3d-progress" role="progressbar" aria-valuenow="{{ $pay['progress'] }}" aria-valuemin="0" aria-valuemax="100" aria-label="টার্গেট অগ্রগতি"><i style="width: {{ $pay['progress'] }}%"></i></div>
-                <div class="small text-muted">
-                    @if($pay['met']) টার্গেট পূরণ হয়েছে।
-                    @else আর ৳{{ Bn::num($pay['target'] - $pay['base']) }} হলে টার্গেট পূরণ হবে।@if($payPlan->target_rule === 'required') তার আগে কমিশন যোগ হবে না। @endif
-                    @endif
-                </div>
-            </div>
-        @endif
         @if($pay['pending'] > 0)<p class="small mb-0 mt-2 text-warning-emphasis">৳{{ Bn::num($pay['pending']) }} এখনো নিশ্চিত হয়নি। নগদ টাকা অফিসে জমা দিলে নিজে নিজে, আর বিকাশ, নগদ (Nagad), কার্ড ও ব্যাংকের টাকা অ্যাডমিন মিলিয়ে দেখলে কমিশনে যোগ হবে।</p>@endif
         @if($payPlan->hasSalary() && $payPlan->end_date)<p class="small mb-0 mt-2">সম্মানী চলবে {{ Bn::date($payPlan->start_date) }} থেকে {{ Bn::date($payPlan->end_date) }} পর্যন্ত।</p>@endif
         @if(($payPlan->daily_allowance ?? 0) > 0)<p class="small mb-0 mt-2">উপস্থিত প্রতিদিনের ভাতা ৳{{ Bn::num($payPlan->daily_allowance) }}; হাজিরা দেখে অ্যাডমিন হিসাবে যোগ করেন।</p>@endif

@@ -405,13 +405,17 @@ body.dark-mode .ps {
     .ps-grid { max-height: none; overflow: visible; }
     .ps-mobilebar:not([hidden]) {
         display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-        position: fixed; left: .75rem; right: .75rem; bottom: .75rem; z-index: 1030; height: 58px; padding: 0 1rem;
+        position: fixed; left: .75rem; right: .75rem; bottom: .75rem; z-index: 1030; height: 62px; padding: 0 .5rem 0 1rem;
         border: 0; border-radius: 14px; background: #0f172a; color: #fff; box-shadow: 0 10px 30px rgba(15, 23, 42, .35); text-align: left;
     }
     .ps[data-view="cart"] .ps-mobilebar { display: none; }
     .ps-mobilebar small { display: block; font-size: .75rem; opacity: .7; }
     .ps-mobilebar strong { font-size: 1.2rem; }
-    .ps-mobilebar__go { font-weight: 700; color: #fde68a; }
+    .ps-mobilebar button { border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .ps-mobilebar button:first-child { flex: 1; min-width: 0; padding: 0; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: .6rem; }
+    .ps-mobilebar button:first-child small { grid-column: 1 / -1; }
+    .ps-mobilebar__go { font-size: .85rem; font-weight: 700; color: #fde68a; }
+    .ps-mobilebar .ps-mobilebar__cash { height: 46px; padding: 0 .9rem; border-radius: 10px; background: #16a34a; box-shadow: 0 3px 0 #14532d; color: #fff; font-weight: 700; font-size: .92rem; }
     .ps { padding-bottom: 4.5rem; }
 }
 @media (max-width: 767.98px) {

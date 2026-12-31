@@ -299,7 +299,7 @@ TXT;
             'mother'             => (string) ($reg['mother_name'] ?? ''),
             'address'            => $address,
             'phone'              => (string) $user->phone,
-            'salutation'         => match ($reg['gender'] ?? null) { 'পুরুষ' => 'জনাব', 'নারী' => 'জনাবা', 'অন্যান্য' => 'প্রিয় প্রার্থী', default => '' },
+            'salutation'         => match ($reg['gender'] ?? null) { 'পুরুষ' => 'জনাব', 'নারী' => 'জনাবা', default => 'প্রিয় প্রার্থী' },
             'start_date'         => $start->toDateString(),
             'end_date'           => $first->copy()->endOfMonth()->toDateString(),
             // the figures of the accounts as they are; paisa has to be decided by the office, not rounded away

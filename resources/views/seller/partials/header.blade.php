@@ -35,7 +35,7 @@
     }
     $nav[] = ['subadmin.accounts', $of, 'fa-wallet', 'হিসাব', 'amber', $on('subadmin.accounts'), true];
     if (!$asAdmin && !request()->attributes->get('seller_assistant') && $me?->role === 'seller' && $me->hasPermission('pos.operate')) {
-        array_splice($nav, 3, 0, [['admin.pos.index', [], 'fa-cash-register', 'কাউন্টার', 'indigo', false, true]]);
+        array_splice($nav, 3, 0, [['admin.pos.index', [], 'fa-cash-register', 'বইমেলার বিল', 'indigo', false, false]]);
     }
     if (!$asAdmin) {
         $nav[] = ['subadmin.pay', [], 'fa-money-check-dollar', 'বেতন', 'green', $on('subadmin.pay'), true];

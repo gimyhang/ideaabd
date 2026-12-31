@@ -196,8 +196,9 @@
         var first = +ascii(field('pay1_amount').value) || 0, two = field('timing').value === 'two';
         live('pay1_amount', two && first ? (first >= +salary ? 'মোট সম্মানীর চেয়ে কম হতে হবে' : 'বাকি কিস্তি ৳' + bn((salary - first).toLocaleString('en-US'))) : '', two && first && first >= +salary);
         var target = +ascii(field('monthly_target').value) || 0, bonus = +ascii(field('target_bonus').value) || 0;
+        var share = field('target_bonus').value.indexOf('%') !== -1;
         live('monthly_target', target && !+percent && !bonus ? 'কমিশনের হার অথবা বোনাসও দিন' : (target ? '৳' + bn(target.toLocaleString('en-US')) : ''), target && !+percent && !bonus);
-        live('target_bonus', bonus && !target ? 'বোনাস দিতে হলে মাসিক টার্গেট লাগবে' : (bonus ? '৳' + bn(bonus.toLocaleString('en-US')) : ''), bonus && !target);
+        live('target_bonus', share ? 'এই ঘরে টাকার অঙ্ক। শতাংশ হলে কমিশনের ঘরে লিখুন ও নিয়মে “টার্গেট পূরণ হলে তবেই কমিশন” বাছুন' : bonus && !target ? 'বোনাস দিতে হলে মাসিক টার্গেট লাগবে' : (bonus ? '৳' + bn(bonus.toLocaleString('en-US')) : ''), share || bonus && !target);
         var daily = +ascii(field('allowance_daily').value) || 0;
         live('allowance_daily', daily ? '৳' + bn(daily.toLocaleString('en-US')) + (days > 1 ? ' · পুরো মেয়াদে সর্বোচ্চ ৳' + bn((daily * days).toLocaleString('en-US')) : '') : '');
         var phone = field('phone').value.trim() && field('phone').value.replace(/[০-৯]/g, '0').replace(/\D/g, '').length < 11;
@@ -243,6 +244,7 @@
     function changed() {
         if (start === undefined) return; // still building the editor
         fit();
+        blocked.hidden = true;
         note.hidden = !dirty();
         readBack();
         checkOverlap();
@@ -250,8 +252,39 @@
     form.addEventListener('input', changed);
     form.addEventListener('change', changed);
 
-    // a hidden or closed part cannot show the browser's own message: open it first
-    form.addEventListener('invalid', function (e) { var part = e.target.closest('details'); if (part) part.open = true; }, true);
+    // What stops the saving is said beside the button: the browser's own note stands at the box, often far off the screen.
+    var blocked = document.getElementById('apBlocked'), stopped = [];
+    form.addEventListener('invalid', function (e) {
+        e.preventDefault();
+        var part = e.target.closest('details');
+        if (part) part.open = true;
+        if (!stopped.length) setTimeout(tellBlocked, 0);
+        if (stopped.indexOf(e.target) === -1) stopped.push(e.target);
+    }, true);
+    function tellBlocked() {
+        blocked.textContent = 'সংরক্ষণ হয়নি। আগে ঠিক করুন:';
+        stopped.forEach(function (f) {
+            var name = form.querySelector('label[for="' + f.id + '"]');
+            var go = el('button', { type: 'button' }, (name ? name.textContent.replace('*', '').trim() : f.name) + ': ' + (f.validity.valueMissing ? 'পূরণ করুন' : f.validationMessage));
+            go.addEventListener('click', function () { f.focus(); f.scrollIntoView({ block: 'center' }); });
+            blocked.appendChild(go);
+        });
+        blocked.hidden = false;
+        stopped[0].focus({ preventScroll: true });
+        stopped[0].scrollIntoView({ block: 'center' });
+        stopped = [];
+    }
+
+    // salary by the month, and a share of the sales once the target is reached
+    var quick = document.getElementById('apQuickPay');
+    quick.hidden = false;
+    quick.addEventListener('click', function () {
+        var set = { timing: 'monthly', commission_base: 'sales', target_rule: 'required', target_bonus: '' };
+        Object.keys(set).forEach(function (name) { field(name).value = set[name]; });
+        if (!+ascii(field('commission_percent').value)) field('commission_percent').value = '২';
+        changed();
+        field(+ascii(field('salary').value) ? 'monthly_target' : 'salary').focus();
+    });
 
     var box = document.getElementById('apPreviewBox');
     var resign = form.elements.confirm_resign;

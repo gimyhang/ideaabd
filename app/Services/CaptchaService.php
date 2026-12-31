@@ -9,10 +9,10 @@ use Illuminate\Support\Str;
 class CaptchaService
 {
     /**
-     * Clear, high-contrast, unambiguous character pool (A-Z, 2-9).
-     * Excludes ambiguous characters (0, O, 1, I, l) to eliminate user confusion.
+     * Only characters a person can still tell apart when they are bent and blurred: none of the pairs
+     * 0/O/Q, 1/I/L, 2/Z, 5/S, 8/B, 6/G, U/V, D/O, J/I.
      */
-    private const CHARACTERS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    private const CHARACTERS = '3479ACEFHKMNPRTWXY';
 
     /**
      * CAPTCHA expiration time in seconds (5 minutes).
@@ -225,45 +225,86 @@ class CaptchaService
 
     /**
      * The letters as pixels. (They used to be an SVG, whose source spells the answer out for any program to read.)
-     * Large, dark and turned a little, with thin lines behind them, so that a person reads them at a glance.
+     * Each letter is turned and its size varies, neighbours touch, lines of the letters' own colour cross them, the whole
+     * is bent in waves and softened: a text scanner finds no clean edges or gaps, a person still reads it.
      */
     private function picture(string $code): string
     {
         [$w, $h] = [414, 138];      // three times the size on the page
         $img = imagecreatetruecolor($w, $h);
         imageantialias($img, true);
-        imagefill($img, 0, 0, imagecolorallocate($img, 248, 250, 252));
+        $paper = imagecolorallocate($img, 241, 245, 249);
+        imagefill($img, 0, 0, $paper);
 
+        // one ink for letters and lines, so that they cannot be told apart by colour
         $inks = [[15, 23, 42], [30, 58, 138], [21, 94, 117], [22, 101, 52], [131, 24, 67], [91, 33, 182]];
-        for ($i = 0; $i < 7; $i++) {
-            [$r, $g, $b] = $inks[array_rand($inks)];
-            imagesetthickness($img, random_int(2, 3));
-            imagearc($img, random_int(0, $w), random_int(-40, $h + 40), random_int(200, 520), random_int(80, 260), random_int(0, 360), random_int(400, 700), imagecolorallocatealpha($img, $r, $g, $b, 88));
+        [$r, $g, $b] = $inks[random_int(0, count($inks) - 1)];
+        $ink = imagecolorallocate($img, $r, $g, $b);
+
+        // pale letters of no meaning behind the real ones
+        $font = public_path('fonts/kalpurush/kalpurush.ttf');
+        $pale = imagecolorallocatealpha($img, $r, $g, $b, 106);
+        $ttf = function_exists('imagettfbbox');
+        for ($i = 0; $i < 9; $i++) {
+            $char = self::CHARACTERS[random_int(0, strlen(self::CHARACTERS) - 1)];
+            $ttf ? imagettftext($img, random_int(24, 40), random_int(-50, 50), random_int(0, $w - 30), random_int(30, $h), $pale, $font, $char)
+                : imagestring($img, 5, random_int(0, $w - 20), random_int(0, $h - 20), $char, $pale);
         }
 
-        $font = public_path('fonts/kalpurush/kalpurush.ttf');
-        $step = ($w - 40) / strlen($code);
+        $step = ($w - 60) / strlen($code);
         foreach (str_split($code) as $i => $char) {
-            [$r, $g, $b] = $inks[array_rand($inks)];
-            $ink = imagecolorallocate($img, $r, $g, $b);
-            if (! function_exists('imagettfbbox')) {        // a server without FreeType: the built-in letters, enlarged
+            if (! $ttf) {        // a server without FreeType: the built-in letters, enlarged
                 $cell = imagecreate(9, 15);
                 imagecolortransparent($cell, imagecolorallocate($cell, 255, 255, 255));
                 imagestring($cell, 5, 0, 0, $char, imagecolorallocate($cell, $r, $g, $b));
-                imagecopyresized($img, $cell, (int) (26 + $i * $step), random_int(14, 34), 0, 0, 54, 90, 9, 15);
+                imagecopyresized($img, $cell, (int) (30 + $i * $step), random_int(14, 34), 0, 0, 54, 90, 9, 15);
                 continue;
             }
-            $size = random_int(58, 66);
-            $turn = random_int(-16, 16);
+            $size = random_int(60, 72);
+            $turn = random_int(-22, 22);
             $box = imagettfbbox($size, $turn, $font, $char);
-            $x = (int) (20 + $i * $step + ($step - (max($box[2], $box[4]) - min($box[0], $box[6]))) / 2 - min($box[0], $box[6]));
-            $y = (int) ($h / 2 - (min($box[5], $box[7]) + max($box[1], $box[3])) / 2 + random_int(-8, 8));
-            imagettftext($img, $size, $turn, $x, $y, $ink, $font, $char);
-            imagettftext($img, $size, $turn, $x + 2, $y, $ink, $font, $char);     // a little bolder
+            [$left, $right] = [min($box[0], $box[6]), max($box[2], $box[4])];
+            $x = (int) (30 + $i * $step + ($step - ($right - $left)) / 2 - $left);
+            $y = (int) ($h / 2 - (min($box[5], $box[7]) + max($box[1], $box[3])) / 2 + random_int(-9, 9));
+            foreach ([0, 1, 2, 3] as $bold) {
+                imagettftext($img, $size, $turn, $x + $bold, $y, $ink, $font, $char);
+            }
+        }
+
+        // lines across the letters: some of the ink, some of the paper that cut through them
+        for ($i = 0; $i < 7; $i++) {
+            $colour = $i < 5 ? $ink : $paper;
+            [$y1, $y2, $bend] = [random_int(15, $h - 15), random_int(15, $h - 15), random_int(-45, 45)];
+            for ($x = 0; $x < $w; $x += 3) {
+                $at = fn (int $x) => (int) ($y1 + ($y2 - $y1) * $x / $w + $bend * sin(M_PI * $x / $w));
+                imagesetthickness($img, $i < 5 ? 3 : 2);
+                imageline($img, $x, $at($x), $x + 3, $at($x + 3), $colour);
+            }
+        }
+        for ($i = 0; $i < 260; $i++) {
+            imagefilledellipse($img, random_int(0, $w), random_int(0, $h), $d = random_int(2, 4), $d, random_int(0, 3) ? $ink : $paper);
+        }
+
+        // bent in two waves, never twice the same
+        $bent = imagecreatetruecolor($w, $h);
+        imagefill($bent, 0, 0, $paper);
+        [$p1, $p2, $l1, $l2] = [random_int(0, 628) / 100, random_int(0, 628) / 100, random_int(95, 140), random_int(60, 90)];
+        for ($x = 0; $x < $w; $x++) {
+            $dy = 9 * sin(2 * M_PI * $x / $l1 + $p1);
+            for ($y = 0; $y < $h; $y++) {
+                $fromX = (int) round($x + 6 * sin(2 * M_PI * $y / $l2 + $p2));
+                $fromY = (int) round($y + $dy);
+                if ($fromX >= 0 && $fromX < $w && $fromY >= 0 && $fromY < $h) {
+                    imagesetpixel($bent, $x, $y, imagecolorat($img, $fromX, $fromY));
+                }
+            }
+        }
+        for ($i = 0; $i < 5; $i++) {
+            imagefilter($bent, IMG_FILTER_GAUSSIAN_BLUR);
         }
 
         ob_start();
-        imagepng($img, null, 6);
+        imagepng($bent, null, 6);
 
         return 'data:image/png;base64,' . base64_encode((string) ob_get_clean());
     }
