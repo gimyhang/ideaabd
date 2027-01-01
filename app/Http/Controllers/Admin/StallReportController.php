@@ -128,14 +128,16 @@ class StallReportController extends Controller
         $people = collect($people)->map(fn ($p, $id) => $p + ['name' => $id ? ($names[$id] ?? '#' . $id) : 'অফিসের বিক্রি', 'id' => $id])
             ->when($me, fn ($c) => $c->only([$me]))->sortByDesc('net')->values();
         $voids = (clone $within)->where('status', 'voided');
-        $shelf = $place ? Inventory::with('book:id,title,price')->where('location_id', $place->id)->where('quantity', '>', 0)->orderByDesc('quantity')->get() : collect();
+        $left = $place ? array_filter(\App\Support\FairStall::shelf($place->id), fn ($n) => $n > 0) : [];
+        $shelf = \Modules\Book\Models\Book::withoutGlobalScopes()->whereIn('id', array_keys($left))->get(['id', 'title', 'price'])
+            ->map(fn ($b) => (object) ['book_id' => $b->id, 'book' => $b, 'quantity' => $left[$b->id]])->sortByDesc('quantity')->values();
 
         return view('admin.pos.stall-report', $view + [
             'from' => $from, 'to' => $to, 'people' => $people,
             'days' => array_values($days), 'books' => array_slice(array_values($books), 0, 20),
             'totals' => ['bills' => $sum('bills'), 'copies' => $sum('copies'), 'net' => $sum('net'), 'discount' => $sum('discount'), 'cash' => $sum('cash'), 'online' => $sum('online'), 'days' => count($days)],
             'voids' => ['bills' => (clone $voids)->count(), 'net' => (float) (clone $voids)->sum('total')],
-            'best' => $days ? collect($days)->sortByDesc('net')->first() : null, 'place' => $place, 'shelf' => $shelf,
+            'best' => $days ? collect($days)->sortByDesc('net')->first() : null, 'place' => $place, 'shelf' => $shelf, 'sent' => $place && Inventory::where('location_id', $place->id)->where('quantity', '>', 0)->exists(),
             'drawers' => $this->drawers((clone $registers)->whereBetween('created_at', $span)),
         ]);
     }

@@ -12,6 +12,8 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Modules\Book\Models\Book;
+use Modules\Inventory\Models\Inventory;
 use Modules\Inventory\Models\Location;
 
 /**
@@ -150,6 +152,33 @@ final class FairStall
     public static function link(?int $locationId = null): string
     {
         return $locationId ? route('admin.pos.stalls.show', $locationId, false) : route('admin.pos.stalls.index', [], false);
+    }
+
+    /* ---------------- books ---------------- */
+
+    /**
+     * What a stall can sell: book id => copies. The copies sent to it, and of Idea's own books also every copy that lies in no
+     * other place: those need not be sent, the sale takes them out of the warehouse (BookStock::mirror). One count, never two.
+     */
+    public static function shelf(int $locationId, ?array $bookIds = null): array
+    {
+        $here = BookStock::at($locationId, $bookIds);
+        foreach (self::ready() ? self::ownFree($bookIds) : [] as $id => $free) {
+            $here[$id] = ($here[$id] ?? 0) + $free;
+        }
+
+        return $here;
+    }
+
+    /** Idea's own printed books: id => copies that no stall or other place holds. */
+    public static function ownFree(?array $bookIds = null): array
+    {
+        $own = PosTerminal::whereOwn(Book::query()->toBase())->where('stock_quantity', '>', 0)->where(fn ($q) => $q->whereNull('format')->orWhere('format', '<>', 'ebook'))
+            ->when($bookIds !== null, fn ($q) => $q->whereIn('id', $bookIds ?: [0]))->pluck('stock_quantity', 'id');
+        $away = Inventory::query()->toBase()->whereIn('location_id', Location::query()->select('id')->where('is_central', false))
+            ->when($bookIds !== null, fn ($q) => $q->whereIn('book_id', $bookIds ?: [0]))->groupBy('book_id')->selectRaw('book_id, SUM(quantity) AS n')->pluck('n', 'book_id');
+
+        return $own->map(fn ($n, $id) => max(0, (int) $n - (int) ($away[$id] ?? 0)))->filter()->all();
     }
 
     /* ---------------- sales ---------------- */

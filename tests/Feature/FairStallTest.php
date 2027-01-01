@@ -30,6 +30,7 @@ class FairStallTest extends TestCase
     private User $b;
     private Book $book;
     private Book $rare;
+    private int $pub = 0;
     private Location $one;
     private Location $two;
 
@@ -40,6 +41,8 @@ class FairStallTest extends TestCase
         $this->admin = $this->user('admin', 'প্রধান');
         $this->a = $this->user('seller', 'রুমানা');
         $this->b = $this->user('seller', 'শফিক');
+        $this->pub = (int) DB::table('publishers')->insertGetId(['name' => 'অন্যধারা', 'slug' => 'onnodhara', 'created_at' => now(), 'updated_at' => now()]);
+        $this->pub === 2 && $this->pub = (int) DB::table('publishers')->insertGetId(['name' => 'অনুপম', 'slug' => 'onupom', 'created_at' => now(), 'updated_at' => now()]);
         $this->book = $this->book('মেঘের বাড়ি', 300, 40);
         $this->rare = $this->book('দুর্লভ বই', 500, 5);
         foreach ($this->actingAs($this->admin) ? ['one' => 'স্টল ২৪১', 'two' => 'স্টল ২৪২'] : [] as $key => $name) {
@@ -61,12 +64,12 @@ class FairStallTest extends TestCase
             'reg_status' => 'approved', 'approved_at' => now(), 'is_active' => true, 'email_verified_at' => now(), 'phone_verified_at' => now()]);
     }
 
-    private function book(string $title, float $price, int $stock): Book
+    private function book(string $title, float $price, int $stock, bool $own = false): Book
     {
         static $n = 0;
         $n++;
 
-        return Book::create(['title' => $title, 'slug' => "fair-{$n}", 'price' => $price, 'is_active' => true, 'stock_quantity' => $stock, 'format' => 'printed', 'author_name' => 'লেখক', 'isbn' => '97898400000' . (10 + $n)]);
+        return Book::create(['title' => $title, 'slug' => "fair-{$n}", 'price' => $price, 'is_active' => true, 'stock_quantity' => $stock, 'format' => 'printed', 'author_name' => 'লেখক', 'publisher_id' => $own ? null : $this->pub, 'isbn' => '97898400000' . (10 + $n)]);
     }
 
     private function send(Location $to, array $qty, string $way = 'send')
@@ -410,6 +413,34 @@ class FairStallTest extends TestCase
         $this->get(route('admin.pos.stalls.show', $this->one->id))->assertOk()->assertSee('দুর্লভ বই')->assertSee('রুমানা');
         $this->assertSame(999, PosCounter::MAX_QTY);
         $this->sell($this->admin, [], 1000)->assertStatus(422)->assertJsonPath('message', 'এক বই ১ থেকে ৯৯৯ কপি পর্যন্ত নেওয়া যায়।');
+    }
+
+    public function test_ideas_own_books_are_at_every_stall_without_being_sent(): void
+    {
+        $own = $this->book('আইডিয়ার বই', 200, 8, true);
+        $line = fn (int $n) => ['items' => [['id' => $own->id, 'qty' => $n]]];
+        $total = fn () => (int) Inventory::where('book_id', $own->id)->sum('quantity');
+        $html = $this->actingAs($this->admin)->get(route('admin.pos.stalls.show', $this->one->id))->assertOk()->assertSeeInOrder(['আইডিয়া প্রকাশন', 'আইডিয়ার বই', 'অন্য প্রকাশনী', 'মেঘের বাড়ি'])->getContent();
+        $this->assertStringNotContainsString('name="qty[' . $own->id . ']"', $html);
+        $this->assertStringContainsString('name="qty[' . $this->book->id . ']"', $html);
+
+        $this->open($this->a)->assertOk();
+        $this->open($this->b)->assertOk();
+        $id = $this->sell($this->a, $line(3))->assertOk()->assertJsonPath('stock.' . $own->id, 5)->json('sale.id');
+        $this->sell($this->b, $line(6))->assertStatus(422);   // one count for both stalls
+        $this->sell($this->b, $line(5))->assertOk()->assertJsonPath('stock.' . $own->id, 0);
+        $this->assertSame([0, 0], [(int) $own->fresh()->stock_quantity, $total()]);
+        $this->actingAs($this->admin)->postJson(route('admin.pos.void', $id))->assertOk();
+        $this->assertSame([3, 3], [(int) $own->fresh()->stock_quantity, $total()]);
+        $this->sell($this->a, $line(3))->assertOk();
+
+        // copies laid by for one stall are not offered at the other
+        Book::whereKey($own->id)->update(['stock_quantity' => 10]);
+        $this->send($this->one, [$own->id => 4])->assertSessionHas('success');
+        $this->assertSame([10, 6], [FairStall::shelf($this->one->id)[$own->id], FairStall::shelf($this->two->id)[$own->id]]);
+        // another publisher's book only after it is sent
+        $this->sell($this->a, ['items' => [['id' => $this->rare->id, 'qty' => 1]]])->assertStatus(422);
+        $this->actingAs($this->a)->get(route('admin.pos.my-stall'))->assertOk()->assertSee('আইডিয়ার বই');
     }
 
     public function test_the_page_opens_without_internet_through_its_own_worker(): void

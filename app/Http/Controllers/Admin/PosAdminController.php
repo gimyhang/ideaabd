@@ -889,7 +889,7 @@ class PosAdminController extends Controller
         }
         $stall = PosTerminal::openRegister()?->stallLocationId() ?? FairStall::mine()?->location_id;
         if ($stall) {
-            $here = \App\Support\BookStock::at($stall, $ids);
+            $here = FairStall::shelf($stall, $ids);
 
             return collect($ids)->mapWithKeys(fn ($id) => [$id => $here[$id] ?? 0])->all();
         }

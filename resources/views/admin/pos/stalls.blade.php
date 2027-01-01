@@ -35,7 +35,7 @@
             <a class="fs-stall{{ $s->is_active ? '' : ' is-off' }}" href="{{ route('admin.pos.stalls.show', $s) }}">
                 <span class="fs-stall__top"><strong>{{ $s->name }}</strong><em class="{{ $r ? 'is-open' : '' }}">{{ !$s->is_active ? 'বন্ধ' : ($r ? 'রেজিস্টার খোলা' : 'রেজিস্টার খোলা নেই') }}</em></span>
                 <span class="fs-stall__sub">{{ $s->address ?: '' }}@if($s->open_from){{ $s->address ? ' · ' : '' }}{{ Bn::date($s->open_from) }}@if($s->open_to) – {{ Bn::date($s->open_to) }}@endif @endif</span>
-                <span class="fs-stall__nums"><span><b>৳@bn($t->net ?? 0)</b>আজ বিক্রি</span><span><b>@bn($t->bills ?? 0)</b>বিল</span><span><b>@bn((int) $s->units)</b>কপি আছে</span></span>
+                <span class="fs-stall__nums"><span><b>৳@bn($t->net ?? 0)</b>আজ বিক্রি</span><span><b>@bn($t->bills ?? 0)</b>বিল</span><span><b>@bn((int) $s->units + $own)</b>কপি আছে</span></span>
                 <span class="fs-stall__who">{{ ($people[$s->id] ?? collect())->map(fn ($p) => $p->user?->name)->implode(', ') ?: 'আজ কেউ বসানো নেই' }}</span>
                 @if($r)<span class="fs-stall__who">খুলেছেন {{ $r->user?->name ?? '—' }}, {{ Bn::text($r->created_at->format('h:i')) }} · ড্রয়ারে ৳@bn((float) $r->current_cash)</span>@endif
             </a>

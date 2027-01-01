@@ -42,6 +42,8 @@ class FairStallController extends Controller
 
         return view('admin.pos.stalls', [
             'stalls' => $stalls, 'open' => $open,
+            // Idea's own books are at every stall without being sent
+            'own' => array_sum(array_intersect_key(FairStall::ownFree(), PosTerminal::whereOwn(PosTerminal::shelf()->without(['category', 'authorLink', 'authors', 'publisher']))->pluck('id', 'id')->all())),
             'sales' => PosSale::query()->toBase()->join('pos_registers', 'pos_registers.id', '=', 'pos_sales.register_id')->whereDate('pos_sales.created_at', today())->where('pos_sales.status', '<>', 'voided')
                 ->groupBy('pos_registers.location_id')->selectRaw('pos_registers.location_id AS place, COUNT(*) AS bills, SUM(pos_sales.total) AS net')->get()->keyBy('place'),
             'people' => PosPosting::onDay(today())->with('user:id,name')->get()->groupBy('location_id'),
@@ -58,7 +60,7 @@ class FairStallController extends Controller
         $stall = Location::create($this->stallData($request) + ['code' => Location::nextCode('showroom'), 'type' => 'showroom', 'is_central' => false, 'is_active' => true]);
         $this->log->log('fair_stall', "Stall '{$stall->name}' made");
 
-        return redirect()->route('admin.pos.stalls.show', $stall)->with('success', 'স্টল তৈরি হয়েছে। এখন বই পাঠান ও সেলার বসান।');
+        return redirect()->route('admin.pos.stalls.show', $stall)->with('success', 'স্টল তৈরি হয়েছে। আইডিয়া প্রকাশনের বই এসে গেছে। এখন সেলার বসান, অন্য প্রকাশনীর বই থাকলে পাঠান।');
     }
 
     public function update(Request $request, int $stall): RedirectResponse
@@ -84,6 +86,7 @@ class FairStallController extends Controller
         $away = Inventory::where('location_id', '<>', $central->id)->selectRaw('book_id, SUM(quantity) AS n')->groupBy('book_id')->pluck('n', 'book_id');
         $books = PosTerminal::shelf()->select(PosTerminal::BOOK_COLUMNS)->orderBy('title')->get()->map(fn (Book $b) => (object) [
             'id' => $b->id, 'title' => $b->title, 'author' => $b->author_name, 'code' => $b->idea_serial_no ?: $b->isbn, 'q' => PosTerminal::book($b)['q'],
+            'own' => $b->is_idea_prokashon, 'pub' => $b->is_idea_prokashon ? PosTerminal::OWN_NAME : ($b->publisher?->name ?? 'অন্যান্য'),
             // what the shop has and no other place holds lies in the warehouse
             'store' => max(0, (int) $b->stock_quantity - (int) ($away[$b->id] ?? 0)), 'here' => (int) ($here[$b->id] ?? 0),
         ])->sortBy(fn ($b) => [$b->here > 0 ? 0 : 1, $b->store > 0 ? 0 : 1])->values();
@@ -91,7 +94,7 @@ class FairStallController extends Controller
         $register = PosRegister::where('status', 'open')->where('location_id', $place->id)->with('user:id,name')->latest('id')->first();
 
         return view('admin.pos.stall', [
-            'stall' => $place, 'books' => $books, 'register' => $register, 'canPost' => auth()->user()->isAdmin(),
+            'stall' => $place, 'own' => $books->where('own', true)->sortBy(fn ($b) => $b->store + $b->here > 0 ? 0 : 1)->values(), 'books' => $books->where('own', false)->values(), 'register' => $register, 'canPost' => auth()->user()->isAdmin(),
             'postings' => PosPosting::where('location_id', $place->id)->with('user:id,name,phone')->orderByDesc('to_on')->orderBy('from_on')->limit(100)->get(),
             'sellers' => $this->sellers(),
             'registers' => PosRegister::where('location_id', $place->id)->with(['user:id,name', 'closedByUser:id,name'])->latest('id')->limit(40)->get(),

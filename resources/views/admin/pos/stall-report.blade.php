@@ -123,8 +123,8 @@
                         @unless($mine)
                         <div class="d-flex gap-2 no-print">
                             <a href="{{ \App\Support\FairStall::ready() && $place->type !== 'warehouse' ? route('admin.pos.stalls.show', $place) : route('admin.inventory.transfers') }}" class="btn btn-light border btn-sm text-nowrap">বই পাঠান</a>
-                            @if($shelf->isNotEmpty())
-                                <form method="POST" action="{{ route('admin.pos.stall-report.return') }}" onsubmit="return confirm('স্টলের সব বাকি বই মূল গুদামে ফেরত যাবে। ঠিক আছে?')">
+                            @if($sent)
+                                <form method="POST" action="{{ route('admin.pos.stall-report.return') }}" onsubmit="return confirm('স্টলে পাঠানো সব বাকি বই মূল গুদামে ফেরত যাবে। ঠিক আছে?')">
                                     @csrf
                                     <input type="hidden" name="stall" value="{{ $stall }}">
                                     <button class="btn btn-dark btn-sm text-nowrap">সব গুদামে ফেরত</button>

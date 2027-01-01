@@ -31,6 +31,9 @@
 .fs-bar h3 { margin: 0; }
 .fs-bar input[type=search] { flex: 1 1 220px; max-width: 420px; }
 .fs-scroll { max-height: 60vh; overflow-y: auto; }
+.fs-scroll--half { max-height: 46vh; }
+.fs-bar .form-select { flex: 0 1 220px; }
+.fs-bar .fs-now { vertical-align: middle; }
 .fs-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--bs-body-bg, #fff); font-size: .78rem; }
 .fs-foot { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; justify-content: flex-end; padding-top: .9rem; }
 .fs-foot span { margin-right: auto; font-weight: 700; }

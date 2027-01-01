@@ -273,13 +273,13 @@ class PosTerminal
         return $no;
     }
 
-    /** book id => copies on the open register's stall shelf, or null when the counter sells from the warehouse. Once per request. */
+    /** book id => copies the open register's stall can sell (FairStall::shelf), or null when the counter sells from the warehouse. Once per request. */
     public static function stallStock(): ?array
     {
         $bag = request()->attributes;
         if (! $bag->has('pos.shelf')) {
             $stall = self::openRegister()?->stallLocationId() ?? FairStall::mine()?->location_id;
-            $bag->set('pos.shelf', $stall ? BookStock::at($stall) : null);
+            $bag->set('pos.shelf', $stall ? FairStall::shelf($stall) : null);
         }
 
         return $bag->get('pos.shelf');

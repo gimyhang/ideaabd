@@ -118,6 +118,10 @@ class StockToolsTest extends TestCase
         $central = $svc->ensureCentralWarehouse();
         $stall = Location::create(['name' => 'বইমেলা স্টল ২৪১', 'code' => 'BM241', 'type' => 'showroom', 'is_central' => false, 'is_active' => true]);
         $book = $this->book('মেলার বই', 50);
+        foreach ([1] as $n) {
+            \Illuminate\Support\Facades\DB::table('publishers')->insertOrIgnore(['id' => 70 + $n, 'name' => 'প্রকাশনী ' . $n, 'slug' => 'pub-' . $n]);
+        }
+        $book->forceFill(['publisher_id' => 71])->save();   // Idea's own books need no sending (FairStallTest)
         Inventory::create(['book_id' => $book->id, 'location_id' => $central->id, 'quantity' => 40, 'min_alert_quantity' => 5]);
         Inventory::create(['book_id' => $book->id, 'location_id' => $stall->id, 'quantity' => 10, 'min_alert_quantity' => 0]);
         $at = fn (Location $l) => (int) Inventory::where('book_id', $book->id)->where('location_id', $l->id)->value('quantity');

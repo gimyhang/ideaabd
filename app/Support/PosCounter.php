@@ -60,7 +60,7 @@ final class PosCounter
         }
 
         $total = (int) $book->stock_quantity;
-        $stock = ($ctx['stall'] ?? null) ? (int) (BookStock::at($ctx['stall'], [$book->id])[$book->id] ?? 0) : $total;
+        $stock = ($ctx['stall'] ?? null) ? (int) (FairStall::shelf($ctx['stall'], [$book->id])[$book->id] ?? 0) : $total;
         if ($stock < $qty && !$ctx['offline']) {
             if ($ctx['strict']) {
                 throw new \DomainException("‘{$book->title}’ স্টলে আছে " . Bn::num(max(0, $stock)) . ' কপি। বাকিটা প্রি-অর্ডারে নিন।');
@@ -122,7 +122,7 @@ final class PosCounter
             ->filter(fn ($b) => in_array($want, [PosTerminal::fold($b->title), PosTerminal::fold($b->title_en)], true)
                 || in_array($code, array_filter(array_map(fn ($c) => str_replace([' ', '-'], '', PosTerminal::fold((string) $c)), [$b->isbn, $b->sku, $b->idea_serial_no])), true));
         if ($books->count() > 1) {
-            $here = $place ? BookStock::at($place, $books->pluck('id')->all()) : $books->pluck('stock_quantity', 'id')->all();
+            $here = $place ? FairStall::shelf($place, $books->pluck('id')->all()) : $books->pluck('stock_quantity', 'id')->all();
             $books = $books->sortByDesc(fn ($b) => (int) ($here[$b->id] ?? 0) > 0);
         }
 
@@ -276,7 +276,7 @@ final class PosCounter
                     continue;
                 }
                 $book = Book::withoutGlobalScopes()->lockForUpdate()->find($i['id']);
-                if ($strict && $place && (BookStock::at($place, [(int) $i['id']])[(int) $i['id']] ?? 0) < (int) $i['quantity']) {
+                if ($strict && $place && (FairStall::shelf($place, [(int) $i['id']])[(int) $i['id']] ?? 0) < (int) $i['quantity']) {
                     throw new \DomainException("‘{$i['title']}’ এখনো স্টলে আসেনি।");
                 }
                 $lines[$n]['taken'] = $book ? self::take($book, (int) $i['quantity'], $place, 'প্রি-অর্ডার ডেলিভারি ' . $sale->receipt_no, $id) : 0;
