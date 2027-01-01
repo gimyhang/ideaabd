@@ -10,7 +10,6 @@
 <section class="s3d-card sd-daily" style="--c:#0f766e" id="dailySales">
     <h3>এ মাসের বিক্রি{{ $on && $pay['target'] > 0 ? ' ও টার্গেট' : '' }}</h3>
     <div class="s3d-stats">
-        <div class="s3d-stat"><small>আজ মোট বিক্রি</small><b>৳{{ Bn::num($daily['today']) }}</b></div>
         <div class="s3d-stat"><small>এ মাসে মোট বিক্রি</small><b>৳{{ Bn::num($daily['total']) }}</b></div>
         @if($on)
             @if($waits)
@@ -35,9 +34,8 @@
         </div>
     @endif
     @if($rows)
-        @foreach([array_slice($rows, 0, 7), array_slice($rows, 7)] as $part)
-            @continue(!$part)
-            @if($loop->index)<details class="mt-2"><summary class="small fw-semibold">আগের {{ Bn::num(count($part)) }} দিন</summary>@endif
+        @foreach([$rows] as $part)
+            <details class="mt-2"><summary class="small fw-semibold">দিনের হিসাব</summary>
             <table class="sd-daily-table">
                 <thead><tr><th scope="col">তারিখ</th><th scope="col">সেদিনের বিক্রি</th><th scope="col">মাসের মোট</th>@if($on)<th scope="col">{{ $waits ? 'সম্ভাব্য' : 'জমা' }} কমিশন</th>@endif</tr></thead>
                 <tbody>
@@ -46,7 +44,7 @@
                     @endforeach
                 </tbody>
             </table>
-            @if($loop->index)</details>@endif
+            </details>
         @endforeach
     @endif
 </section>

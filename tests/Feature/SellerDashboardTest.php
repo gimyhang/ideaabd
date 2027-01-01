@@ -126,7 +126,7 @@ class SellerDashboardTest extends TestCase
         $html = $this->page($seller);
 
         $this->assertSame([$this->taka(100), Bn::num(1) . 'টি বিল'], $this->tile($html, 'আজ'));
-        $this->assertSame($this->taka(300), $this->tile($html, 'এ মাস')[0]);
+        $this->assertStringContainsString('<small>এ মাসে মোট বিক্রি</small><b>' . $this->taka(300) . '</b>', $html);
         $this->assertSame($this->taka(700), $this->tile($html, 'মোট বিক্রি')[0]);
     }
 
@@ -270,7 +270,9 @@ class SellerDashboardTest extends TestCase
         foreach (['/seller/dashboard' . $of, '/seller/bills' . $of, '/seller/customers' . $of, '/seller/accounts' . $of, '/seller/bills/create' . $of, '/seller/bills/' . $bill->id] as $url) {
             $html = $this->actingAs($admin)->get($url)->assertOk()->getContent();
             $this->assertStringContainsString('রহিম বুকশপ', $html, $url);
-            foreach (['/seller/bills', '/seller/customers', '/seller/accounts', '/seller/bills/create', '/seller/dashboard'] as $menu) {
+            // pages of one kind are tabs of each other: customers beside the bills, accounts beside the money
+            $beside = str_contains($url, 'accounts') ? ['/seller/accounts'] : (preg_match('~/seller/(bills|customers)(\?|/\d)~', $url) ? ['/seller/customers'] : []);
+            foreach (['/seller/bills', '/seller/money', '/seller/bills/create', '/seller/dashboard', ...$beside] as $menu) {
                 $this->assertStringContainsString($menu . '?seller_id=' . $rahim->id . '"', $html, "$url: menu $menu lost the seller");
             }
             foreach (["/admin/registrations/{$rahim->id}/pay", "/admin/seller-ledger/{$rahim->id}", "/admin/registrations/{$rahim->id}"] as $link) {

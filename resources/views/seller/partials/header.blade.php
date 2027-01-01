@@ -58,13 +58,27 @@
     $fair = !$helper && $me?->hasPermission('pos.operate') && ($asAdmin ? (!$owner || !$isRep || $owner->isApproved()) : $me?->role === 'seller' && $me->isApproved());
     $quick = $fair ? [] : array_slice(array_values(array_filter($nav, fn ($n) => !$n[6])), 0, 4);
     $here = collect($nav)->firstWhere(5, true);
-    $groupOf = fn (string $r) => match (true) {
-        in_array($r, ['subadmin.dashboard', 'subadmin.quick', 'subadmin.bills.create', 'subadmin.bills.index', 'subadmin.customers'], true) => 'বিক্রি ও বিল',
-        in_array($r, ['subadmin.books', 'subadmin.stock', 'subadmin.shop'], true) => 'বই ও দোকান',
-        in_array($r, ['subadmin.money', 'subadmin.accounts', 'subadmin.pay', 'subadmin.ledger', 'admin.registrations.pay', 'admin.seller-ledger.show', 'admin.seller-ledger.index'], true) => 'টাকা ও হিসাব',
-        default => 'অন্যান্য',
+    // Pages of one kind share one key in the menu; on the page itself they stand side by side as tabs.
+    $familyOf = fn (string $r) => match (true) {
+        in_array($r, ['subadmin.bills.index', 'subadmin.customers'], true) => ['বিল ও ক্রেতা', 'fa-file-invoice-dollar', 'indigo'],
+        in_array($r, ['subadmin.books', 'subadmin.stock', 'subadmin.shop'], true) => ['বই ও দোকান', 'fa-book', 'teal'],
+        in_array($r, ['subadmin.money', 'subadmin.accounts', 'subadmin.pay', 'subadmin.ledger'], true) => ['টাকা ও হিসাব', 'fa-sack-dollar', 'amber'],
+        in_array($r, ['subadmin.goals', 'subadmin.reports', 'subadmin.field', 'subadmin.office'], true) => ['কাজ ও অফিস', 'fa-briefcase', 'rose'],
+        default => null,
     };
-    $groups = collect($nav)->groupBy(fn ($n) => $groupOf($n[0]));
+    $menu = [];
+    $tabs = [];
+    $nav = collect($nav)->sortBy(fn ($n) => array_search($n[0], ['subadmin.dashboard', 'subadmin.quick', 'subadmin.bills.create', 'subadmin.bills.index', 'subadmin.customers'], true) === false ? 9 : 1)->values()->all();   // selling first
+    foreach ($nav as $n) {
+        $family = $familyOf($n[0]);
+        $menu[$family[0] ?? $n[3]]['links'][] = $n;
+        $menu[$family[0] ?? $n[3]]['look'] = $family ?? [$n[3], $n[2], $n[4]];
+    }
+    foreach ($menu as $m) {
+        if (count($m['links']) > 1 && collect($m['links'])->contains(5, true)) {
+            $tabs = $m['links'];
+        }
+    }
     $person = $helper ?: ($owner ?? $me);
     $photo = $person?->avatar_url;
     // the administrator can jump to another seller from any of these pages
@@ -74,7 +88,7 @@
 <link rel="stylesheet" href="{{ asset('css/seller-panel.css') }}?v={{ @filemtime(public_path('css/seller-panel.css')) ?: 1 }}">
 <link rel="stylesheet" href="{{ asset('css/seller-3d.css') }}?v={{ @filemtime(public_path('css/seller-3d.css')) ?: 1 }}">
 <link rel="stylesheet" href="{{ asset('css/seller-mobile.css') }}?v={{ @filemtime(public_path('css/seller-mobile.css')) ?: 1 }}">
-<script>document.body.classList.add('sp-on'{!! request()->routeIs('subadmin.dashboard') ? ", 'sp-home'" : '' !!});</script>
+<script>document.body.classList.add('sp-on'{!! request()->routeIs('subadmin.dashboard') ? ", 'sp-home'" : '' !!}{!! $asAdmin ? ", 'sp-admin'" : '' !!});</script>
 
 <header class="sp-head">
     <div class="sp-head-top">
@@ -113,16 +127,13 @@
                 <a href="{{ route('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="fas fa-gauge-high me-1"></i>এডমিন</a>
             @endif
         </div>
-        @if($groups->isNotEmpty())
+        @if($menu)
             <details class="sp-menu" id="spMenu">
                 <summary><span class="sp-face">@if($photo)<img src="{{ $photo }}" alt="" width="40" height="40" onerror="this.remove()">@endif<b aria-hidden="true">{{ mb_substr(trim((string) $person?->name), 0, 1) }}</b></span><span>মেনু</span><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
-                <nav class="sp-drop" aria-label="বিক্রেতার মেনু">
-                    @foreach($groups as $title => $links)
-                        <div><small>{{ $title }}</small>
-                            @foreach($links as [$route, $params, $icon, $label, $tone, $active])
-                                <a href="{{ route($route, $params) }}" class="sp-key--{{ $tone }}{{ $active ? ' active' : '' }}" @if($active) aria-current="page" @endif><span class="sp-key-icon"><i class="fas {{ $icon }}"></i></span>{{ $label }}</a>
-                            @endforeach
-                        </div>
+                <nav class="sp-drop sp-drop--flat" aria-label="বিক্রেতার মেনু">
+                    @foreach($menu as ['links' => $links, 'look' => [$label, $icon, $tone]])
+                        @php $one = count($links) === 1; $active = collect($links)->contains(5, true); @endphp
+                        <a href="{{ route($links[0][0], $links[0][1]) }}" class="sp-key--{{ $one ? $links[0][4] : $tone }}{{ $active ? ' active' : '' }}" @if($active) aria-current="{{ $one ? 'page' : 'true' }}" @endif><span class="sp-key-icon"><i class="fas {{ $one ? $links[0][2] : $icon }}"></i></span>{{ $one ? $links[0][3] : $label }}</a>
                     @endforeach
                 </nav>
             </details>
@@ -133,7 +144,7 @@
         <div class="sp-bar">
             @if($fair)
                 <a href="{{ route('admin.pos.index') }}" class="sp-fair"><i class="fas fa-cash-register" aria-hidden="true"></i>বইমেলার বিল</a>
-                @if($here)<span class="sp-here"><i class="fas {{ $here[2] }}" aria-hidden="true"></i>{{ $here[3] }}</span>@endif
+                @if($here && !$tabs)<span class="sp-here"><i class="fas {{ $here[2] }}" aria-hidden="true"></i>{{ $here[3] }}</span>@endif
             @else
                 <nav class="sp-nav sp-nav-3d" aria-label="বেশি লাগে">
                     @foreach($quick as [$route, $params, $icon, $label, $tone, $active])
@@ -144,6 +155,11 @@
         </div>
     @endif
 </header>
+@if($tabs)
+    <nav class="sp-kin" aria-label="এই অংশের পাতা">
+        @foreach($tabs as [$route, $params, , $label, , $active])<a href="{{ route($route, $params) }}" @class(['active' => $active]) @if($active) aria-current="page" @endif>{{ $label }}</a>@endforeach
+    </nav>
+@endif
 {{-- on a phone: the keys used most, always under the thumb --}}
 @php
     $has = fn (string $r) => collect($nav)->first(fn ($n) => $n[0] === $r && !isset($n[1]['payment_status']));

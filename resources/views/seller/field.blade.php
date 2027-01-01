@@ -14,7 +14,7 @@
                 <p class="mb-0"><b>{{ SellerAttendance::STATUSES[$today->status] ?? $today->status }}</b>@if($today->checked_at) · {{ $time($today->checked_at) }}@endif @if($today->place) · <a target="_blank" rel="noopener noreferrer" href="{{ $map($today->place) }}">জায়গা দেখুন</a>@endif</p>
             @else
                 <form method="POST" action="{{ route('subadmin.field.check-in') }}" data-place>@include('seller.partials.own')<input type="hidden" name="place"><button class="s3d-btn s3d-btn--green w-100 py-3">হাজিরা দিন</button></form>
-                <small class="text-muted">সময়ের সঙ্গে আপনি কোথায় আছেন সেটিও অফিস দেখবে। ফোন অনুমতি চাইলে দিন।</small>
+                <small class="text-muted">অফিস সময় ও আপনার অবস্থান দেখবে।</small>
             @endif
             <p class="small mt-3 mb-0">এ মাসে উপস্থিত {{ Bn::num($attendance['present']) }}, দেরি {{ Bn::num($attendance['late']) }}, অনুপস্থিত {{ Bn::num($attendance['absent']) }} দিন</p>
         </section>

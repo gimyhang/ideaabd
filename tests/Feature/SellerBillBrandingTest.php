@@ -139,7 +139,7 @@ class SellerBillBrandingTest extends TestCase
         }
 
         $accounts = $this->actingAs($seller)->get('/seller/accounts')->assertOk()->getContent();
-        foreach (['>বিল নং</th>', '>গ্রাহক</th>', '>অবস্থা</th>'] as $label) {
+        foreach (['>গ্রাহক</th>', '>অবস্থা</th>'] as $label) {
             $this->assertStringContainsString($label, $accounts);
         }
 

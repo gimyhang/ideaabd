@@ -51,7 +51,7 @@
                     <div class="d-flex flex-wrap gap-2 align-items-center mt-3">
                         <button type="button" class="s3d-btn s3d-btn--slate s3d-btn--sm" id="countStart">মাস শেষের গোনা</button>
                         <button class="s3d-btn s3d-btn--green s3d-btn--sm" data-count hidden>গোনা জমা দিন</button>
-                        <small class="text-muted" data-count hidden>হাতে নিয়ে গুনে লিখুন। খালি রাখলে সেই বই গোনা হয়নি ধরা হবে।</small>
+                        <small class="text-muted" data-count hidden>খালি রাখলে গোনা হয়নি ধরা হবে।</small>
                     </div>
                 @endunless
             </form>

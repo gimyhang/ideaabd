@@ -71,26 +71,23 @@
             <span class="sp-label">আজ</span>
             <span class="sp-value">৳@bn($stats->today_sales)</span>
             <span class="sp-sub">@bn($stats->today_bills)টি বিল</span>
+            @if($dayDelta)
             <div class="sd-today-foot">
-                @if($dayDelta)
                     <span class="sd-delta sd-{{ $dayDelta[0] }}"><i class="fas fa-arrow-{{ $dayDelta[0] === 'up' ? 'up' : 'down' }}"></i> {{ $dayDelta[1] }}</span>
                     <span>গতকাল এই সময়ের তুলনায়</span>
-                @else
-                    <span>গতকাল এই সময় পর্যন্ত বিক্রি ছিল না</span>
-                @endif
             </div>
-            @if($atCounter->today > 0)<div class="sd-today-foot">এর মধ্যে কাউন্টারে <b>৳@bn($atCounter->today)</b></div>@endif
-            <div class="sd-today-foot">আজ আদায় <b>৳@bn($stats->today_paid)</b></div>
-            <div class="sd-today-foot">হাতে নগদ <b>৳@bn($cashInHand)</b></div>
-            @if($atCounter->today > 0)<div class="sd-today-foot">কাউন্টারের টাকা রেজিস্টারে, হাতে নগদে ধরা নেই</div>@endif
+            @endif
+            <div class="sd-mini">
+                <span>আজ আদায় <b>৳@bn($stats->today_paid)</b></span>
+                <span>হাতে নগদ <b>৳@bn($cashInHand)</b></span>
+                @if($atCounter->today > 0)<span title="এই টাকা রেজিস্টারে থাকে, হাতে নগদে ধরা নেই">এর মধ্যে কাউন্টারে <b>৳@bn($atCounter->today)</b><small>রেজিস্টারে জমা</small></span>@endif
+            </div>
         </section>
 
-        <section class="sd-chart-card">
+        <details class="sd-chart-card sp-fold" data-fold open>
+            <summary><h2>গত ৩০ দিন</h2><b>৳@bn($sum30)</b></summary>
             <div class="sd-chart-head">
-                <div>
-                    <h2>গত ৩০ দিনের বিক্রি</h2>
-                    <div class="sd-chart-sum">৳@bn($sum30) <span>· @bn($bills30)টি বিল</span></div>
-                </div>
+                <div class="sd-chart-note">@bn($bills30)টি বিল</div>
                 @if($peak && $peak['sales'] > 0)
                     <div class="sd-chart-note">সেরা দিন <b>{{ $bd($peak['date']) }}</b> · ৳@bn($peak['sales'])</div>
                 @endif
@@ -118,19 +115,66 @@
                 <div class="sd-xlab"><span>{{ $bd($days[0]['date']) }}</span><span>{{ $bd($days[15]['date']) }}</span><span>আজ</span></div>
                 <div class="sd-tip" hidden></div>
             </div>
-        </section>
+        </details>
     </div>
 
     @if($daily)
         @include('seller.partials.daily')
     @endif
 
+    {{-- Feature keys: everything a seller does, one click away --}}
+    @php
+        $billScope = $sellerId ? ['seller_id' => $sellerId] : [];
+        $ready = \App\Support\SellerRules::ready() && (!$isAdmin || $sellerId);   // an administrator picks a seller first
+        $features = array_merge([
+            ['green',  'fa-plus',                 'নতুন বিল',        route('subadmin.bills.create', $billScope)],
+        ], !$ready ? [] : [
+            ['rose',   'fa-bolt',                 'দ্রুত বিক্রি',      route('subadmin.quick', $billScope)],
+        ], [
+            ['indigo', 'fa-file-invoice-dollar',  'সব বিল',          route('subadmin.bills.index', $billScope)],
+            ['rose',   'fa-hand-holding-dollar',  'বকেয়া আদায়',     route('subadmin.bills.index', $billScope + ['payment_status' => 'due'])],
+            ['cyan',   'fa-users',                'ক্রেতার তালিকা',   route('subadmin.customers', $billScope)],
+        ], !$ready ? [] : [
+            ['blue',   'fa-book',                 'বইয়ের তালিকা',    route('subadmin.books', $billScope)],
+            ['teal',   'fa-boxes-stacked',        'স্টক',            route('subadmin.stock', $billScope)],
+            ['violet', 'fa-store',                'অনলাইন দোকান',   route('subadmin.shop', $billScope)],
+            ['amber',  'fa-sack-dollar',          'আমার টাকা',       route('subadmin.money', $billScope)],
+        ], $isAdmin ? [] : [
+            ['green',  'fa-money-check-dollar',   'বেতন',            route('subadmin.pay')],
+        ], !$isSeller || $isAdmin ? [] : [
+            ['indigo', 'fa-scale-balanced',       'আয়-ব্যয়',         route('subadmin.ledger')],
+        ], [
+            ['amber',  'fa-wallet',               'হিসাব',           route('subadmin.accounts', $billScope)],
+        ], !$ready ? [] : [
+            ['cyan',   'fa-chart-column',         'রিপোর্ট',          route('subadmin.reports', $billScope)],
+            ['rose',   'fa-trophy',               'লক্ষ্য',           route('subadmin.goals', $billScope)],
+            ['teal',   'fa-location-dot',         'মাঠের কাজ',       route('subadmin.field', $billScope)],
+            ['slate',  'fa-comments',             'অফিস',            route('subadmin.office', $billScope)],
+        ], [
+            ['blue',   'fa-file-arrow-down',      'বিল ডাউনলোড',     route('subadmin.bills.export', $billScope)],
+            ['teal',   'fa-id-card',              'প্রোফাইল',        $isAdmin ? ($sellerId ? route('admin.registrations.show', $sellerId) : route('admin.registrations.sellers')) : route('my-account', ['tab' => 'kyc'])],
+            $isAdmin
+                ? ['slate', 'fa-scale-balanced', 'সবার আয়-ব্যয়', route('admin.seller-ledger.index')]
+                : ['slate', 'fa-headset', 'সহায়তা', $ready ? route('subadmin.office') . '#tickets' : route('contact')],
+        ]);
+    @endphp
+    <nav class="sd-features" aria-label="দ্রুত কাজ">
+        @foreach($features as [$tone, $icon, $title, $href])
+            <a href="{{ $href }}" class="sd-feature sd-feature--{{ $tone }}">
+                <span class="sd-feature-icon"><i class="fas {{ $icon }}"></i></span>
+                <span class="sd-feature-text"><b>{{ $title }}</b></span>
+            </a>
+        @endforeach
+    </nav>
+
     {{-- Numbers --}}
     @php
         $ranges = ['সব' => [null, null], 'আজ' => [now(), now()], '৭ দিন' => [now()->subDays(6), now()], 'এ মাস' => [now()->startOfMonth(), now()], 'গত মাস' => [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()]];
         $keep = $sellerId ? ['seller_id' => $sellerId] : [];
     @endphp
-    <div class="sd-range" id="numbers">
+    <details class="sp-fold sd-numbers" id="numbers" data-fold="{{ $from ? 'keep' : '' }}" open>
+    <summary><h2>{{ $from ? 'বাছাই করা সময়' : 'মোট হিসাব' }}</h2><b>৳@bn($period->sales)</b></summary>
+    <div class="sd-range">
         <div class="sb-pills" role="group" aria-label="সময়">
             @foreach($ranges as $label => [$f, $t])
                 @php [$f, $t] = [$f?->toDateString(), $t?->toDateString()]; @endphp
@@ -161,25 +205,22 @@
             <span class="sp-value {{ $period->due > 0 ? 'text-danger' : '' }}">৳@bn($period->due)</span>
             <span class="sp-sub">@bn($period->open_bills)টি অপরিশোধিত বিল</span>
         </div>
+        @if(!$daily)
         <div class="sp-tile">
             <span class="sp-label">এ মাস</span>
             <span class="sp-value">৳@bn($stats->month_sales)</span>
-            <span class="sp-sub">চলতি মাস</span>
             @if($monthDelta)
                 <span class="sd-delta sd-{{ $monthDelta[0] }} sd-delta-sm"><i class="fas fa-arrow-{{ $monthDelta[0] === 'up' ? 'up' : 'down' }}"></i> {{ $monthDelta[1] }} গত মাসের এ সময়ের তুলনায়</span>
             @endif
         </div>
+        @endif
         <div class="sp-tile">
             <span class="sp-label">বিক্রিত কপি</span>
             <span class="sp-value">@bn($itemsSold)</span>
             <span class="sp-sub">{{ $from ? 'বাছাই করা সময়ে' : 'সব বিল মিলিয়ে' }}</span>
         </div>
-        <div class="sp-tile">
-            <span class="sp-label">হাতে নগদ</span>
-            <span class="sp-value {{ $cashInHand < 0 ? 'text-danger' : '' }}">৳@bn($cashInHand)</span>
-            <span class="sp-sub">অফিসে জমা দেওয়া বাকি</span>
-        </div>
     </div>
+    </details>
 
     {{-- Salary / commission: the seller reads it, only the admin sets it --}}
     @if($isSeller)
@@ -187,7 +228,7 @@
         @if($shopLink)
             <section class="s3d-card sd-link" style="--c:#0891b2">
                 <h3>{{ $profile->id === auth()->id() ? 'আপনার অনলাইন লিংক' : 'সেলারের অনলাইন লিংক' }}</h3>
-                <p class="small mb-2">এই লিংকে ঢুকে ৩০ দিনের মধ্যে কেউ অনলাইনে অর্ডার করলে, ডেলিভারি ও পরিশোধের পর সেটি কমিশনের হিসাবে যোগ হয়।</p>
+                <p class="small mb-2">এই লিংক থেকে ৩০ দিনের মধ্যে অর্ডার হলে {{ $profile->id === auth()->id() ? 'আপনার' : 'সেলারের' }} নামে যোগ হয়।</p>
                 <div class="d-flex flex-wrap gap-2">
                     <input type="text" class="form-control" id="shopLink" value="{{ $shopLink }}" readonly aria-label="অনলাইন লিংক">
                     <button type="button" class="s3d-btn s3d-btn--blue s3d-btn--sm" id="copyLink">কপি করুন</button>
@@ -210,50 +251,11 @@
             </div>
             <div class="sd-profile-body">
                 <h2>দোকানের প্রোফাইল সম্পূর্ণ করুন</h2>
-                <p>বাকি আছে:
-                    @foreach($completion['missing'] as $label)
-                        <span class="sd-chip">{{ $itemBn[$label] ?? $label }}</span>
-                    @endforeach
-                </p>
+                <p>{{ collect($completion['missing'])->map(fn ($label) => $itemBn[$label] ?? $label)->implode(', ') }}</p>
             </div>
-            <a href="{{ route('my-account', ['tab' => 'kyc']) }}" class="s3d-btn s3d-btn--amber">এখনই পূরণ করুন</a>
+            <a href="{{ route('my-account', ['tab' => 'kyc']) }}" class="s3d-btn s3d-btn--amber s3d-btn--sm">পূরণ করুন</a>
         </section>
     @endif
-
-    {{-- Feature keys: everything a seller does, one click away --}}
-    @php
-        $billScope = $sellerId ? ['seller_id' => $sellerId] : [];
-        $ready = \App\Support\SellerRules::ready() && (!$isAdmin || $sellerId);   // an administrator picks a seller first
-        $features = array_merge(!$ready ? [] : [
-            ['green',  'fa-bolt',         'দ্রুত বিক্রি',     'মোবাইলে, ইন্টারনেট ছাড়াও',  route('subadmin.quick', $billScope)],
-            ['blue',   'fa-book',         'বইয়ের তালিকা',    'সব বই, আজকের দাম ও স্টক',    route('subadmin.books', $billScope)],
-            ['amber',  'fa-boxes-stacked', 'হাতের স্টক',     'বই চাওয়া, ফেরত ও গোনা',    route('subadmin.stock', $billScope)],
-            ['indigo', 'fa-wallet',       'আমার টাকা',      'পে-স্লিপ, নগদ ও খরচ',      route('subadmin.money', $billScope)],
-            ['violet', 'fa-store',        'অনলাইন দোকান',   'লিংক, পোস্টার ও অর্ডার',    route('subadmin.shop', $billScope)],
-            ['rose',   'fa-trophy',       'লক্ষ্য ও র‍্যাংকিং', 'ব্যাজ ও প্রতিযোগিতা',   route('subadmin.goals', $billScope)],
-            ['cyan',   'fa-chart-column', 'রিপোর্ট',         'দিন, বই, এলাকা, মাধ্যম',    route('subadmin.reports', $billScope)],
-            ['teal',   'fa-location-dot', 'মাঠের কাজ',      'হাজিরা, ভিজিট ও ছুটি',     route('subadmin.field', $billScope)],
-            ['slate',  'fa-comments',     'অফিস',           'চ্যাট, প্রশিক্ষণ ও ডিভাইস', route('subadmin.office', $billScope)],
-        ], [
-            ['green',  'fa-users',                'ক্রেতার তালিকা',  'কে কত কিনেছেন, কত বাকি', route('subadmin.customers', $billScope)],
-            ['indigo', 'fa-file-invoice-dollar',  'সব বিল',        Bn::num($stats->bills) . 'টি বিল',     route('subadmin.bills.index', $billScope)],
-            ['rose',   'fa-hand-holding-dollar',  'বকেয়া আদায়',   '৳' . Bn::num($stats->due) . ' বাকি',  route('subadmin.bills.index', $billScope + ['payment_status' => 'due'])],
-            ['amber',  'fa-wallet',               'হিসাব-নিকাশ',    'আয়, আদায় ও লেজার',      route('subadmin.accounts', $billScope)],
-            ['cyan',   'fa-file-arrow-down',      'বিল ডাউনলোড',    'এক্সেলে খোলার মতো CSV',  route('subadmin.bills.export', $billScope)],
-            ['teal',   'fa-id-card',              'দোকানের প্রোফাইল', $completion ? 'প্রোফাইল ' . Bn::num($completion['percent']) . '% পূর্ণ' : 'তথ্য ও কাগজপত্র', $isAdmin ? ($sellerId ? route('admin.registrations.show', $sellerId) : route('admin.registrations.sellers')) : route('my-account', ['tab' => 'kyc'])],
-            $isAdmin
-                ? ['slate', 'fa-scale-balanced', 'সব সেলারের আয়-ব্যয়', 'মাসভিত্তিক তুলনা ও CSV', route('admin.seller-ledger.index')]
-                : ['slate',  'fa-headset',              'সহায়তা',        'প্রশ্ন বা সমস্যা জানান',  $ready ? route('subadmin.office') . '#tickets' : route('contact')],
-        ]);
-    @endphp
-    <nav class="sd-features" aria-label="দ্রুত কাজ">
-        @foreach($features as [$tone, $icon, $title, $sub, $href])
-            <a href="{{ $href }}" class="sd-feature sd-feature--{{ $tone }}">
-                <span class="sd-feature-icon"><i class="fas {{ $icon }}"></i></span>
-                <span class="sd-feature-text"><b>{{ $title }}</b><small>{{ $sub }}</small></span>
-            </a>
-        @endforeach
-    </nav>
 
     {{-- Admin, all sellers: every seller on a line of their own --}}
     @if($leaders->isNotEmpty())
@@ -287,8 +289,8 @@
 
     {{-- Sales at the shop's or the fair stall's counter in the seller's name --}}
     @if($counterSales->isNotEmpty())
-        <section class="sp-card mb-3" id="counterSales">
-            <div class="sp-card-head"><h2>কাউন্টারে বিক্রি</h2><span class="small text-muted">আজ ৳@bn($atCounter->today) · {{ $from ? 'বাছাই করা সময়ে' : 'মোট' }} ৳@bn($atCounter->total) · @bn($atCounter->bills)টি বিল</span></div>
+        <details class="sp-card sp-fold mb-3" id="counterSales" data-fold open>
+            <summary><h2>কাউন্টারে বিক্রি <small>@bn($atCounter->bills)টি</small></h2><b>৳@bn($atCounter->total)</b></summary>
             @foreach($counterSales as $c)
                 <div class="sp-book">
                     <div class="min-w-0">
@@ -298,13 +300,13 @@
                     <div class="text-end flex-shrink-0"><b>৳@bn($c->total)</b><small class="d-block">@bn($c->totalItemCount()) কপি</small></div>
                 </div>
             @endforeach
-        </section>
+        </details>
     @endif
 
     {{-- Orders from the website that came through the seller's link --}}
     @if($onlineOrders->isNotEmpty())
-        <section class="sp-card mb-3" id="onlineOrders">
-            <div class="sp-card-head"><h2>অনলাইন অর্ডার</h2><span class="small text-muted">@bn($online->orders)টি · ৳@bn($online->total) · ডেলিভারি @bn($online->delivered)টি</span></div>
+        <details class="sp-card sp-fold mb-3" id="onlineOrders" data-fold open>
+            <summary><h2>অনলাইন অর্ডার <small>@bn($online->orders)টি</small></h2><b>৳@bn($online->total)</b></summary>
             @foreach($onlineOrders as $o)
                 <div class="sp-book">
                     <div class="min-w-0">
@@ -316,7 +318,7 @@
                     <div class="text-end flex-shrink-0"><b>৳@bn($o->total_amount)</b><small class="d-block">{{ \App\Support\OrderPayment::STATUS_WORDS[$o->status] ?? $o->status }}</small></div>
                 </div>
             @endforeach
-        </section>
+        </details>
     @endif
 
     <div class="row g-3">
@@ -389,8 +391,8 @@
             </section>
 
             {{-- Best sellers from this seller's own bills --}}
-            <section class="sp-card">
-                <div class="sp-card-head"><h2>{{ $isAdmin ? 'সেরা বিক্রির বই' : 'আপনার সেরা বই' }}</h2><span class="small text-muted">বিক্রিত কপি</span></div>
+            <details class="sp-card sp-fold" data-fold open>
+                <summary><h2>{{ $isAdmin ? 'সেরা বিক্রির বই' : 'আপনার সেরা বই' }}</h2><b>@bn($topBooks->sum('qty')) কপি</b></summary>
                 @php $topQty = max(1, (int) $topBooks->max('qty')); @endphp
                 @forelse($topBooks as $b)
                     <div class="sd-top-book">
@@ -409,15 +411,17 @@
                         </div>
                     </div>
                 @empty
-                    <div class="sp-empty py-4">বিল করলে এখানে বেশি বিক্রি হওয়া বই দেখাবে।</div>
+                    <div class="sp-empty py-4">এখনো বিক্রি নেই</div>
                 @endforelse
-            </section>
+            </details>
         </div>
     </div>
     @include('seller.partials.pay-dialog')
 </div>
 
 <script>
+/* a phone starts with the summaries; a wide screen shows everything */
+if (window.matchMedia('(max-width: 767.98px)').matches) document.querySelectorAll('details[data-fold]').forEach(function (d) { if (d.dataset.fold !== 'keep' && '#' + d.id !== location.hash) d.open = false; });
 (function () {
     var find = document.getElementById('sellerFind');
     if (find) find.addEventListener('input', function () {

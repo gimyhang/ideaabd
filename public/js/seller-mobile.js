@@ -30,35 +30,48 @@
     }
 
     /* the chosen pill is never hidden at the side */
-    document.querySelectorAll('.sb-pills').forEach(function (row) {
+    document.querySelectorAll('.sb-pills, .sp-kin').forEach(function (row) {
         var on = row.querySelector('.active');
         if (on && row.scrollWidth > row.clientWidth) row.scrollLeft = on.offsetLeft - row.offsetLeft - 40;
     });
 
-    /* parts of a long page */
-    var page = $('.sb-page');
-    if (page) {
-        var heads = [].filter.call(page.querySelectorAll('.s3d-card'), function (c) { return c.offsetParent && !c.parentElement.closest('.s3d-card'); })
-            .map(function (c) { var h = c.querySelector('h1, h2, h3, details > summary'); return h ? [c, (h.firstChild && h.firstChild.nodeType === 3 && h.firstChild.data.trim()) || h.textContent.trim()] : null; }).filter(Boolean);
-        if (heads.length > 3 && !$('#quick')) {
-            var nav = document.createElement('nav');
-            nav.className = 'sp-jump';
-            nav.setAttribute('aria-label', 'এই পাতার অংশ');
-            heads.forEach(function (h) {
-                var b = document.createElement('button');
-                b.type = 'button';
-                b.textContent = h[1];
-                b.addEventListener('click', function () {
-                    var d = h[0].querySelector('details');
-                    if (d && !h[0].querySelector('h1, h2, h3')) d.open = true;
-                    h[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
-                });
-                nav.append(b);
+    /* a long page opens part by part: the first part, the part last worked in, and any part with a mistake in it */
+    var main = $('main');
+    if (main && phone.matches && !body.classList.contains('sp-home') && !$('#quick')) {
+        var parts = [].filter.call(main.querySelectorAll('.s3d-card'), function (c) { return c.offsetParent && !c.parentElement.closest('.s3d-card'); })
+            .map(function (c) { var h = c.querySelector('h1, h2, h3'); while (h && h.parentElement !== c) h = h.parentElement; return h ? [c, h] : null; }).filter(Boolean);
+        var kept = [], store = 'spParts:' + location.pathname;
+        try { kept = JSON.parse(sessionStorage.getItem(store)) || []; } catch (e) {}
+        if (parts.length > 3) {
+            var target = null;
+            try { target = location.hash && document.querySelector(location.hash); } catch (e) {}
+            var title = function (p) { return p[1].querySelector('h1, h2, h3') ? p[1].querySelector('h1, h2, h3').textContent.trim() : p[1].textContent.trim(); };
+            var set = function (p, open) { p[0].classList.toggle('sp-shut', !open); p[1].setAttribute('aria-expanded', open ? 'true' : 'false'); };
+            parts.forEach(function (p, i) {
+                p[1].classList.add('sp-part-head');
+                p[1].setAttribute('role', 'button');
+                p[1].tabIndex = 0;
+                set(p, i === 0 || kept.indexOf(title(p)) >= 0 || !!p[0].querySelector('.is-invalid, .alert-danger') || !!(target && (p[0].contains(target) || target.contains(p[0]))));
+                var turn = function (e) {
+                    if (e.target.closest('a, button, input, select, textarea, label')) return;
+                    if (e.type === 'keydown') { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); }
+                    set(p, p[0].classList.contains('sp-shut'));
+                    try { sessionStorage.setItem(store, JSON.stringify(parts.filter(function (x) { return !x[0].classList.contains('sp-shut'); }).map(title))); } catch (x) {}
+                };
+                p[1].addEventListener('click', turn);
+                p[1].addEventListener('keydown', turn);
             });
-            page.prepend(nav);
+            if (target) target.scrollIntoView();
+            window.addEventListener('hashchange', function () {
+                var t = null;
+                try { t = document.querySelector(location.hash); } catch (e) {}
+                parts.forEach(function (p) { if (t && (p[0].contains(t) || t.contains(p[0]))) set(p, true); });
+                if (t) t.scrollIntoView();
+            });
+            /* the browser cannot point at an empty box inside a closed part */
+            main.addEventListener('invalid', function (e) { parts.forEach(function (p) { if (p[0].contains(e.target)) set(p, true); }); }, true);
         }
     }
-
     /* seen = out of the way */
     var whenSeen = function (target, tell) { if (target && 'IntersectionObserver' in window) new IntersectionObserver(function (l) { tell(l[l.length - 1].isIntersecting); }).observe(target); };
 

@@ -11,11 +11,9 @@
 
     <div class="s3d-stats mb-3">
         <div class="s3d-stat"><small>মোট বিল</small><b>{{ number_format($stats['total']) }}</b></div>
-        <div class="s3d-stat s3d-stat--green"><small>পরিশোধিত বিল</small><b>{{ number_format($stats['paid']) }}</b></div>
-        <div class="s3d-stat s3d-stat--amber"><small>বাকি আছে এমন বিল</small><b>{{ number_format($stats['owing']) }}</b></div>
         <div class="s3d-stat s3d-stat--violet"><small>চালান</small><b>{{ number_format($stats['challans']) }}</b></div>
-        <div class="s3d-stat s3d-stat--green"><small>আদায়</small><b>৳{{ number_format($stats['revenue']) }}</b></div>
-        <div class="s3d-stat s3d-stat--rose"><small>মোট বাকি</small><b>৳{{ number_format($stats['due']) }}</b></div>
+        <div class="s3d-stat s3d-stat--green"><small>আদায় · {{ number_format($stats['paid']) }}টি বিল</small><b>৳{{ number_format($stats['revenue']) }}</b></div>
+        <div class="s3d-stat s3d-stat--rose"><small>মোট বাকি · {{ number_format($stats['owing']) }}টি বিল</small><b>৳{{ number_format($stats['due']) }}</b></div>
     </div>
 
     {{-- the date keys change the date only; every other filter stays --}}
@@ -27,7 +25,7 @@
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a href="{{ route('subadmin.bills.create', ['type' => 'challan'] + ($isAdmin && request()->integer('seller_id') ? ['seller_id' => request()->integer('seller_id')] : [])) }}" class="s3d-btn s3d-btn--blue s3d-btn--sm">নতুন চালান</a>
-            <a href="{{ route('subadmin.bills.export', request()->query()) }}" class="s3d-btn s3d-btn--slate s3d-btn--sm" data-no-loading>CSV নামান</a>
+            <a href="{{ route('subadmin.bills.export', request()->query()) }}" class="s3d-btn s3d-btn--slate s3d-btn--sm" data-no-loading>CSV</a>
         </div>
     </div>
 
@@ -37,15 +35,16 @@
             @if(request('date_preset'))
                 <input type="hidden" name="date_preset" value="{{ request('date_preset') }}">
             @endif
+            <div class="col">
+                <label class="visually-hidden" for="billSearch">খুঁজুন</label>
+                <input type="search" id="billSearch" name="search" class="form-control" placeholder="বিল, ক্রেতা বা ফোন" value="{{ request('search') }}">
+            </div>
+            <div class="col-auto"><button type="submit" class="s3d-btn s3d-btn--blue s3d-btn--sm">খুঁজুন</button></div>
+            <details class="col-12 sb-more" @if(request()->hasAny(['from_date', 'to_date', 'type', 'payment_method']) && array_filter(request()->only(['from_date', 'to_date', 'type', 'payment_method']))) open @endif>
+                <summary>আরও বাছাই</summary>
+                <div class="row g-2 mt-1">
             <div class="col-6 col-md-2"><label class="visually-hidden" for="fromDate">থেকে</label><input type="date" id="fromDate" name="from_date" class="form-control form-control-sm" title="থেকে" value="{{ request('from_date') }}"></div>
             <div class="col-6 col-md-2"><label class="visually-hidden" for="toDate">পর্যন্ত</label><input type="date" id="toDate" name="to_date" class="form-control form-control-sm" title="পর্যন্ত" value="{{ request('to_date') }}"></div>
-
-            <div class="col-12 col-md-3">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
-                    <input type="text" name="search" class="form-control" placeholder="মেমো, ক্রেতা বা ফোন…" value="{{ request('search') }}">
-                </div>
-            </div>
 
             <div class="col-6 col-md-2">
                 <select name="type" class="form-select form-select-sm">
@@ -89,11 +88,8 @@
                 </select>
             </div>
 
-            <div class="col-12 col-md-auto">
-                <button type="submit" class="s3d-btn s3d-btn--blue s3d-btn--sm w-100">
-                    বাছাই
-                </button>
-            </div>
+                </div>
+            </details>
         </form>
     </div>
 
@@ -106,18 +102,18 @@
                 <div class="d-flex align-items-center gap-2">
                     <input type="checkbox" id="selectAllCheckbox" class="form-check-input mt-0" title="সব বাছুন">
                     <label for="selectAllCheckbox" class="small fw-bold text-dark mb-0 cursor-pointer">সব বাছুন</label>
-                    <span class="text-muted small">| মোট: <strong>{{ \App\Support\Bn::num($bills->total()) }}</strong></span>
+                    <span class="text-muted small"><strong>{{ \App\Support\Bn::num($bills->total()) }}</strong></span>
                 </div>
 
                 {{-- Bulk Action Dropdown --}}
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2 sb-bulk">
                     <select name="bulk_action" id="bulkActionSelect" class="form-select form-select-sm" style="width: 170px;">
                         <option value="">বাছাই করা বিলে…</option>
                         <option value="mark_paid">পরিশোধিত চিহ্নিত করুন</option>
                         <option value="delete">মুছুন</option>
                     </select>
                     <button type="submit" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="return confirmBulkAction()">
-                        প্রয়োগ করুন
+                        করুন
                     </button>
                 </div>
             </div>

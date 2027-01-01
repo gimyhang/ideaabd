@@ -446,7 +446,7 @@ class SellerCommissionTest extends TestCase
         $this->get(route('subadmin.customers', ['phone' => '01811111111']))->assertOk()->assertSee('https://wa.me/8801811111111', false)->assertDontSee(Bill::where('customer_phone', '01822222222')->value('bill_no'));
         $this->actingAs($this->user('seller'))->get(route('subadmin.customers', ['phone' => '01811111111']))->assertNotFound();
 
-        $this->actingAs($this->seller)->get(route('subadmin.accounts'))->assertOk()->assertSee('৳400.00')->assertSee('Nagad ৳1,000');
+        $this->actingAs($this->seller)->get(route('subadmin.accounts'))->assertOk()->assertSee('৳400.00')->assertSee('Nagad</small><b>৳1,000.00', false);
         $html = $this->get(route('subadmin.dashboard', ['from' => '2026-03-20', 'to' => '2026-03-20']))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#মোট বিক্রি</span>\s*<span class="sp-value">৳২,০০০</span>#u', $html);
         $this->assertStringContainsString('আজ আদায় <b>৳৪০০</b>', $html);

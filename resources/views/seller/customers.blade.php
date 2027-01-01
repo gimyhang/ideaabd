@@ -5,6 +5,7 @@
     $of = auth()->user()->isAdmin() ? ['seller_id' => $seller->id] : [];
     $keep = $of + array_filter(['search' => $search, 'group' => $group]);
     $may = \App\Http\Middleware\SellerDesk::open('subadmin.customers.save');
+    $pick = $may && (!$smsNo || auth()->user()->isAdmin());   // the ticks are for the SMS only
 @endphp
 @section('page')
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -26,11 +27,11 @@
             <p class="sb-none">এই তালিকায় কেউ নেই।</p>
         @else
             <table class="sb-table sb-stack" data-no-wrap data-rsp="off">
-                <thead><tr>@if($may)<th><input type="checkbox" class="form-check-input" id="allRows" aria-label="সবাইকে বাছুন"></th>@endif<th>ক্রেতা</th><th>গ্রুপ</th><th class="text-end">বিল</th><th class="text-end">মোট</th><th class="text-end">বাকি</th><th>শেষ কেনা</th><th></th></tr></thead>
+                <thead><tr>@if($pick)<th><input type="checkbox" class="form-check-input" id="allRows" aria-label="সবাইকে বাছুন"></th>@endif<th>ক্রেতা</th><th>গ্রুপ</th><th class="text-end">বিল</th><th class="text-end">মোট</th><th class="text-end">বাকি</th><th>শেষ কেনা</th><th></th></tr></thead>
                 <tbody>
                 @foreach($rows as $r)
                     <tr>
-                        @if($may)<td class="sp-tick"><input type="checkbox" class="form-check-input" name="keys[]" value="{{ $r->key }}" form="smsForm" aria-label="{{ $r->name }}"></td>@endif
+                        @if($pick)<td class="sp-tick"><input type="checkbox" class="form-check-input" name="keys[]" value="{{ $r->key }}" form="smsForm" aria-label="{{ $r->name }}"></td>@endif
                         <td class="full"><a class="fw-bold" href="{{ route('subadmin.customers', $of + ($r->phone ? ['phone' => $r->phone] : ['name' => $r->name])) }}">{{ $r->name }}</a>
                             <small class="d-block text-muted">{{ implode(' · ', array_filter([$r->phone, $r->org, $r->info?->area])) }}</small>
                             @if($r->info?->contact_on)<small class="d-block">যোগাযোগ: {{ Bn::date($r->info->contact_on) }}</small>@endif
@@ -51,6 +52,7 @@
 
     @if($may)
     <div class="sb-two">
+        @if($pick)
         <section class="s3d-card" style="--c:#7c3aed">
             <h3>বাছাই করা ক্রেতাদের SMS</h3>
             @if($smsNo)<p class="sb-none">{{ $smsNo }}</p>
@@ -63,6 +65,7 @@
                 </form>
             @endif
         </section>
+        @endif
         <section class="s3d-card" style="--c:#059669">
             <details @if($errors->any() && old('name') !== null) open @endif><summary>নতুন ক্রেতা</summary>
                 <form method="POST" action="{{ route('subadmin.customers.save') }}" class="sb-form">

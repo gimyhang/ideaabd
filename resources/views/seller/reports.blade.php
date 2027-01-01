@@ -46,7 +46,6 @@
                 <input type="month" name="month" class="form-control w-auto" value="{{ now()->format('Y-m') }}" max="{{ now()->format('Y-m') }}" aria-label="মাস">
                 <button class="s3d-btn s3d-btn--green s3d-btn--sm">খুলুন</button>
             </form>
-            <small class="text-muted">প্রিন্টের জানালায় “Save as PDF” বেছে নিলে ফাইল হবে।</small>
         </section>
         <section class="s3d-card" style="--c:#0891b2">
             <h3>ইমেইলে রিপোর্ট</h3>

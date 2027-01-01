@@ -73,7 +73,7 @@
                 <label>কুপন<input name="coupon_code" class="form-control" maxlength="50" value="{{ old('coupon_code') }}"></label>
                 <div class="wide">@include('seller.partials.book-lines', ['id' => 'orderBooks'])</div>
                 <button class="s3d-btn s3d-btn--green s3d-btn--sm">অর্ডার দিন</button>
-                <small class="text-muted wide">টাকা ডেলিভারির সময় নেওয়া হবে। অফিস নিশ্চিত করলে বই পাঠানো হয়।</small>
+                <small class="text-muted wide">টাকা ডেলিভারির সময়।</small>
             </form>
         </section>
     </div>

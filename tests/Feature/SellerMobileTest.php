@@ -95,6 +95,31 @@ class SellerMobileTest extends TestCase
         $this->assertStringNotContainsString('/seller/customers', $keys);
     }
 
+    public function test_the_menu_is_short_and_every_page_is_still_one_or_two_taps_away(): void
+    {
+        $open = function (string $route): array {
+            $html = $this->actingAs($this->seller)->get(route($route))->assertOk()->getContent();
+            preg_match('~<nav class="sp-drop.*?</nav>~s', $html, $menu);
+            preg_match('~<nav class="sp-kin".*?</nav>~s', $html, $tabs);
+
+            return [$menu[0], $tabs[0] ?? '', $html];
+        };
+        [$menu, $tabs, $home] = $open('subadmin.dashboard');
+        $this->assertSame(8, substr_count($menu, '<a '));
+        $this->assertSame('', $tabs);
+        $families = [['bills.index', 'customers'], ['books', 'stock', 'shop'], ['money', 'accounts', 'pay', 'ledger'], ['goals', 'reports', 'field', 'office']];
+        foreach ($families as $family) {
+            foreach ($family as $page) {
+                $this->assertStringContainsString('"' . route("subadmin.{$page}") . '"', $home, "the dashboard opens {$page}");
+                [, $tabs] = $open("subadmin.{$page}");
+                $this->assertSame(1, substr_count($tabs, 'aria-current="page"'), $page);
+                foreach ($family as $beside) {
+                    $this->assertStringContainsString('"' . route("subadmin.{$beside}") . '"', $tabs, "{$beside} beside {$page}");
+                }
+            }
+        }
+    }
+
     public function test_tables_turn_into_cards_with_a_name_on_every_figure(): void
     {
         $bill = $this->bill();

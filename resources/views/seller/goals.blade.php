@@ -47,7 +47,6 @@
                         @if($admin || $r['id'] === $seller->id)<b>{{ Bn::tk($r['sales']) }}</b>@endif</div>
                 @endif
             @endforeach
-            @unless($admin)<p class="small text-muted mt-2 mb-0">অন্য সেলারের টাকার অঙ্ক শুধু অফিস দেখে।</p>@endunless
         </section>
     </div>
 

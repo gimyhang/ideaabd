@@ -1,5 +1,5 @@
 /* The seller's pages on a phone: keys under the thumb, a menu that rises from below, nothing that runs off the side. */
-.sp-tabs, .sp-shade, .sp-save, .sp-jump, .sp-more-fields { display: none; }
+.sp-tabs, .sp-shade, .sp-save, .sp-more-fields { display: none; }
 
 @media screen and (max-width: 767.98px) {
     /* the shop's own shelf search, top strip and footer belong to buyers; here they only push the work down */
@@ -45,7 +45,7 @@
         padding: 1.3rem .8rem calc(1rem + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: 1.2rem 1.2rem 0 0;
     }
     .sp-on .sp-drop::before { content: ""; position: absolute; top: .5rem; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 9px; background: #cbd5e1; }
-    .sp-on .sp-drop a { min-height: 46px; }
+    .sp-on .sp-drop a { min-height: 52px; padding: .4rem .6rem; font-size: 1rem; }
 
     /* sizes a thumb can hit; 16px keeps an iPhone from zooming in */
     .sp-on main :is(.form-control, .form-select) { min-height: 44px; font-size: 1rem; }
@@ -99,12 +99,18 @@
     .sp-on .sp-range > .s3d-btn { flex: 1 1 100%; }
     .sp-on .sp-kpi .rounded-circle { width: 32px !important; height: 32px !important; }
 
-    /* jump to a part of a long page */
-    .sp-jump { display: flex; gap: .4rem; overflow-x: auto; padding: .1rem .1rem .3rem; scrollbar-width: none; }
-    .sp-jump::-webkit-scrollbar { display: none; }
-    .sp-jump button { flex: none; min-height: 42px; padding: .35rem .85rem; border: 1px solid #dbe2ea; border-radius: .7rem; font: inherit; font-size: .85rem; font-weight: 700; color: #1e293b; background: #fff; box-shadow: 0 2px 0 #cfd8e3; }
-    .sp-on .sb-page > *, .sp-on .sb-two > * { scroll-margin-top: 1rem; }
+    /* a long page opens part by part */
+    .sp-on main .sp-part-head { flex-wrap: nowrap !important; display: flex; align-items: center; gap: .6rem; min-height: 44px; margin: -.4rem 0 0 !important; cursor: pointer; }
+    .sp-on .sp-part-head::after { content: ""; flex: none; width: 9px; height: 9px; margin: 2px .25rem 0 auto; border: solid #64748b; border-width: 0 2px 2px 0; transform: rotate(-135deg); transition: transform .15s ease; }
+    .sp-on .sp-shut > .sp-part-head { margin-bottom: -.4rem !important; }
+    .sp-on .sp-shut > .sp-part-head::after { margin-top: -5px; transform: rotate(45deg); }
+    .sp-on .sp-shut > :not(.sp-part-head) { display: none !important; }
+    .sp-part-head:focus-visible { outline: 3px solid rgba(37, 99, 235, .55); outline-offset: 2px; border-radius: .5rem; }
 
+    /* inside pages start with the page itself, not with the shop's name again */
+    .sp-on:not(.sp-home):not(.sp-admin) .sp-head { margin: 0; border: 0; background: none; box-shadow: none; }
+    .sp-on:not(.sp-home):not(.sp-admin) .sp-head-top { padding: 0; }
+    .sp-on:not(.sp-home):not(.sp-admin) .sp-head-top > :not(.sp-menu) { display: none !important; }
     /* total and save stay in sight while a bill is written */
     .sp-save:not([hidden]) {
         position: fixed; z-index: 1054; left: .6rem; right: .6rem; bottom: calc(92px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .5rem .6rem .5rem 1rem;
@@ -133,6 +139,23 @@
 
     /* customers: the tick sits in the corner, not on a line of its own */
     .sp-on .sb-stack tr { position: relative; }
+    .sp-on .sb-stack:has(.sp-tick) tr, .sp-on .sb-stack:has([data-label="শেষ কেনা"]) tr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sp-on .sb-stack:has([data-label="শেষ কেনা"]) td:is([data-label="গ্রুপ"], [data-label="বিল"]) { display: none; }   /* they are on the customer's own page */
+    .sp-on .sb-bills:not(.sb-short) tr { grid-template-columns: repeat(3, minmax(0, 1fr)); border-bottom-width: 1px; }
+    .sp-on .sb-bills:not(.sb-short) td:has(.font-monospace) { grid-column: 1 / -1; padding-right: 2.4rem !important; }
+    .sp-on .sb-bills:not(.sb-short) td:has(.font-monospace) > div { flex-direction: row !important; align-items: center; flex-wrap: wrap; }
+    .sp-on .sb-bills td:is([data-label="অবস্থা"], [data-label="তারিখ"])::before { display: none; }
+    .sp-on .sb-bills td:is([data-label="মোট"], [data-label="পরিশোধিত"], [data-label="বাকি"]) { order: 1; }
+    .sp-on .sb-bills td[data-label="তারিখ"] { align-self: center; }
+    .sp-on .sb-bills td[data-label="অবস্থা"] { grid-column: 2 / 4; text-align: right !important; }
+    .sp-on .sb-bills .sb-act { order: 2; }
+    .sp-on .sp-kin a { padding-inline: .6rem; font-size: .92rem; }
+    .sp-on .sb-bills td[data-label="অবস্থা"] { align-self: center; }
+    .sp-on .sb-short tr { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .2rem .8rem; border-bottom-width: 1px; }
+    .sp-on .sb-short .sb-who { grid-column: 1; grid-row: 1 / 3; }
+    .sp-on .sb-short .sb-sum { grid-column: 2; grid-row: 1; text-align: right !important; }
+    .sp-on .sb-short td:has(.badge) { grid-column: 2; grid-row: 2; text-align: right !important; }
+    .sp-on .sb-short .sb-print { grid-column: 3; grid-row: 1 / 3; }
     .sp-on .sb-stack td.sp-tick { position: absolute; top: .75rem; right: 0; }
     .sp-on .sb-stack tr:has(.sp-tick) td.full:nth-child(2) { padding-right: 2.4rem; }
     .sp-on .sp-search-line > input[type=search] { flex: 1 1 100%; max-width: none !important; }
@@ -150,8 +173,6 @@
 }
 @media screen and (max-width: 359.98px) {
     .sp-tabs :is(a, button) { font-size: .72rem; }
-    .sp-on .sd-features { gap: .5rem; }
-    .sp-on .sd-feature { padding: .7rem .6rem; }
     .sp-on .sb-dialog-grid { grid-template-columns: 1fr; }
 }
 /* a phone lying on its side has little height */
@@ -167,13 +188,12 @@
     :is(.dark-mode, [data-bs-theme="dark"]) .sp-tabs .active { color: #93c5fd; }
     :is(.dark-mode, [data-bs-theme="dark"]) .sp-tabs a.sp-tab-main { color: #fca5a5; }
     :is(.dark-mode, [data-bs-theme="dark"]) .sp-tabs a.sp-tab-main > i { border-color: #111827; }
-    :is(.dark-mode, [data-bs-theme="dark"]) .sp-jump button { color: #e2e8f0; background: #1e2939; border-color: #33415a; box-shadow: 0 2px 0 #0b111b; }
     :is(.dark-mode, [data-bs-theme="dark"]) .sp-more-fields { color: #93c5fd; }
     :is(.dark-mode, [data-bs-theme="dark"]) .sp-save:not([hidden]) { background: #1e293b; border: 1px solid #475569; }
 }
 /* dark: links and outline keys light enough to read */
 @media screen {
-    html.dark-mode .sp-on main :is(.text-primary, .btn-outline-primary, .btn-link:not(.text-danger), .sb-page a:not([class]), .sp-cards a:not(.btn), .sb-table a:not([class]), .sb-stack a.fw-bold) { color: #8fb8ff !important; }
+    html.dark-mode .sp-on main :is(.text-primary, .btn-outline-primary, .btn-link:not(.text-danger), .sb-page a:not([class]), .sp-cards a:not(.btn), .sb-table a:not([class]), .sb-stack a.fw-bold, .sb-bills a.fw-bold) { color: #8fb8ff !important; }
     html.dark-mode .sp-on main :is(.btn-outline-primary:hover, .btn-check:checked + .btn-outline-primary) { color: #fff !important; }
     html.dark-mode .sp-on main :is(.text-danger, .btn-outline-danger) { color: #ff9a9a !important; }
     html.dark-mode .sp-on main :is(.btn-outline-success, .text-success) { color: #7be0ad !important; }
