@@ -86,8 +86,8 @@
                 <div class="card-body p-3 p-md-4">
                     {{-- Subject / Memo Scope Banner --}}
                     <div id="docTypeNotice" class="p-3 rounded-3 border mb-3 {{ $currentType === 'challan' ? 'bg-info-subtle border-info-subtle' : ($currentType === 'quotation' ? 'bg-warning-subtle border-warning-subtle' : 'bg-light border-primary-subtle') }}">
-                        <div class="row g-2 align-items-center">
-                            <div class="col-12 col-md-4">
+                        <div class="row g-2 align-items-center" data-opt-box="রেফারেন্স ও বিষয় লিখুন">
+                            <div class="col-12 col-sm-6 col-md-4">
                                 <label class="form-label small fw-bold text-dark mb-1">
                                     <i class="fas fa-hashtag text-primary me-1"></i>বিল নং:
                                 </label>
@@ -101,14 +101,14 @@
                                 <input type="date" name="bill_date" class="form-control form-control-sm bg-white" 
                                        max="{{ date('Y-m-d') }}" value="{{ old('bill_date', ($bill?->bill_date ?? now())->format('Y-m-d')) }}">
                             </div>
-                            <div class="col-12 col-md-4">
+                            <div class="sp-opt col-12 col-md-4">
                                 <label class="form-label small fw-bold text-dark mb-1">
                                     <i class="fas fa-bookmark text-primary me-1"></i>রেফারেন্স নং:
                                 </label>
                                 <input type="text" name="reference_no" class="form-control form-control-sm bg-white" 
                                        placeholder="REF-2026-01" value="{{ $val('reference_no') }}">
                             </div>
-                            <div class="col-12 mt-2">
+                            <div class="sp-opt col-12 mt-2">
                                 <label class="form-label small fw-bold text-dark mb-1">
                                     <i class="fas fa-heading text-primary me-1"></i>বিষয়:
                                 </label>
@@ -139,7 +139,7 @@
                             
                             <span>গ্রাহকের তথ্য</span>
                         </h6>
-                        <div class="row g-3">
+                        <div class="row g-3" data-opt-box="প্রতিষ্ঠান, ইমেইল ও ঠিকানা লিখুন">
                             <div class="col-12 col-sm-6 col-lg-4">
                                 <label class="form-label small fw-semibold">গ্রাহকের নাম <span class="text-danger">*</span></label>
                                 <div class="input-group input-group-sm">
@@ -147,14 +147,14 @@
                                     <input type="text" name="customer_name" class="form-control" value="{{ $val('customer_name') }}" required placeholder="গ্রাহকের নাম">
                                 </div>
                             </div>
-                            <div class="col-12 col-sm-6 col-lg-4">
+                            <div class="sp-opt col-12 col-sm-6 col-lg-4">
                                 <label class="form-label small fw-semibold">প্রতিষ্ঠান (ঐচ্ছিক)</label>
                                 <div class="input-group input-group-sm">
                                     <span class="input-group-text bg-light"><i class="fas fa-building text-muted"></i></span>
                                     <input type="text" name="customer_org" class="form-control" value="{{ $val('customer_org') }}" placeholder="প্রতিষ্ঠান / পাঠাগার">
                                 </div>
                             </div>
-                            <div class="col-12 col-sm-6 col-lg-4">
+                            <div class="sp-opt col-12 col-sm-6 col-lg-4">
                                 <label class="form-label small fw-semibold">পদবি (ঐচ্ছিক)</label>
                                 <div class="input-group input-group-sm">
                                     <span class="input-group-text bg-light"><i class="fas fa-id-badge text-muted"></i></span>
@@ -168,14 +168,14 @@
                                     <input type="tel" name="customer_phone" class="form-control" value="{{ $val('customer_phone') }}" placeholder="01XXXXXXXXX">
                                 </div>
                             </div>
-                            <div class="col-12 col-sm-6 col-lg-4">
+                            <div class="sp-opt col-12 col-sm-6 col-lg-4">
                                 <label class="form-label small fw-semibold">ইমেইল (ঐচ্ছিক)</label>
                                 <div class="input-group input-group-sm">
                                     <span class="input-group-text bg-light"><i class="fas fa-envelope text-muted"></i></span>
                                     <input type="email" name="customer_email" class="form-control" value="{{ $val('customer_email') }}" placeholder="customer@mail.com">
                                 </div>
                             </div>
-                            <div class="col-12 col-sm-6 col-lg-4">
+                            <div class="sp-opt col-12 col-sm-6 col-lg-4">
                                 <label class="form-label small fw-semibold">ডেলিভারির ঠিকানা</label>
                                 <div class="input-group input-group-sm">
                                     <span class="input-group-text bg-light"><i class="fas fa-map-marker-alt text-muted"></i></span>

@@ -181,7 +181,7 @@
                     <p class="d-sm-none d-print-none fw-bold mb-2">Total ৳{{ number_format($bill->total, 2) }}@if($bill->isSale() && $bill->due_amount > 0) · <span class="text-danger">Due ৳{{ number_format($bill->due_amount, 2) }}</span>@endif</p>
                 @endif
                 <div class="table-responsive mb-4">
-                    <table class="table table-bordered align-middle mb-0">
+                    <table class="table table-bordered align-middle mb-0 sp-cards" data-no-wrap data-rsp="off">
                         <thead class="table-light text-center small fw-bold text-dark">
                             <tr>
                                 <th style="width: 45px;">#</th>
@@ -208,23 +208,23 @@
                                 $lineTotal = (float)($item['line_total'] ?? ($lineRaw - $lineDisc));
                             @endphp
                             <tr>
-                                <td class="text-center text-muted fw-bold">@bn($i + 1)</td>
-                                <td>
+                                <td class="text-center text-muted fw-bold d-none d-md-table-cell d-print-table-cell">@bn($i + 1)</td>
+                                <td class="full">
                                     <div class="fw-bold text-dark">{{ $item['title'] ?? 'Item' }}</div>
                                     @if(!empty($item['returned']))<div class="small text-muted">{{ $item['returned'] }} returned</div>@endif
                                 </td>
-                                <td class="small text-muted">{{ $item['author'] ?? '—' }}</td>
-                                <td class="text-center fw-bold text-dark">@bn($qty)</td>
+                                <td class="small text-muted full">{{ $item['author'] ?? '—' }}</td>
+                                <td class="text-center fw-bold text-dark" data-label="Qty">@bn($qty)</td>
                                 @if(!$isChallan)
-                                    <td class="text-end font-monospace">৳{{ number_format($price, 2) }}</td>
-                                    <td class="text-center">
+                                    <td class="text-end font-monospace" data-label="Rate">৳{{ number_format($price, 2) }}</td>
+                                    <td class="text-center" data-label="Disc">
                                         @if($discPct > 0)
                                             <span class="badge bg-success-subtle text-success border">@bn($discPct)%</span>
                                         @else
                                             <span class="text-muted">—</span>
                                         @endif
                                     </td>
-                                    <td class="text-end fw-bold text-dark font-monospace">৳{{ number_format($lineTotal, 2) }}</td>
+                                    <td class="text-end fw-bold text-dark font-monospace" data-label="Total">৳{{ number_format($lineTotal, 2) }}</td>
                                 @else
                                     <td class="text-center small text-success fw-semibold"><i class="fas fa-check-circle me-1"></i>Good</td>
                                 @endif
@@ -233,42 +233,42 @@
                         </tbody>
                         <tfoot class="table-light">
                             @if(!$isChallan)
-                                <tr>
+                                <tr class="sp-sum">
                                     <td colspan="3" class="text-end fw-semibold">Total qty</td>
                                     <td class="text-center fw-bold">@bn($totalQty) pcs</td>
                                     <td colspan="2" class="text-end fw-semibold">Subtotal</td>
                                     <td class="text-end fw-bold font-monospace">৳{{ number_format($bill->subtotal, 2) }}</td>
                                 </tr>
                                 @if($bill->discount > 0)
-                                <tr>
+                                <tr class="sp-sum">
                                     <td colspan="6" class="text-end text-danger fw-semibold">Discount</td>
                                     <td class="text-end text-danger fw-bold font-monospace">- ৳{{ number_format($bill->discount, 2) }}</td>
                                 </tr>
                                 @endif
                                 @if($bill->tax > 0)
-                                <tr>
+                                <tr class="sp-sum">
                                     <td colspan="6" class="text-end fw-semibold">VAT</td>
                                     <td class="text-end fw-bold font-monospace">৳{{ number_format($bill->tax, 2) }}</td>
                                 </tr>
                                 @endif
-                                <tr class="table-active">
+                                <tr class="sp-sum table-active">
                                     <td colspan="6" class="text-end fw-bold fs-6 text-dark">Total</td>
                                     <td class="text-end fw-bold fs-5 text-primary font-monospace">৳{{ number_format($bill->total, 2) }}</td>
                                 </tr>
                                 @if($bill->isSale())
-                                <tr>
+                                <tr class="sp-sum">
                                     <td colspan="6" class="text-end text-success fw-semibold">Paid</td>
                                     <td class="text-end text-success fw-bold font-monospace">৳{{ number_format($bill->paid_amount, 2) }}</td>
                                 </tr>
                                 @endif
                                 @if($bill->isSale() && $bill->due_amount > 0)
-                                <tr class="bg-danger-subtle bg-opacity-25">
+                                <tr class="sp-sum bg-danger-subtle bg-opacity-25">
                                     <td colspan="6" class="text-end text-danger fw-bold fs-6">Due</td>
                                     <td class="text-end text-danger fw-bold fs-6 font-monospace">৳{{ number_format($bill->due_amount, 2) }}</td>
                                 </tr>
                                 @endif
                             @else
-                                <tr>
+                                <tr class="sp-sum">
                                     <td colspan="3" class="text-end fw-bold">Delivered qty</td>
                                     <td class="text-center fw-bold fs-6 text-primary">@bn($totalQty) pcs</td>
                                     <td></td>

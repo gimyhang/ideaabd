@@ -73,15 +73,24 @@
             </div>
             @if($drawers->isNotEmpty())
             <div class="cg-card overflow-hidden mt-3" id="stallDrawers">
+                <style>
+                    @media screen and (max-width: 575.98px) {
+                        #stallDrawers table, #stallDrawers tbody { display: block; width: 100%; min-width: 0; }
+                        #stallDrawers thead { display: none; }
+                        #stallDrawers tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem .9rem; padding: .8rem 1rem; border-bottom: 1px solid var(--bs-border-color, #dbe2ea); }
+                        #stallDrawers td { display: block; padding: 0 !important; background: none !important; box-shadow: none !important; border: 0 !important; text-align: left !important; }
+                        #stallDrawers td::before { content: attr(data-label); display: block; font-size: .76rem; font-weight: 600; opacity: .7; }
+                    }
+                </style>
                 <table class="table cg-table">
                     <thead><tr><th>রেজিস্টার</th><th>খুলেছেন</th><th>বন্ধ করেছেন</th><th class="text-end">থাকার কথা</th><th class="text-end">গুনে পেলাম</th><th class="text-end">কম-বেশি</th></tr></thead>
                     <tbody>
                         @foreach($drawers as $w)
                             <tr>
-                                <td>@unless($mine){{ $w->name }}<br>@endunless<span class="cg-sub">{{ \App\Support\Bn::text($w->opened->format('d/m/Y h:i A')) }}</span></td>
-                                <td>{{ $w->by ?? '—' }}</td><td>{{ $w->open ? 'খোলা আছে' : ($w->closer ?? '—') }}</td>
-                                <td class="cg-num">{{ $tk($w->expected) }}</td><td class="cg-num">{{ $w->counted === null ? '—' : $tk($w->counted) }}</td>
-                                <td class="cg-num {{ $w->diff ? 'text-danger fw-bold' : '' }}">{{ $w->diff === null ? '—' : ($w->diff == 0 ? 'মিলেছে' : ($w->diff > 0 ? '+' : '−') . $tk(abs($w->diff))) }}</td>
+                                <td data-label="রেজিস্টার">@unless($mine){{ $w->name }}<br>@endunless<span class="cg-sub">{{ \App\Support\Bn::text($w->opened->format('d/m/Y h:i A')) }}</span></td>
+                                <td data-label="খুলেছেন">{{ $w->by ?? '—' }}</td><td data-label="বন্ধ করেছেন">{{ $w->open ? 'খোলা আছে' : ($w->closer ?? '—') }}</td>
+                                <td class="cg-num" data-label="থাকার কথা">{{ $tk($w->expected) }}</td><td class="cg-num" data-label="গুনে পেলাম">{{ $w->counted === null ? '—' : $tk($w->counted) }}</td>
+                                <td class="cg-num {{ $w->diff ? 'text-danger fw-bold' : '' }}" data-label="কম-বেশি">{{ $w->diff === null ? '—' : ($w->diff == 0 ? 'মিলেছে' : ($w->diff > 0 ? '+' : '−') . $tk(abs($w->diff))) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

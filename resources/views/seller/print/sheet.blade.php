@@ -19,7 +19,7 @@
         .signs { display: flex; justify-content: space-between; gap: 20px; margin-top: 60px; font-size: 13px; } .signs span { border-top: 1px solid #334155; padding-top: 4px; min-width: 170px; text-align: center; }
         .muted { color: #64748b; font-size: 12.5px; }
         button { display: block; margin: 18px auto 0; padding: 10px 26px; border: 0; border-radius: 10px; color: #fff; font: inherit; font-weight: 700; background: linear-gradient(180deg, #6366f1, #4338ca); box-shadow: 0 4px 0 #312e81; cursor: pointer; }
-        @media (max-width: 560px) { .sheet { padding: 16px 12px; overflow-x: auto; } .two { grid-template-columns: 1fr; } }
+        @media screen and (max-width: 560px) { .sheet { padding: 16px 12px; overflow-x: auto; } .signs span { min-width: 0; flex: 1; } .sheet table { font-size: 13px; } .sheet :is(th, td) { padding: 6px 5px; } .two { grid-template-columns: 1fr; } }
         @media print { body { background: #fff; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; } .sheet { box-shadow: none; border-radius: 0; max-width: none; padding: 0; } button { display: none; } }
     </style>
     @yield('style')

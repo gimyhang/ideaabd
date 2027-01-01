@@ -73,6 +73,8 @@
 @endphp
 <link rel="stylesheet" href="{{ asset('css/seller-panel.css') }}?v={{ @filemtime(public_path('css/seller-panel.css')) ?: 1 }}">
 <link rel="stylesheet" href="{{ asset('css/seller-3d.css') }}?v={{ @filemtime(public_path('css/seller-3d.css')) ?: 1 }}">
+<link rel="stylesheet" href="{{ asset('css/seller-mobile.css') }}?v={{ @filemtime(public_path('css/seller-mobile.css')) ?: 1 }}">
+<script>document.body.classList.add('sp-on'{!! request()->routeIs('subadmin.dashboard') ? ", 'sp-home'" : '' !!});</script>
 
 <header class="sp-head">
     <div class="sp-head-top">
@@ -142,6 +144,22 @@
         </div>
     @endif
 </header>
+{{-- on a phone: the keys used most, always under the thumb --}}
+@php
+    $has = fn (string $r) => collect($nav)->first(fn ($n) => $n[0] === $r && !isset($n[1]['payment_status']));
+    $main = $fair ? [route('admin.pos.index'), 'fa-cash-register', 'বইমেলার বিল', false] : (($n = $has('subadmin.quick') ?? $has('subadmin.bills.create')) ? [route($n[0], $n[1]), $n[2], $n[3], $n[5]] : null);
+    $side = array_values(array_filter([$has('subadmin.dashboard'), $has('subadmin.bills.index'), $has('subadmin.money') ?? $has('subadmin.customers')]));
+@endphp
+<nav class="sp-tabs" aria-label="নিচের মেনু" @if(count($side) < 3 || !$main) style="grid-template-columns: repeat({{ count($side) + ($main ? 2 : 1) }}, minmax(0, 1fr))" @endif>
+    @foreach($side as $i => [$route, $params, $icon, $label, $tone, $active])
+        @if($i === 2 && $main)<a href="{{ $main[0] }}" @class(['sp-tab-main', 'active' => $main[3]])><i class="fas {{ $main[1] }}" aria-hidden="true"></i>{{ $main[2] }}</a>@endif
+        <a href="{{ route($route, $params) }}" @class(['active' => $active]) @if($active) aria-current="page" @endif><i class="fas {{ $icon }}" aria-hidden="true"></i>{{ $route === 'subadmin.dashboard' ? 'হোম' : $label }}</a>
+    @endforeach
+    @if(count($side) < 3 && $main)<a href="{{ $main[0] }}" @class(['sp-tab-main', 'active' => $main[3]])><i class="fas {{ $main[1] }}" aria-hidden="true"></i>{{ $main[2] }}</a>@endif
+    <button type="button" id="spMenuKey" aria-controls="spMenu" aria-expanded="false"><i class="fas fa-bars" aria-hidden="true"></i>মেনু</button>
+</nav>
+<div class="sp-shade"></div>
+<script src="{{ asset('js/seller-mobile.js') }}?v={{ @filemtime(public_path('js/seller-mobile.js')) ?: 1 }}" defer></script>
 <script>
     (function (menu) {   // a click outside or Esc closes the menu
         if (!menu) return;

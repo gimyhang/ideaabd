@@ -227,3 +227,18 @@
 .sd-daily-table th { font-size: .8rem; font-weight: 600; opacity: .75; }
 .sd-daily-table :is(th, td) { padding: .45rem .4rem; border-bottom: 1px solid rgba(100, 116, 139, .2); text-align: right; }
 .sd-daily-table :is(th, td):first-child { text-align: left; }
+
+/* wide money tables: one card for each row on a phone (paper keeps the table) */
+@media screen and (max-width: 767.98px) {
+    .sp-cards thead { display: none; }
+    .sp-cards, .sp-cards :is(tbody, tfoot) { display: block; width: 100%; }
+    .sp-cards tr:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem .9rem; padding: .8rem .2rem; border-bottom: 1px solid var(--bs-border-color, #dbe2ea); }
+    .sp-cards tr.table-active { padding-inline: .6rem; border-radius: .6rem; background: var(--bs-tertiary-bg, #eef2f7); }
+    .sp-cards td { display: block; width: auto; padding: 0 !important; border: 0 !important; text-align: left !important; background: none !important; box-shadow: none !important; }
+    .sp-cards td[data-label]::before { content: attr(data-label); display: block; font-size: .76rem; font-weight: 600; color: #526075; }
+    .sp-cards td.full { grid-column: 1 / -1; }
+    .sp-cards td:empty { display: none; }
+    .sp-cards tfoot tr.sp-sum { display: flex; justify-content: space-between; gap: 1rem; padding: .35rem .2rem; border: 0; }
+    :where(.dark-mode body, body.dark-mode, [data-bs-theme="dark"]) .sp-cards td[data-label]::before { color: #b8c7db; }
+    :where(.dark-mode body, body.dark-mode) .sp-cards tr.table-active { background: #22304a; }
+}

@@ -23,25 +23,25 @@
         <p class="mb-0 small text-muted">বেতন / কমিশন এখনো ঠিক করা হয়নি।</p>
     @else
         <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
+            <table class="table table-sm align-middle mb-0 sp-cards" data-no-wrap data-rsp="off">
                 <thead><tr class="small"><th>মাস</th><th class="text-end">নিশ্চিত ভিত্তি</th><th class="text-end">টার্গেট</th><th class="text-end">বেতন</th><th class="text-end">কমিশন</th><th class="text-end">বোনাস</th><th class="text-end">মোট</th><th class="text-end">সমন্বয়</th><th class="text-end">পরিশোধ</th><th class="text-end">বাকি</th></tr></thead>
                 <tbody>
                     @foreach($history as $m => $h)
                         <tr @class(['table-active' => $m === $month, 'sp-old' => $loop->index >= 12 && $m !== $month && $h['due'] <= 0]) @if($loop->index >= 12 && $m !== $month && $h['due'] <= 0) hidden @endif>
-                            <td><a href="{{ $pageUrl($m) }}" class="fw-bold">{{ $monthName($m) }}</a>@if($h['closed'])<div class="small text-muted">বন্ধ</div>@endif</td>
-                            <td class="text-end">{{ $tk($h['base']) }}@if($h['pending'] > 0)<div class="small text-warning-emphasis">অপেক্ষমাণ {{ $tk($h['pending']) }}</div>@endif</td>
-                            <td class="text-end">@if($h['target'] > 0){{ Bn::num($h['progress']) }}% {{ $h['met'] ? '✓' : '' }}<div class="small text-muted">{{ $tk($h['target']) }}</div>@elseif($h['team_target'] <= 0)—@endif @if($h['team_target'] > 0)<div class="small text-muted">সবার মিলে {{ Bn::num($h['team_progress']) }}%{{ $h['team_met'] ? ' ✓' : '' }}, {{ $tk($h['team_target']) }}</div>@endif</td>
-                            <td class="text-end">{{ $tk($h['salary']) }}</td>
-                            <td class="text-end">{{ $tk($h['commission']) }}@if($h['clawback'] < 0)<div class="small text-danger">বাতিল বিক্রির ফেরত −{{ $tk(-$h['clawback']) }}</div>@endif @if($h['released'] > 0)<div class="small text-muted">আগের মাসের আটকানো {{ $tk($h['released']) }} সহ</div>@elseif($h['held'] > 0)<div class="small text-warning-emphasis">টার্গেটের অপেক্ষায় {{ $tk($h['held']) }}</div>@endif</td>
-                            <td class="text-end">{{ $tk($h['bonus']) }}</td>
-                            <td class="text-end fw-bold">{{ $tk($h['total']) }}</td>
-                            <td class="text-end" title="খরচ ফেরত − অগ্রিম − কর্তন">{{ $h['net'] < 0 ? '−' . $tk(-$h['net']) : ($h['net'] > 0 ? '+' . $tk($h['net']) : '—') }}@if($h['carry'] < 0)<div class="small text-muted">আগের মাসের −{{ $tk(-$h['carry']) }}</div>@endif</td>
-                            <td class="text-end text-success">{{ $tk($h['paid']) }}</td>
-                            <td class="text-end fw-bold {{ $h['due'] > 0 ? 'text-danger' : 'text-muted' }}">{{ $h['due'] < 0 ? 'অতিরিক্ত ' . $tk(-$h['due']) : $tk($h['due']) }}</td>
+                            <td class="full"><a href="{{ $pageUrl($m) }}" class="fw-bold">{{ $monthName($m) }}</a>@if($h['closed'])<div class="small text-muted">বন্ধ</div>@endif</td>
+                            <td class="text-end" data-label="নিশ্চিত ভিত্তি">{{ $tk($h['base']) }}@if($h['pending'] > 0)<div class="small text-warning-emphasis">অপেক্ষমাণ {{ $tk($h['pending']) }}</div>@endif</td>
+                            <td class="text-end" data-label="টার্গেট">@if($h['target'] > 0){{ Bn::num($h['progress']) }}% {{ $h['met'] ? '✓' : '' }}<div class="small text-muted">{{ $tk($h['target']) }}</div>@elseif($h['team_target'] <= 0)—@endif @if($h['team_target'] > 0)<div class="small text-muted">সবার মিলে {{ Bn::num($h['team_progress']) }}%{{ $h['team_met'] ? ' ✓' : '' }}, {{ $tk($h['team_target']) }}</div>@endif</td>
+                            <td class="text-end" data-label="বেতন">{{ $tk($h['salary']) }}</td>
+                            <td class="text-end" data-label="কমিশন">{{ $tk($h['commission']) }}@if($h['clawback'] < 0)<div class="small text-danger">বাতিল বিক্রির ফেরত −{{ $tk(-$h['clawback']) }}</div>@endif @if($h['released'] > 0)<div class="small text-muted">আগের মাসের আটকানো {{ $tk($h['released']) }} সহ</div>@elseif($h['held'] > 0)<div class="small text-warning-emphasis">টার্গেটের অপেক্ষায় {{ $tk($h['held']) }}</div>@endif</td>
+                            <td class="text-end" data-label="বোনাস">{{ $tk($h['bonus']) }}</td>
+                            <td class="text-end fw-bold" data-label="মোট">{{ $tk($h['total']) }}</td>
+                            <td class="text-end" data-label="সমন্বয়" title="খরচ ফেরত − অগ্রিম − কর্তন">{{ $h['net'] < 0 ? '−' . $tk(-$h['net']) : ($h['net'] > 0 ? '+' . $tk($h['net']) : '—') }}@if($h['carry'] < 0)<div class="small text-muted">আগের মাসের −{{ $tk(-$h['carry']) }}</div>@endif</td>
+                            <td class="text-end text-success" data-label="পরিশোধ">{{ $tk($h['paid']) }}</td>
+                            <td data-label="বাকি" class="text-end fw-bold {{ $h['due'] > 0 ? 'text-danger' : 'text-muted' }}">{{ $h['due'] < 0 ? 'অতিরিক্ত ' . $tk(-$h['due']) : $tk($h['due']) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
-                <tfoot><tr class="fw-bold"><td>মোট</td><td colspan="2"></td>@foreach(['salary', 'commission', 'bonus', 'total'] as $k)<td class="text-end">{{ $tk(array_sum(array_column($history, $k))) }}</td>@endforeach<td></td><td class="text-end">{{ $tk(array_sum(array_column($history, 'paid'))) }}</td><td class="text-end">{{ $tk(array_sum(array_column($history, 'due'))) }}</td></tr></tfoot>
+                <tfoot><tr class="fw-bold"><td class="full">সব মাস মিলিয়ে</td><td colspan="2"></td>@foreach(['salary' => 'বেতন', 'commission' => 'কমিশন', 'bonus' => 'বোনাস', 'total' => 'মোট'] as $k => $label)<td class="text-end" data-label="{{ $label }}">{{ $tk(array_sum(array_column($history, $k))) }}</td>@endforeach<td></td><td class="text-end" data-label="পরিশোধ">{{ $tk(array_sum(array_column($history, 'paid'))) }}</td><td class="text-end" data-label="বাকি">{{ $tk(array_sum(array_column($history, 'due'))) }}</td></tr></tfoot>
             </table>
         </div>
         @if(count($history) > 12)<button type="button" class="btn btn-sm btn-link" onclick="document.querySelectorAll('.sp-old').forEach(r => r.hidden = false); this.remove()">এক বছরের আগের মাসগুলোও দেখুন</button>@endif
@@ -89,7 +89,7 @@
         <form method="POST" action="{{ $admin ? route('admin.registrations.verify-bills', $seller) : '#' }}">
             @csrf
             <div class="table-responsive">
-                <table class="table table-sm align-middle">
+                <table class="table table-sm align-middle sp-cards" data-no-wrap data-rsp="off">
                     <thead><tr class="small">@if($admin)<th><input type="checkbox" class="form-check-input" aria-label="যাচাই বাকি সব বাছুন" title="যাচাই বাকি সব বাছুন" onclick="this.closest('table').querySelectorAll('tbody input[data-open]').forEach(c => c.checked = this.checked)"></th>@endif<th>বিল</th><th>গ্রাহক</th><th class="text-end">মোট</th><th class="text-end">আদায়</th><th class="text-end">কমিশন</th><th>যাচাই</th></tr></thead>
                     <tbody>
                         @foreach($bills as $bill)
@@ -99,16 +99,16 @@
                             @endphp
                             <tr>
                                 @if($admin)<td><input type="checkbox" class="form-check-input" name="bill_ids[]" value="{{ $bill->id }}" @if($open > 0) data-open @endif aria-label="{{ $bill->bill_no }}"></td>@endif
-                                <td><a href="{{ route('subadmin.bills.show', $bill) }}" class="fw-semibold">{{ $bill->bill_no }}</a><div class="small text-muted">{{ $date($bill->bill_date) }}</div></td>
-                                <td>{{ $bill->customer_name }}</td>
-                                <td class="text-end">{{ $tk($bill->total) }}</td>
-                                <td class="text-end">{{ $tk($bill->paid_amount) }}</td>
-                                <td class="text-end">
+                                <td class="full"><a href="{{ route('subadmin.bills.show', $bill) }}" class="fw-semibold">{{ $bill->bill_no }}</a><div class="small text-muted">{{ $date($bill->bill_date) }}</div></td>
+                                <td class="full" data-label="গ্রাহক">{{ $bill->customer_name }}</td>
+                                <td class="text-end" data-label="মোট">{{ $tk($bill->total) }}</td>
+                                <td class="text-end" data-label="আদায়">{{ $tk($bill->paid_amount) }}</td>
+                                <td class="text-end" data-label="কমিশন">
                                     @php $own = $perBill->get($bill->id); @endphp
                                     {{ $tk($own['earned'] ?? 0) }}
                                     @if(($own['waiting'] ?? 0) > 0)<div class="small text-warning-emphasis">+{{ $tk($own['waiting']) }} অপেক্ষমাণ</div>@endif
                                 </td>
-                                <td>
+                                <td data-label="যাচাই">
                                     @if($open > 0)<span class="badge bg-warning text-dark">{{ $tk($open) }} যাচাই বাকি</span>
                                     @elseif($bill->verified_at || $confirmed > 0)<span class="badge bg-success">যাচাই করা</span>
                                     @else<span class="badge bg-secondary">টাকা আসেনি</span>@endif
@@ -184,16 +184,16 @@
         <p class="mb-0 small text-muted">এখনো কোনো পরিশোধ নেই।</p>
     @else
         <div class="table-responsive">
-            <table class="table table-sm align-middle mb-0">
+            <table class="table table-sm align-middle mb-0 sp-cards" data-no-wrap data-rsp="off">
                 <thead><tr class="small"><th>রসিদ</th><th>মাস</th><th>তারিখ</th><th>মাধ্যম</th><th class="text-end">টাকা</th><th></th></tr></thead>
                 <tbody>
                     @foreach($payouts as $p)
                         <tr @class(['text-muted' => $p->voided_at])>
-                            <td><a class="fw-semibold" href="{{ $admin ? route('admin.registrations.receipt', [$seller, $p]) : route('subadmin.pay.receipt', $p) }}" target="_blank" rel="noopener">{{ $p->receipt_no }}</a></td>
-                            <td>{{ $monthName($p->month) }}</td>
-                            <td>{{ $date($p->paid_on) }}</td>
-                            <td>{{ SellerPayout::METHODS[$p->method] ?? $p->method }}@if($p->reference)<div class="small text-muted">{{ $p->reference }}</div>@endif</td>
-                            <td class="text-end fw-bold">@if($p->voided_at)<del>{{ $tk($p->amount) }}</del>@else{{ $tk($p->amount) }}@endif</td>
+                            <td data-label="রসিদ"><a class="fw-semibold" href="{{ $admin ? route('admin.registrations.receipt', [$seller, $p]) : route('subadmin.pay.receipt', $p) }}" target="_blank" rel="noopener">{{ $p->receipt_no }}</a></td>
+                            <td data-label="মাস">{{ $monthName($p->month) }}</td>
+                            <td data-label="তারিখ">{{ $date($p->paid_on) }}</td>
+                            <td data-label="মাধ্যম">{{ SellerPayout::METHODS[$p->method] ?? $p->method }}@if($p->reference)<div class="small text-muted">{{ $p->reference }}</div>@endif</td>
+                            <td class="text-end fw-bold" data-label="টাকা">@if($p->voided_at)<del>{{ $tk($p->amount) }}</del>@else{{ $tk($p->amount) }}@endif</td>
                             <td>
                                 @if($p->voided_at)
                                     <span class="badge bg-danger">বাতিল</span> <span class="small">{{ $p->void_reason }}</span>

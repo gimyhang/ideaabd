@@ -84,8 +84,8 @@
         </div>
 
         <!-- Revenue & Collection Matrix (4 Symmetrical KPI Cards) -->
-        <div class="row g-3">
-            <div class="col-12 col-sm-6 col-xl-3">
+        <div class="row g-2 g-md-3 sp-kpi">
+            <div class="col-6 col-xl-3">
                 <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-primary h-100 d-flex flex-column justify-content-between">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <span class="text-muted small fw-semibold">মোট বিক্রি</span>
@@ -102,7 +102,7 @@
                 </div>
             </div>
 
-            <div class="col-12 col-sm-6 col-xl-3">
+            <div class="col-6 col-xl-3">
                 <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-success h-100 d-flex flex-column justify-content-between">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <span class="text-muted small fw-semibold">পরিশোধিত</span>
@@ -119,7 +119,7 @@
                 </div>
             </div>
 
-            <div class="col-12 col-sm-6 col-xl-3">
+            <div class="col-6 col-xl-3">
                 <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-danger h-100 d-flex flex-column justify-content-between">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <span class="text-muted small fw-semibold">বাকি</span>
@@ -136,7 +136,7 @@
                 </div>
             </div>
 
-            <div class="col-12 col-sm-6 col-xl-3">
+            <div class="col-6 col-xl-3">
                 <div class="card border-0 shadow-sm rounded-4 p-3 bg-white border-start border-4 border-info h-100 d-flex flex-column justify-content-between">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <span class="text-muted small fw-semibold">ডিজিটাল (মোবাইল ব্যাংকিং ও কার্ড)</span>

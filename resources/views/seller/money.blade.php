@@ -96,7 +96,7 @@
                         <td class="full"><a target="_blank" rel="noopener" href="{{ route('subadmin.money.slip', $of + ['month' => $m]) }}">পে-স্লিপ</a></td></tr>
                 @endforeach</tbody>
             </table>
-            <p class="mt-3 mb-0">আয়ের সনদ: @foreach($years as $y)<a class="s3d-btn s3d-btn--slate s3d-btn--sm" target="_blank" rel="noopener" href="{{ route('subadmin.money.certificate', $of + ['year' => $y]) }}">{{ Bn::digits($y) }}</a> @endforeach</p>
+            <p class="mt-3 mb-0 d-flex flex-wrap align-items-center gap-2">আয়ের সনদ: @foreach($years as $y)<a class="s3d-btn s3d-btn--slate s3d-btn--sm" target="_blank" rel="noopener" href="{{ route('subadmin.money.certificate', $of + ['year' => $y]) }}">{{ Bn::digits($y) }}</a> @endforeach</p>
         @endif
     </section>
     <script>

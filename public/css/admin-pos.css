@@ -432,8 +432,8 @@ body.dark-mode .ps {
     .ps .ps-sales__head input { width: 100%; }
     .ps-table thead { display: none; }
     .ps-table, .ps-table tbody, .ps-table tr, .ps-table td { display: block; width: 100%; }
-    .ps-table tr.ps-sale { display: grid; grid-template-columns: 1fr auto; gap: .2rem .75rem; padding: .7rem .9rem; border-bottom: 1px solid var(--ps-line); }
-    .ps-table tr.ps-sale td { padding: 0; border: 0; width: auto; }
+    .ps-table tr.ps-sale { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .75rem; padding: .7rem .9rem; border-bottom: 1px solid var(--ps-line); }
+    .ps-table tr.ps-sale td { padding: 0; border: 0; width: auto; min-width: 0; }
     .ps-table tr.ps-sale td:nth-child(3) { display: none; }
     .ps-table tr.ps-sale td:nth-child(5), .ps-table tr.ps-sale td:nth-child(6) { text-align: right; }
 }
@@ -530,3 +530,36 @@ body.dark-mode .ps-back small { color: #b6c6da; }
 .ps-goal i { grid-column: 1 / -1; height: 12px; overflow: hidden; border-radius: 99px; background: var(--ps-line); }
 .ps-goal em { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #f59e0b, #10b981); }
 .ps-goal small { grid-column: 1 / -1; font-weight: 600; color: var(--ps-muted); }
+
+/* the counter on a phone: the page never grows wider than the glass, a book is one line, more of them in sight */
+@media (max-width: 1199.98px) { .ps-main, .ps-top { grid-template-columns: minmax(0, 1fr); } .ps-panel { min-width: 0; } }
+@media (max-width: 767.98px) {
+    .ps-actions { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; padding-bottom: .25rem; scrollbar-width: none; }
+    .ps-actions > * { flex: none; }
+    .ps-actions::-webkit-scrollbar, .ps-stats::-webkit-scrollbar { display: none; }
+    .ps-top { gap: .5rem; margin-bottom: .5rem; }
+    .ps-stats { display: flex; gap: .45rem; overflow-x: auto; scrollbar-width: none; padding-bottom: .2rem; }
+    .ps-stat { flex: 1 0 auto; min-width: 84px; padding: .4rem .65rem; }
+    .ps-tabs button { height: 46px; }
+    .ps .ps-search input, .ps input[type=search], .ps input[type=text], .ps input[type=tel], .ps input[type=number], .ps input[type=date], .ps select, .ps textarea, .ps-modal input:not([type=checkbox]):not([type=radio]) { font-size: 16px !important; min-height: 46px; }
+    .ps .ps-search input { padding-right: .6rem; text-overflow: ellipsis; }
+    .ps-search__cam { min-width: 46px; }
+    .ps-chip, .ps-chip--sm { height: 42px; }
+    .ps-btn, .ps-btn--sm { min-height: 44px; }
+    .ps-btn--icon { width: 44px; height: 44px; }
+    .ps-icon { width: 44px; height: 44px; }
+    .ps-sale__seller { min-height: 44px; max-width: 100%; }
+    .ps-grid { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+    .ps-book { display: grid; grid-template-columns: 46px minmax(0, 1fr); grid-template-areas: 'pic name' 'pic who' 'pic foot'; gap: .05rem .75rem; align-items: center; padding: .5rem .7rem .5rem .5rem; }
+    .ps-book__cover { grid-area: pic; width: 46px; height: 62px; aspect-ratio: auto; font-size: 1.1rem; }
+    .ps-book__title { grid-area: name; min-height: 0; font-size: .95rem; padding-right: 2rem; }
+    .ps-book__author { grid-area: who; font-size: .8rem; }
+    .ps-book__foot { grid-area: foot; margin: 0; }
+    .ps-book__price { font-size: 1.02rem; }
+    .ps-book__stock { font-size: .82rem; }
+    .ps-line { grid-template-columns: minmax(0, 1fr) auto; gap: .35rem .6rem; padding: .7rem .8rem; }
+    .ps-line__title { white-space: normal; font-size: .95rem; }
+    .ps-line > :first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 767.98px) and (min-width: 560px) { .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767.98px) { .ps-step button { min-width: 46px; min-height: 44px; } }

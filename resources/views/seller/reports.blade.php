@@ -12,8 +12,9 @@
     <div class="sb-pills" role="group" aria-label="রিপোর্ট">@foreach(R::TABS as $k => $w)<a href="{{ route('subadmin.reports', ['r' => $k] + $keep) }}" @class(['active' => $tab === $k])>{{ $w }}</a>@endforeach</div>
     @if($dated)
         <div class="d-flex flex-wrap gap-2 align-items-center">
-            <div class="sb-pills">@foreach($ranges as $w => [$a, $b])<a href="{{ route('subadmin.reports', ['from' => $a->toDateString(), 'to' => $b->toDateString()] + $keep) }}" @class(['active' => $from === $a->toDateString() && $to === $b->toDateString()])>{{ $w }}</a>@endforeach</div>
-            <form method="GET" action="{{ route('subadmin.reports') }}" class="d-flex flex-wrap gap-2">
+            @php $now = collect($ranges)->search(fn ($p) => $from === $p[0]->toDateString() && $to === $p[1]->toDateString()); @endphp
+            <div class="sb-pills">@foreach($ranges as $w => [$a, $b])<a href="{{ route('subadmin.reports', ['from' => $a->toDateString(), 'to' => $b->toDateString()] + $keep) }}" @class(['active' => $now === $w])>{{ $w }}</a>@endforeach</div>
+            <form method="GET" action="{{ route('subadmin.reports') }}" class="d-flex flex-wrap gap-2 sp-range">
                 @foreach($of + ['r' => $tab] as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
                 <input type="date" name="from" value="{{ $from }}" class="form-control form-control-sm w-auto" aria-label="কবে থেকে"><input type="date" name="to" value="{{ $to }}" class="form-control form-control-sm w-auto" aria-label="কবে পর্যন্ত">
                 <button class="s3d-btn s3d-btn--blue s3d-btn--sm">দেখুন</button>

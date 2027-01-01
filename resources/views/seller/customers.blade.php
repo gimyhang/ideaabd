@@ -14,7 +14,7 @@
     <div class="sb-pills" role="group" aria-label="কারা">
         @foreach(\App\Http\Controllers\Seller\CustomerController::VIEWS as $k => $label)<a href="{{ route('subadmin.customers', $keep + array_filter(['view' => $k])) }}" @class(['active' => $view === $k])>{{ $label }}</a>@endforeach
     </div>
-    <form method="GET" action="{{ route('subadmin.customers') }}" class="d-flex flex-wrap gap-2">
+    <form method="GET" action="{{ route('subadmin.customers') }}" class="d-flex flex-wrap gap-2 sp-search-line">
         @foreach($of + array_filter(['view' => $view]) as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
         <input type="search" name="search" value="{{ $search }}" class="form-control w-auto flex-grow-1" style="max-width: 320px" placeholder="নাম, ফোন বা প্রতিষ্ঠান" aria-label="খুঁজুন">
         <select name="group" class="form-select w-auto" aria-label="গ্রুপ"><option value="">সব গ্রুপ</option>@foreach(SellerCustomer::GROUPS as $k => $g)<option value="{{ $k }}" @selected($group === $k)>{{ $g }}</option>@endforeach</select>
@@ -30,7 +30,7 @@
                 <tbody>
                 @foreach($rows as $r)
                     <tr>
-                        @if($may)<td data-label="বাছুন"><input type="checkbox" class="form-check-input" name="keys[]" value="{{ $r->key }}" form="smsForm" aria-label="{{ $r->name }}"></td>@endif
+                        @if($may)<td class="sp-tick"><input type="checkbox" class="form-check-input" name="keys[]" value="{{ $r->key }}" form="smsForm" aria-label="{{ $r->name }}"></td>@endif
                         <td class="full"><a class="fw-bold" href="{{ route('subadmin.customers', $of + ($r->phone ? ['phone' => $r->phone] : ['name' => $r->name])) }}">{{ $r->name }}</a>
                             <small class="d-block text-muted">{{ implode(' · ', array_filter([$r->phone, $r->org, $r->info?->area])) }}</small>
                             @if($r->info?->contact_on)<small class="d-block">যোগাযোগ: {{ Bn::date($r->info->contact_on) }}</small>@endif
