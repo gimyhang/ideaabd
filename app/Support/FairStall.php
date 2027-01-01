@@ -12,8 +12,6 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Modules\Book\Models\Book;
-use Modules\Inventory\Models\Inventory;
 use Modules\Inventory\Models\Location;
 
 /**
@@ -156,29 +154,28 @@ final class FairStall
 
     /* ---------------- books ---------------- */
 
-    /**
-     * What a stall can sell: book id => copies. The copies sent to it, and of Idea's own books also every copy that lies in no
-     * other place: those need not be sent, the sale takes them out of the warehouse (BookStock::mirror). One count, never two.
-     */
+    /** What a stall can sell: book id => the copies the administrator wrote for it, less those sold. */
     public static function shelf(int $locationId, ?array $bookIds = null): array
     {
-        $here = BookStock::at($locationId, $bookIds);
-        foreach (self::ready() ? self::ownFree($bookIds) : [] as $id => $free) {
-            $here[$id] = ($here[$id] ?? 0) + $free;
-        }
-
-        return $here;
+        return BookStock::at($locationId, $bookIds);
     }
 
-    /** Idea's own printed books: id => copies that no stall or other place holds. */
-    public static function ownFree(?array $bookIds = null): array
+    /** Copies sold at a stall since a day: book id => copies, without cancelled bills and pre-orders still to be handed over. */
+    public static function sold(int $locationId, ?string $since = null): array
     {
-        $own = PosTerminal::whereOwn(Book::query()->toBase())->where('stock_quantity', '>', 0)->where(fn ($q) => $q->whereNull('format')->orWhere('format', '<>', 'ebook'))
-            ->when($bookIds !== null, fn ($q) => $q->whereIn('id', $bookIds ?: [0]))->pluck('stock_quantity', 'id');
-        $away = Inventory::query()->toBase()->whereIn('location_id', Location::query()->select('id')->where('is_central', false))
-            ->when($bookIds !== null, fn ($q) => $q->whereIn('book_id', $bookIds ?: [0]))->groupBy('book_id')->selectRaw('book_id, SUM(quantity) AS n')->pluck('n', 'book_id');
+        $out = [];
+        self::salesAt(PosSale::query(), $locationId)->where('status', '<>', 'voided')->when($since, fn ($q) => $q->where('created_at', '>=', $since))
+            ->select(self::ready() ? ['id', 'items_json', 'delivered_on'] : ['id', 'items_json'])->chunkById(500, function ($sales) use (&$out) {
+                foreach ($sales as $sale) {
+                    foreach ((array) $sale->items_json as $i) {
+                        if (!empty($i['id']) && (empty($i['preorder']) || $sale->delivered_on)) {
+                            $out[(int) $i['id']] = ($out[(int) $i['id']] ?? 0) + (int) ($i['quantity'] ?? 0);
+                        }
+                    }
+                }
+            });
 
-        return $own->map(fn ($n, $id) => max(0, (int) $n - (int) ($away[$id] ?? 0)))->filter()->all();
+        return $out;
     }
 
     /* ---------------- sales ---------------- */

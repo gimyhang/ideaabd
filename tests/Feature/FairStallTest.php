@@ -74,7 +74,13 @@ class FairStallTest extends TestCase
 
     private function send(Location $to, array $qty, string $way = 'send')
     {
-        return $this->actingAs($this->admin)->post(route('admin.pos.stalls.books', $to->id), ['qty' => $qty, 'way' => $way]);
+        $was = $set = [];
+        foreach (array_filter($qty) as $id => $n) {
+            $was[$id] = (int) Inventory::where('location_id', $to->id)->where('book_id', $id)->value('quantity');
+            $set[$id] = max(0, $was[$id] + ($way === 'send' ? $n : -$n));
+        }
+
+        return $this->actingAs($this->admin)->post(route('admin.pos.stalls.books', $to->id), ['set' => $set, 'was' => $was]);
     }
 
     private function postTo(Location $to, User $who, string $from = '2027-02-01', string $until = '2027-02-20')
@@ -415,32 +421,35 @@ class FairStallTest extends TestCase
         $this->sell($this->admin, [], 1000)->assertStatus(422)->assertJsonPath('message', 'এক বই ১ থেকে ৯৯৯ কপি পর্যন্ত নেওয়া যায়।');
     }
 
-    public function test_ideas_own_books_are_at_every_stall_without_being_sent(): void
+    public function test_the_copies_written_for_the_fair_are_what_the_seller_sees(): void
     {
-        $own = $this->book('আইডিয়ার বই', 200, 8, true);
-        $line = fn (int $n) => ['items' => [['id' => $own->id, 'qty' => $n]]];
-        $total = fn () => (int) Inventory::where('book_id', $own->id)->sum('quantity');
-        $html = $this->actingAs($this->admin)->get(route('admin.pos.stalls.show', $this->one->id))->assertOk()->assertSeeInOrder(['আইডিয়া প্রকাশন', 'আইডিয়ার বই', 'অন্য প্রকাশনী', 'মেঘের বাড়ি'])->getContent();
-        $this->assertStringNotContainsString('name="qty[' . $own->id . ']"', $html);
-        $this->assertStringContainsString('name="qty[' . $this->book->id . ']"', $html);
+        $own = $this->book('আইডিয়ার বই', 200, 30, true);
+        $write = fn ($set, $was) => $this->actingAs($this->admin)->post(route('admin.pos.stalls.books', $this->one->id), ['set' => [$own->id => $set], 'was' => [$own->id => $was]]);
+        $counts = fn () => [$this->at($this->one, $own), (int) $own->fresh()->stock_quantity, (int) Inventory::where('book_id', $own->id)->sum('quantity')];
+        $seen = fn () => collect($this->actingAs($this->a)->getJson(route('admin.pos.offline-catalog'))->json('books'))->firstWhere('id', $own->id)['stock'];
 
+        // Idea's books are listed by themselves, the other publishers' below
+        $this->actingAs($this->admin)->get(route('admin.pos.stalls.show', $this->one->id))->assertOk()->assertSeeInOrder(['আইডিয়া প্রকাশন', 'অনলাইন স্টক', 'বইমেলায় স্টক', 'আইডিয়ার বই', 'অন্য প্রকাশনী', 'মেঘের বাড়ি'])
+            ->assertSee('name="set[' . $own->id . ']"', false);
         $this->open($this->a)->assertOk();
-        $this->open($this->b)->assertOk();
-        $id = $this->sell($this->a, $line(3))->assertOk()->assertJsonPath('stock.' . $own->id, 5)->json('sale.id');
-        $this->sell($this->b, $line(6))->assertStatus(422);   // one count for both stalls
-        $this->sell($this->b, $line(5))->assertOk()->assertJsonPath('stock.' . $own->id, 0);
-        $this->assertSame([0, 0], [(int) $own->fresh()->stock_quantity, $total()]);
-        $this->actingAs($this->admin)->postJson(route('admin.pos.void', $id))->assertOk();
-        $this->assertSame([3, 3], [(int) $own->fresh()->stock_quantity, $total()]);
-        $this->sell($this->a, $line(3))->assertOk();
+        $this->assertSame(0, $seen());
 
-        // copies laid by for one stall are not offered at the other
-        Book::whereKey($own->id)->update(['stock_quantity' => 10]);
-        $this->send($this->one, [$own->id => 4])->assertSessionHas('success');
-        $this->assertSame([10, 6], [FairStall::shelf($this->one->id)[$own->id], FairStall::shelf($this->two->id)[$own->id]]);
-        // another publisher's book only after it is sent
-        $this->sell($this->a, ['items' => [['id' => $this->rare->id, 'qty' => 1]]])->assertStatus(422);
-        $this->actingAs($this->a)->get(route('admin.pos.my-stall'))->assertOk()->assertSee('আইডিয়ার বই');
+        $write('২০', 0)->assertSessionHas('success');
+        $this->assertSame([20, 30, 30], $counts());
+        $this->assertSame(20, $seen());
+        $this->sell($this->a, ['items' => [['id' => $own->id, 'qty' => 3]]])->assertOk()->assertJsonPath('stock.' . $own->id, 17);
+        // the page was open since before the sale: 25 instead of 20 is five more, the sold copies stay sold
+        $write(25, 20)->assertSessionHas('success');
+        $this->assertSame([22, 27, 27], $counts());
+        $this->assertSame([$own->id => 3], FairStall::sold($this->one->id));
+        $write(28, 22)->assertSessionHas('error');   // five are left online
+        $write('abc', 22)->assertSessionHasErrors();
+        $write(22, 22)->assertSessionHas('error');
+        $this->assertSame([22, 27, 27], $counts());
+        $write(2, 22)->assertSessionHas('success');
+        $this->assertSame([2, 27, 27], $counts());
+        $this->sell($this->a, ['items' => [['id' => $own->id, 'qty' => 3]]])->assertStatus(422);
+        $this->actingAs($this->a)->post(route('admin.pos.stalls.books', $this->one->id), ['set' => [$own->id => 9], 'was' => [$own->id => 2]])->assertForbidden();
     }
 
     public function test_the_page_opens_without_internet_through_its_own_worker(): void

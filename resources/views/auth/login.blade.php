@@ -54,6 +54,7 @@
         @if (session('status'))<div class="auth-alert is-ok" role="status">{{ session('status') }}</div>@endif
         <noscript><div class="auth-alert">নতুন অ্যাকাউন্ট খুলতে ব্রাউজারের JavaScript চালু থাকতে হবে।</div></noscript>
 
+        <div class="auth-panels">
         {{-- Sign in --}}
         <section class="auth-flow-panel {{ $register ? '' : 'active' }}" id="panelSignIn">
             <h1 class="sr">লগইন</h1>
@@ -199,6 +200,7 @@
             <button type="button" class="go" id="btnFinishRegistration" onclick="finishRegistration()">যাচাই করে অ্যাকাউন্ট খুলুন</button>
             <p class="small" style="margin-top: 10px; text-align: center;">কোড আসছে না? <a href="https://wa.me/88{{ preg_replace('/^88/', '', preg_replace('/\D/', '', SiteSetting::whatsappNumber())) }}?text={{ rawurlencode('অ্যাকাউন্ট খোলার কোড আসছে না') }}" target="_blank" rel="noopener noreferrer" id="whatsappSupportBtn">হোয়াটসঅ্যাপে জানান</a></p>
         </section>
+        </div>
     </div>
 
     <footer class="auth-foot"><a href="{{ route('contact') }}">সাহায্য</a></footer>
@@ -250,6 +252,7 @@ let regData = {
     phone: '',
     countryCode: '+880',
     captcha_proof_token: '',
+    captcha_at: 0,
     category: ''
 };
 
@@ -261,6 +264,7 @@ function saveRegState() {
             countryCode: regData.countryCode,
             email: regData.email,
             captcha_proof_token: regData.captcha_proof_token,
+            captcha_at: regData.captcha_at,
             category: regData.category
         }));
     } catch(e) {}
@@ -293,6 +297,7 @@ function restoreRegState() {
             }
             if (parsed.captcha_proof_token) {
                 regData.captcha_proof_token = parsed.captcha_proof_token;
+                regData.captcha_at = parsed.captcha_at || 0;
             }
             if (parsed.category) {
                 regData.category = parsed.category;
@@ -634,8 +639,16 @@ function passwordProblem(pwd) {
     return miss.length ? 'পাসওয়ার্ডে লাগবে: ' + miss.join(', ') : '';
 }
 
+/** A picture solved over an hour ago is asked again here, in step 1, never after the codes. */
+function dropOldCaptcha() {
+    if (!regData.captcha_proof_token || Date.now() - regData.captcha_at < 3600000) return;
+    regData.captcha_proof_token = '';
+    ['captchaTokenInput', 'captchaCodeInput'].forEach(id => { document.getElementById(id).value = ''; });
+}
+
 /** The CAPTCHA is asked once: hidden after it is solved, back when the server wants a new one. */
 function syncCaptchaBox() {
+    dropOldCaptcha();
     const box = document.getElementById('captchaInlineBox');
     if (box) box.classList.toggle('d-none', !!regData.captcha_proof_token);
     if (!regData.captcha_proof_token) loadCaptchaChallenge();
@@ -686,6 +699,7 @@ async function submitAccountStep() {
     evaluatePasswordStrength(pwd);      // lists what is missing
     if (pwdMsg) return fieldError('regPasswordInput', pwd && pwd.length <= 64 ? 'উপরের জিনিসগুলো পাসওয়ার্ডে যোগ করুন।' : (pwd ? pwdMsg : 'পাসওয়ার্ড লিখুন।'));
 
+    syncCaptchaBox();
     const captchaCode = (document.getElementById('captchaCodeInput')?.value || '').trim();
     if (!regData.captcha_proof_token && !captchaCode) return fieldError('captchaCodeInput', 'ছবির অক্ষরগুলো দেখে লিখুন।');
 
@@ -718,6 +732,7 @@ async function submitAccountStep() {
                 return;
             }
             regData.captcha_proof_token = cap.data.proof_token;
+            regData.captcha_at = Date.now();
         }
 
         Object.assign(regData, { name, email, identifier: email, phone: phoneCheck.value, countryCode: phoneCheck.code, password: pwd, category: role });

@@ -30,16 +30,49 @@
 .fs-bar { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; margin-bottom: .6rem; }
 .fs-bar h3 { margin: 0; }
 .fs-bar input[type=search] { flex: 1 1 220px; max-width: 420px; }
-.fs-scroll { max-height: 60vh; overflow-y: auto; }
-.fs-scroll--half { max-height: 46vh; }
 .fs-bar .form-select { flex: 0 1 220px; }
 .fs-bar .fs-now { vertical-align: middle; }
-.fs-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--bs-body-bg, #fff); font-size: .78rem; }
-.fs-foot { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; justify-content: flex-end; padding-top: .9rem; }
-.fs-foot span { margin-right: auto; font-weight: 700; }
-.dark-mode .fs-stall, .dark-mode .fs-scroll thead th { background: #1c2738; }
+.dark-mode .fs-stall { background: #1c2738; }
 .dark-mode .fs-stall { border-color: #4f5868; border-left-color: #10b981; box-shadow: 0 4px 0 #0b111b; }
 .dark-mode .fs-stall__nums b { color: #e2e8f0; }
 .dark-mode .fs-stall__sub, .dark-mode .fs-stall__who, .dark-mode .fs-stall__nums { color: #b6c6da; }
 @media (max-width: 991.98px) { .fs-two, .fs-two--even { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 575.98px) { .fs-foot { position: sticky; bottom: 0; background: var(--bs-body-bg, #fff); padding-bottom: .4rem; } .dark-mode .fs-foot { background: #1c2738; } .fs-foot span { flex: 1 0 100%; } .fs-foot .s3d-btn { flex: 1; } }
+
+/* books of a stall: online stock beside the copies at the fair */
+.fs-list { margin-bottom: 1rem; }
+.fs-list .fs-bar { margin-bottom: .8rem; }
+.fs-scroll { max-height: 62vh; overflow: auto; border: 1px solid var(--fs-line); border-radius: .75rem; }
+.fs { --fs-line: #dfe6ee; --fs-head: #eef2f8; --fs-row: #fff; --fs-alt: #f8fafc; --fs-fair: #ecfdf5; --fs-ink: #0f172a; }
+.dark-mode .fs { --fs-line: #3b475a; --fs-head: #253248; --fs-row: #1a2434; --fs-alt: #1f2a3c; --fs-fair: #12352d; --fs-ink: #e6edf6; }
+.fs-table { width: 100%; border-collapse: separate; border-spacing: 0; color: var(--fs-ink); }
+.fs-table th, .fs-table td { padding: .5rem .9rem; vertical-align: middle; border-bottom: 1px solid var(--fs-line); }
+.fs-table thead th, .fs-table tfoot th { position: sticky; z-index: 1; background: var(--fs-head); font-size: .84rem; font-weight: 700; }
+.fs-table thead th { top: 0; }
+.fs-table tfoot th { bottom: 0; border-bottom: 0; border-top: 1px solid var(--fs-line); font-size: .95rem; }
+.fs-table tbody td { background: var(--fs-row); }
+.fs-table tbody tr:nth-child(even) td { background: var(--fs-alt); }
+.fs-table tbody tr:last-child td { border-bottom: 0; }
+.fs-table .fs-n { width: 150px; text-align: center; font-variant-numeric: tabular-nums; }
+.fs-table tbody .fs-n { font-weight: 600; }
+.fs-table tbody td.fs-fair, .fs-table tbody tr:nth-child(even) td.fs-fair { background: var(--fs-fair); }
+.fs-table .fs-fair .form-control { width: 96px; margin: 0 auto; text-align: center; font-weight: 700; font-size: 1rem; }
+.fs-table tr.is-changed .form-control { border-color: #047857; box-shadow: 0 0 0 2px rgba(4, 120, 87, .25); }
+.fs-table tr.is-bad .form-control { border-color: #dc2626; box-shadow: 0 0 0 2px rgba(220, 38, 38, .25); }
+.fs-table tr.is-bad [data-fs-online] { color: #dc2626; }
+.dark-mode .fs-table tr.is-bad [data-fs-online] { color: #fca5a5; }
+.fs-book { display: flex; align-items: center; gap: .7rem; min-width: 0; }
+.fs-book img { flex: none; width: 34px; height: 48px; object-fit: cover; border-radius: 4px; }
+.fs-book small { display: block; color: var(--bs-secondary-color, #526075); }
+.dark-mode .fs-book small { color: #b6c6da; }
+.fs-foot { position: sticky; bottom: .5rem; z-index: 5; display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; justify-content: space-between; padding: .7rem 1rem; border: 1px solid var(--fs-line); border-radius: .9rem; background: var(--fs-row); color: var(--fs-ink); box-shadow: 0 8px 24px rgba(15, 23, 42, .16); }
+.fs-foot span { font-weight: 700; }
+.fs-foot span.is-bad { color: #dc2626; }
+.dark-mode .fs-foot span.is-bad { color: #fca5a5; }
+@media (max-width: 767.98px) {
+    .fs-table th, .fs-table td { padding: .5rem .35rem; }
+    .fs-table .fs-n { width: 68px; font-size: .8rem; }
+    .fs-table .fs-fair { width: 78px; }
+    .fs-table tbody .fs-n { font-size: .95rem; }
+    .fs-table .fs-fair .form-control { width: 66px; padding-inline: .2rem; }
+    .fs-book img { display: none; }
+}

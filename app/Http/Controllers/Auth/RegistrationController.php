@@ -618,19 +618,22 @@ class RegistrationController extends Controller
 
         // 1. CAPTCHA Proof Token Verification
         // The sign-up form always solves the CAPTCHA first: a request without its proof is not from the form.
-        $captchaToken = $request->input('captcha_proof_token');
+        // It is used up only when the account is saved (below), not by a try that stops for another reason.
+        $captcha = app(CaptchaService::class);
+        $proof = null;
+        $askPicture = fn () => response()->json([
+            'success' => false,
+            'require_captcha' => true,
+            'message' => 'নতুন ছবির অক্ষরগুলো লিখুন।',
+        ], 422);
         if (!app()->environment('local', 'testing')) {
-            $captchaOk = !empty($captchaToken) && app(CaptchaService::class)->validateProofToken($captchaToken, $request->ip());
-            if (!$captchaOk) {
+            $proof = $captcha->solvedProof($request->input('captcha_proof_token'), $request->ip());
+            if (!$proof) {
                 RegistrationAuditLog::recordEvent('completed', false, [
                     'phone' => $fullPhone ?? $localPhone, 'email' => $email, 'category' => $category,
                     'error_message' => 'CAPTCHA token expired or invalid',
                 ]);
-                return response()->json([
-                    'success' => false,
-                    'require_captcha' => true,
-                    'message' => 'ছবির যাচাইয়ের মেয়াদ শেষ। নতুন ছবির অক্ষরগুলো লিখুন।',
-                ], 422);
+                return $askPicture();
             }
         }
 
@@ -796,63 +799,74 @@ class RegistrationController extends Controller
         $phoneVerifiedAt = $phoneVerifiedSession ? now() : ($isCustomer && !SiteSetting::isPhoneVerificationEnabled() ? now() : null);
         $emailVerifiedAt = $emailVerifiedSession ? now() : ($isCustomer && !SiteSetting::isEmailVerificationEnabled() ? now() : null);
 
-        if ($existing) {
-            $user = $existing;
-            $existingRegData = is_array($user->reg_data) ? $user->reg_data : [];
-            $mergedRegData = array_merge($existingRegData, $regData);
+        if ($proof && !$captcha->useProof($proof)) {
+            return $askPicture();
+        }
 
-            // An approved seller, publisher or author keeps what the office gave; a new portal waits for approval; giving an
-            // application up leaves a plain customer. Whether the account is on is the office's choice, not this form's.
-            $granted = \App\Support\AccountRole::granted($user);
-            if (!$isCustomer && !($user->reg_status === User::STATUS_APPROVED && in_array($category, $granted, true))) {
-                \App\Support\AccountRole::apply($user, $category);
-            } elseif ($isCustomer && $user->reg_status !== User::STATUS_APPROVED) {
-                if ($granted) {
-                    return response()->json([
-                        'success'        => false,
-                        'already_exists' => true,
-                        'message'        => 'আপনার ভূমিকা বদলের আবেদন অপেক্ষায় আছে। লগইন করে প্রোফাইল পাতা দেখুন, বা আমাদের সঙ্গে যোগাযোগ করুন।',
-                        'login_url'      => route('login'),
-                    ], 422);
+        try {
+            if ($existing) {
+                $user = $existing;
+                $existingRegData = is_array($user->reg_data) ? $user->reg_data : [];
+                $mergedRegData = array_merge($existingRegData, $regData);
+
+                // An approved seller, publisher or author keeps what the office gave; a new portal waits for approval; giving an
+                // application up leaves a plain customer. Whether the account is on is the office's choice, not this form's.
+                $granted = \App\Support\AccountRole::granted($user);
+                if (!$isCustomer && !($user->reg_status === User::STATUS_APPROVED && in_array($category, $granted, true))) {
+                    \App\Support\AccountRole::apply($user, $category);
+                } elseif ($isCustomer && $user->reg_status !== User::STATUS_APPROVED) {
+                    if ($granted) {
+                        return response()->json([
+                            'success'        => false,
+                            'already_exists' => true,
+                            'message'        => 'আপনার ভূমিকা বদলের আবেদন অপেক্ষায় আছে। লগইন করে প্রোফাইল পাতা দেখুন, বা আমাদের সঙ্গে যোগাযোগ করুন।',
+                            'login_url'      => route('login'),
+                        ], 422);
+                    }
+                    $user->role = User::ROLE_CUSTOMER;
+                    $user->reg_type = 'buyer';
+                    $user->reg_status = User::STATUS_APPROVED;
                 }
-                $user->role = User::ROLE_CUSTOMER;
-                $user->reg_type = 'buyer';
-                $user->reg_status = User::STATUS_APPROVED;
+                $updateData = ['reg_data' => $mergedRegData];
+                if (empty($user->phone) || $user->phone !== $localPhone) {
+                    $updateData['phone'] = $localPhone;
+                }
+                if (!empty($displayName)) {
+                    $updateData['name'] = $displayName;
+                }
+                if ($phoneVerifiedAt && empty($user->phone_verified_at)) {
+                    $updateData['phone_verified_at'] = $phoneVerifiedAt;
+                }
+                if ($emailVerifiedAt && empty($user->email_verified_at)) {
+                    $updateData['email_verified_at'] = $emailVerifiedAt;
+                }
+                if ($request->filled('password')) {
+                    $updateData['password'] = Hash::make($request->input('password'));
+                }
+                if (!empty($email) && ($user->email === $email || empty($user->email) || str_contains((string) $user->email, '@customer.ideaabd.com'))) {
+                    $updateData['email'] = $email;
+                }
+                $user->update($updateData);
+            } else {
+                $user = User::create([
+                    'name'              => $displayName,
+                    'email'             => $email,
+                    'phone'             => $localPhone,
+                    'password'          => Hash::make($request->input('password')),
+                    'role'              => User::ROLE_CUSTOMER, // everyone signs in as a customer until an administrator approves
+                    'reg_type'          => $category, // Desired role to be approved by admin
+                    'reg_status'        => $regStatus,
+                    'reg_data'          => $regData,
+                    'is_active'         => $isActive,
+                    'phone_verified_at' => $phoneVerifiedAt,
+                    'email_verified_at' => $emailVerifiedAt,
+                ]);
             }
-            $updateData = ['reg_data' => $mergedRegData];
-            if (empty($user->phone) || $user->phone !== $localPhone) {
-                $updateData['phone'] = $localPhone;
+        } catch (\Throwable $e) {
+            if ($proof) {
+                $captcha->giveProofBack($proof);
             }
-            if (!empty($displayName)) {
-                $updateData['name'] = $displayName;
-            }
-            if ($phoneVerifiedAt && empty($user->phone_verified_at)) {
-                $updateData['phone_verified_at'] = $phoneVerifiedAt;
-            }
-            if ($emailVerifiedAt && empty($user->email_verified_at)) {
-                $updateData['email_verified_at'] = $emailVerifiedAt;
-            }
-            if ($request->filled('password')) {
-                $updateData['password'] = Hash::make($request->input('password'));
-            }
-            if (!empty($email) && ($user->email === $email || empty($user->email) || str_contains((string) $user->email, '@customer.ideaabd.com'))) {
-                $updateData['email'] = $email;
-            }
-            $user->update($updateData);
-        } else {
-            $user = User::create([
-                'name'              => $displayName,
-                'email'             => $email,
-                'phone'             => $localPhone,
-                'password'          => Hash::make($request->input('password')),
-                'role'              => User::ROLE_CUSTOMER, // everyone signs in as a customer until an administrator approves
-                'reg_type'          => $category, // Desired role to be approved by admin
-                'reg_status'        => $regStatus,
-                'reg_data'          => $regData,
-                'is_active'         => $isActive,
-                'phone_verified_at' => $phoneVerifiedAt,
-                'email_verified_at' => $emailVerifiedAt,
-            ]);
+            throw $e;
         }
 
         // If author category, sync unified author record so that all books, ebooks, ideapatra, and author directory link directly here

@@ -92,6 +92,55 @@ class TwoStepSignupTest extends TestCase
         $this->assertSame(0, User::where('email', 'bot@example.test')->count());
     }
 
+    private function solvePicture(): string
+    {
+        $this->app->detectEnvironment(fn () => 'production');
+        $this->withoutMiddleware([\Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class, \App\Http\Middleware\VerifyCsrfToken::class]);
+        $token = $this->getJson('/auth/captcha/generate')->json('token');
+        $code = \Illuminate\Support\Facades\Cache::get('captcha_challenge_' . $token)['code'];
+
+        return $this->postJson('/auth/captcha/verify', ['captcha_token' => $token, 'captcha_code' => $code])->assertOk()->json('proof_token');
+    }
+
+    public function test_a_solved_picture_is_not_asked_again_after_the_codes(): void
+    {
+        $proof = $this->solvePicture();
+        $form = ['name' => 'Rahim Uddin', 'email' => 'slow@example.test', 'phone' => '01839274614', 'country_code' => '+880',
+            'password' => self::PASSWORD, 'category' => 'seller', 'captcha_proof_token' => $proof];
+
+        // a try before the codes are verified stops for the code, and keeps the picture
+        $this->postJson('/register/complete', $form)->assertStatus(422)->assertJsonMissing(['require_captcha' => true]);
+
+        // the codes took 50 minutes and the phone has another address by then
+        $this->travel(50)->minutes();
+        $this->withServerVariables(['REMOTE_ADDR' => '103.10.20.30']);
+        $this->signUp('seller', '01839274614', 'slow@example.test', ['captcha_proof_token' => $proof])->assertOk()->assertJson(['success' => true]);
+        $this->assertSame(1, User::where('email', 'slow@example.test')->count());
+    }
+
+    public function test_one_solved_picture_opens_one_account(): void
+    {
+        $proof = $this->solvePicture();
+        $this->signUp('buyer', '01839274615', 'one@example.test', ['captcha_proof_token' => $proof])->assertOk();
+        \Illuminate\Support\Facades\Auth::logout();
+        $this->signUp('buyer', '01839274616', 'two@example.test', ['captcha_proof_token' => $proof])
+            ->assertStatus(422)->assertJson(['require_captcha' => true]);
+        $this->assertSame(0, User::where('email', 'two@example.test')->count());
+    }
+
+    public function test_a_proof_does_not_work_from_another_browser_and_address_or_after_two_hours(): void
+    {
+        $proof = $this->solvePicture();
+        $this->travel(121)->minutes();
+        $this->signUp('buyer', '01839274617', 'late@example.test', ['captcha_proof_token' => $proof])->assertStatus(422)->assertJson(['require_captcha' => true]);
+        $this->travelBack();
+
+        $proof = $this->solvePicture();
+        $this->flushSession();
+        $this->withServerVariables(['REMOTE_ADDR' => '103.10.20.31']);
+        $this->signUp('buyer', '01839274617', 'late@example.test', ['captcha_proof_token' => $proof])->assertStatus(422)->assertJson(['require_captcha' => true]);
+    }
+
     public function test_every_role_can_reach_100_percent_on_the_kyc_page(): void
     {
         foreach (['buyer' => '01839274621', 'author' => '01839274622', 'publisher' => '01839274623', 'seller' => '01839274624'] as $role => $phone) {

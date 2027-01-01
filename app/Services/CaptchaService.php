@@ -8,6 +8,10 @@ use Illuminate\Support\Str;
 
 class CaptchaService
 {
+    /** How long a solved picture counts: the codes can take a while to arrive. */
+    private const PROOF_MINUTES = 120;
+    private const SESSION_PROOF = 'signup_picture_solved';
+
     /**
      * Only characters a person can still tell apart when they are bent and blurred: none of the pairs
      * 0/O/Q, 1/I/L, 2/Z, 5/S, 8/B, 6/G, U/V, D/O, J/I.
@@ -146,7 +150,8 @@ class CaptchaService
         Cache::put('captcha_proof_' . $proofToken, [
             'ip'         => $ip,
             'verified_at'=> now()->timestamp,
-        ], now()->addMinutes(15));
+        ], now()->addMinutes(self::PROOF_MINUTES));
+        session([self::SESSION_PROOF => ['token' => $proofToken, 'at' => now()->timestamp]]);
 
         return [
             'success'     => true,
@@ -156,30 +161,36 @@ class CaptchaService
     }
 
     /**
-     * Validate a registration proof token.
+     * The solved picture this sign-up may use, or null. It is only looked at here: a sign-up that stops for another
+     * reason (a code, a used e-mail) keeps it. In the browser session that solved it, it holds although the address
+     * of a phone changes; from anywhere else the address must be the same.
      */
-    public function validateProofToken(?string $proofToken, ?string $clientIp = null): bool
+    public function solvedProof(?string $proofToken, ?string $clientIp = null): ?string
     {
-        if (empty($proofToken)) {
-            return false;
+        $mine = session(self::SESSION_PROOF);
+        if (is_array($mine) && ($mine['at'] ?? 0) > now()->subMinutes(self::PROOF_MINUTES)->timestamp
+            && ! Cache::has('captcha_used_' . $mine['token'])) {
+            return $mine['token'];
         }
 
-        $key = 'captcha_proof_' . $proofToken;
-        $data = Cache::get($key);
-
-        if (!$data) {
-            return false;
+        $data = $proofToken ? Cache::get('captcha_proof_' . $proofToken) : null;
+        if (! $data || Cache::has('captcha_used_' . $proofToken)) {
+            return null;
         }
 
-        // Optional IP check
-        $ip = $clientIp ?: request()->ip();
-        if (isset($data['ip']) && $data['ip'] !== $ip && $data['ip'] !== '127.0.0.1' && $ip !== '127.0.0.1') {
-            return false;
-        }
+        return ($data['ip'] ?? null) === ($clientIp ?: request()->ip()) ? $proofToken : null;
+    }
 
-        // Consume proof token after successful registration usage
-        Cache::forget($key);
-        return true;
+    /** Uses the proof up, once: of two requests with the same proof only one gets true. */
+    public function useProof(string $proofToken): bool
+    {
+        return Cache::add('captcha_used_' . $proofToken, 1, now()->addMinutes(self::PROOF_MINUTES + 5));
+    }
+
+    /** The account could not be saved after all: the person need not solve another picture. */
+    public function giveProofBack(string $proofToken): void
+    {
+        Cache::forget('captcha_used_' . $proofToken);
     }
 
     /**

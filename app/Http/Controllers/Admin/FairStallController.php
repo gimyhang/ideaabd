@@ -42,8 +42,6 @@ class FairStallController extends Controller
 
         return view('admin.pos.stalls', [
             'stalls' => $stalls, 'open' => $open,
-            // Idea's own books are at every stall without being sent
-            'own' => array_sum(array_intersect_key(FairStall::ownFree(), PosTerminal::whereOwn(PosTerminal::shelf()->without(['category', 'authorLink', 'authors', 'publisher']))->pluck('id', 'id')->all())),
             'sales' => PosSale::query()->toBase()->join('pos_registers', 'pos_registers.id', '=', 'pos_sales.register_id')->whereDate('pos_sales.created_at', today())->where('pos_sales.status', '<>', 'voided')
                 ->groupBy('pos_registers.location_id')->selectRaw('pos_registers.location_id AS place, COUNT(*) AS bills, SUM(pos_sales.total) AS net')->get()->keyBy('place'),
             'people' => PosPosting::onDay(today())->with('user:id,name')->get()->groupBy('location_id'),
@@ -60,7 +58,7 @@ class FairStallController extends Controller
         $stall = Location::create($this->stallData($request) + ['code' => Location::nextCode('showroom'), 'type' => 'showroom', 'is_central' => false, 'is_active' => true]);
         $this->log->log('fair_stall', "Stall '{$stall->name}' made");
 
-        return redirect()->route('admin.pos.stalls.show', $stall)->with('success', 'স্টল তৈরি হয়েছে। আইডিয়া প্রকাশনের বই এসে গেছে। এখন সেলার বসান, অন্য প্রকাশনীর বই থাকলে পাঠান।');
+        return redirect()->route('admin.pos.stalls.show', $stall)->with('success', 'স্টল তৈরি হয়েছে। এখন সেলার বসান আর বইমেলায় কত কপি পাঠালেন লিখুন।');
     }
 
     public function update(Request $request, int $stall): RedirectResponse
@@ -84,17 +82,18 @@ class FairStallController extends Controller
         $central = app(InventoryService::class)->ensureCentralWarehouse();
         $here = Inventory::where('location_id', $place->id)->pluck('quantity', 'book_id');
         $away = Inventory::where('location_id', '<>', $central->id)->selectRaw('book_id, SUM(quantity) AS n')->groupBy('book_id')->pluck('n', 'book_id');
-        $books = PosTerminal::shelf()->select(PosTerminal::BOOK_COLUMNS)->orderBy('title')->get()->map(fn (Book $b) => (object) [
-            'id' => $b->id, 'title' => $b->title, 'author' => $b->author_name, 'code' => $b->idea_serial_no ?: $b->isbn, 'q' => PosTerminal::book($b)['q'],
+        $sold = FairStall::sold($place->id, $place->open_from ? substr((string) $place->open_from, 0, 10) : null);
+        $books = PosTerminal::shelf()->select(PosTerminal::BOOK_COLUMNS)->orderBy('title')->get()->map(fn (Book $b) => (object) (array_intersect_key(PosTerminal::book($b), ['author' => 1, 'q' => 1, 'cover' => 1]) + [
+            'id' => $b->id, 'title' => $b->title, 'code' => $b->idea_serial_no ?: $b->isbn, 'sold' => $sold[$b->id] ?? 0,
             'own' => $b->is_idea_prokashon, 'pub' => $b->is_idea_prokashon ? PosTerminal::OWN_NAME : ($b->publisher?->name ?? 'অন্যান্য'),
             // what the shop has and no other place holds lies in the warehouse
             'store' => max(0, (int) $b->stock_quantity - (int) ($away[$b->id] ?? 0)), 'here' => (int) ($here[$b->id] ?? 0),
-        ])->sortBy(fn ($b) => [$b->here > 0 ? 0 : 1, $b->store > 0 ? 0 : 1])->values();
+        ]))->sortBy(fn ($b) => [$b->here > 0 ? 0 : 1, $b->store > 0 ? 0 : 1])->values();
 
         $register = PosRegister::where('status', 'open')->where('location_id', $place->id)->with('user:id,name')->latest('id')->first();
 
         return view('admin.pos.stall', [
-            'stall' => $place, 'own' => $books->where('own', true)->sortBy(fn ($b) => $b->store + $b->here > 0 ? 0 : 1)->values(), 'books' => $books->where('own', false)->values(), 'register' => $register, 'canPost' => auth()->user()->isAdmin(),
+            'stall' => $place, 'own' => $books->where('own', true)->values(), 'books' => $books->where('own', false)->values(), 'register' => $register, 'canPost' => auth()->user()->isAdmin(),
             'postings' => PosPosting::where('location_id', $place->id)->with('user:id,name,phone')->orderByDesc('to_on')->orderBy('from_on')->limit(100)->get(),
             'sellers' => $this->sellers(),
             'registers' => PosRegister::where('location_id', $place->id)->with(['user:id,name', 'closedByUser:id,name'])->latest('id')->limit(40)->get(),
@@ -104,32 +103,62 @@ class FairStallController extends Controller
         ]);
     }
 
-    /** Copies go from the warehouse to the stall, or come back: one challan, received at once. The shop's count does not change. */
+    /**
+     * The copies at the stall, as the administrator writes them: set[book] is the new number, was[book] the one the page showed.
+     * Only the difference moves, so a copy sold in the meantime stays sold. It comes from the online stock or goes back to it:
+     * the shop's count does not change.
+     */
     public function books(Request $request, int $stall, InventoryService $service): RedirectResponse
     {
         $place = $this->stall($stall);
-        $data = $request->validate(['qty' => 'required|array|max:5000', 'qty.*' => 'nullable|integer|min:0|max:100000', 'way' => 'required|in:send,back'],
-            ['qty.required' => 'অন্তত একটি বইয়ের কপি লিখুন।', 'qty.*.*' => 'কপির ঘরে পূর্ণ সংখ্যা লিখুন।']);
-        $items = collect($data['qty'])->filter(fn ($n) => (int) $n > 0)->map(fn ($n, $id) => ['book_id' => (int) $id, 'quantity' => (int) $n])->values();
-        if ($items->isEmpty()) {
-            return back()->with('error', 'অন্তত একটি বইয়ের কপি লিখুন।');
-        }
-        $send = $data['way'] === 'send';
+        $plain = fn ($list) => array_map(fn ($v) => is_scalar($v) ? trim(Bn::latin((string) $v)) : $v, (array) $list);
+        $request->merge(['set' => $plain($request->input('set')), 'was' => $plain($request->input('was'))]);
+        $data = $request->validate(['set' => 'required|array|max:5000', 'set.*' => 'nullable|integer|min:0|max:100000', 'was' => 'array|max:5000', 'was.*' => 'nullable|integer|min:0'],
+            ['set.required' => 'কোনো বইয়ের সংখ্যা বদলানো হয়নি।', 'set.*.*' => 'কপির ঘরে পূর্ণ সংখ্যা লিখুন।']);
         $central = $service->ensureCentralWarehouse();
         try {
-            $transfer = DB::transaction(function () use ($items, $send, $central, $place, $service) {
-                if ($send) {
-                    $this->fillWarehouse($items->pluck('book_id')->all(), $central);
+            [$sent, $back] = DB::transaction(function () use ($data, $central, $place, $service) {
+                $ids = array_keys(array_filter($data['set'], fn ($n) => $n !== null));
+                $books = Book::whereIn('id', $ids)->lockForUpdate()->get(['id', 'title', 'stock_quantity'])->keyBy('id');
+                $here = Inventory::where('location_id', $place->id)->whereIn('book_id', $ids)->lockForUpdate()->pluck('quantity', 'book_id');
+                $away = Inventory::where('location_id', '<>', $central->id)->whereIn('book_id', $ids)->groupBy('book_id')->selectRaw('book_id, SUM(quantity) AS n')->pluck('n', 'book_id');
+                $send = $return = $short = [];
+                foreach ($books as $id => $book) {
+                    $now = (int) ($here[$id] ?? 0);
+                    $move = (int) $data['set'][$id] - (int) ($data['was'][$id] ?? $now);
+                    $free = max(0, (int) $book->stock_quantity - (int) ($away[$id] ?? 0));
+                    if ($move > $free) {
+                        $short[] = "‘{$book->title}’ আর " . Bn::num($free) . ' কপি পাঠানো যায়';
+                    } elseif ($move > 0) {
+                        $send[] = ['book_id' => $id, 'quantity' => $move];
+                    } elseif ($move < 0 && $now > 0) {
+                        $return[] = ['book_id' => $id, 'quantity' => min(-$move, $now)];
+                    }
                 }
-                $t = $service->createTransfer($send ? $central->id : $place->id, $send ? $place->id : $central->id, $items->all(), ($send ? 'স্টলে পাঠানো: ' : 'স্টল থেকে ফেরত: ') . $place->name, auth()->id());
+                if ($short) {
+                    throw new \DomainException('অনলাইন স্টকে এত কপি নেই: ' . implode(', ', array_slice($short, 0, 5)) . (count($short) > 5 ? ' …' : '') . '। আগে বইয়ের মোট স্টক বাড়ান।');
+                }
+                if ($send) {
+                    $this->fillWarehouse(array_column($send, 'book_id'), $central);
+                    $service->receiveTransfer($service->createTransfer($central->id, $place->id, $send, 'স্টলে পাঠানো: ' . $place->name, auth()->id())->id, null, auth()->id());
+                }
+                if ($return) {
+                    $service->receiveTransfer($service->createTransfer($place->id, $central->id, $return, 'স্টল থেকে ফেরত: ' . $place->name, auth()->id())->id, null, auth()->id());
+                }
 
-                return $service->receiveTransfer($t->id, null, auth()->id());
+                return [array_sum(array_column($send, 'quantity')), array_sum(array_column($return, 'quantity'))];
             });
+        } catch (\DomainException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
             return back()->withInput()->with('error', \App\Support\SafeError::text($e));
         }
+        if (! $sent && ! $back) {
+            return back()->with('error', 'কোনো বইয়ের সংখ্যা বদলানো হয়নি।');
+        }
 
-        return back()->with('success', Bn::num($items->sum('quantity')) . ' কপি ' . ($send ? 'স্টলে গেল' : 'গুদামে ফিরল') . " (চালান {$transfer->challan_no})।");
+        return redirect()->to(route('admin.pos.stalls.show', $place->id) . '#stallBooks')->with('success', 'সংরক্ষণ হয়েছে: '
+            . implode(', ', array_filter([$sent ? 'বইমেলায় গেল ' . Bn::num($sent) . ' কপি' : '', $back ? 'ফিরল ' . Bn::num($back) . ' কপি' : ''])) . '। সেলার এখন এই সংখ্যাই দেখবেন।');
     }
 
     /** The warehouse row of a book is what the shop has and no other place holds; older books may lack a row or lag behind. */

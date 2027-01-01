@@ -104,61 +104,39 @@
         </div>
     </div>
 
-    <section class="s3d-card" style="--c: #1d4fc4" id="ownBooks" data-fs-list>
-        <div class="fs-bar">
-            <h3>আইডিয়া প্রকাশন <small class="text-muted">@bn($own->sum(fn ($b) => $b->store + $b->here)) কপি</small> <em class="fs-now">নিজে থেকে আসে</em></h3>
-            <input type="search" class="form-control" data-fs-find placeholder="বই, লেখক বা কোড" aria-label="আইডিয়া প্রকাশনের বই খুঁজুন" autocomplete="off">
-        </div>
-        <div class="table-responsive fs-scroll fs-scroll--half">
-            <table class="table align-middle mb-0">
-                <thead><tr><th>বই</th><th class="text-end">কপি</th></tr></thead>
-                <tbody>
-                    @forelse($own as $b)
-                        <tr data-q="{{ $b->q }}">
-                            <td><b>{{ $b->title }}</b><small class="d-block text-muted">{{ $b->author }}@if($b->code) · {{ $b->code }}@endif</small></td>
-                            <td class="text-end fw-bold{{ $b->store + $b->here > 0 ? '' : ' text-danger' }}">@bn($b->store + $b->here)</td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="2" class="text-muted">কোনো বই নেই।</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <form method="POST" action="{{ route('admin.pos.stalls.books', $stall) }}" class="s3d-card" style="--c: #047857" id="stallBooks" data-fs-list>
+    <form method="POST" action="{{ route('admin.pos.stalls.books', $stall) }}" id="stallBooks">
         @csrf
-        <div class="fs-bar">
-            <h3>অন্য প্রকাশনী <small class="text-muted">@bn($books->sum('here')) কপি</small></h3>
-            <input type="search" class="form-control" data-fs-find placeholder="বই, লেখক বা কোড" aria-label="অন্য প্রকাশনীর বই খুঁজুন" autocomplete="off">
-            @if($pubs->count() > 1)
-                <select class="form-select" id="fsPub" aria-label="প্রকাশনী"><option value="">সব প্রকাশনী</option>@foreach($pubs as $p)<option>{{ $p }}</option>@endforeach</select>
-            @endif
-            <label class="form-check mb-0"><input type="checkbox" class="form-check-input" id="fsHere"> শুধু স্টলে আছে</label>
-        </div>
-        <div class="table-responsive fs-scroll">
-            <table class="table align-middle mb-0">
-                <thead><tr><th>বই</th><th class="text-end">গুদামে</th><th class="text-end">স্টলে</th><th style="width: 110px">কপি</th></tr></thead>
-                <tbody>
-                    @forelse($books as $b)
-                        <tr data-q="{{ $b->q }}" data-here="{{ $b->here }}" data-pub="{{ $b->pub }}">
-                            <td><b>{{ $b->title }}</b><small class="d-block text-muted">{{ implode(' · ', array_filter([$b->pub, $b->author, $b->code])) }}</small></td>
-                            <td class="text-end">@bn($b->store)</td><td class="text-end fw-bold">@bn($b->here)</td>
-                            <td><input type="number" min="0" max="100000" inputmode="numeric" class="form-control form-control-sm" name="qty[{{ $b->id }}]" value="{{ old('qty.' . $b->id) }}" aria-label="{{ $b->title }} কপি"></td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="4" class="text-muted">অন্য প্রকাশনীর কোনো বই নেই।</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        @if($books->isNotEmpty())
-        <div class="fs-foot">
-            <span id="fsSum">কপি লিখুন</span>
-            <button name="way" value="back" class="s3d-btn s3d-btn--amber">গুদামে ফেরত</button>
-            <button name="way" value="send" class="s3d-btn s3d-btn--green">স্টলে পাঠান</button>
-        </div>
-        @endif
+        @foreach(['own' => [$own, 'আইডিয়া প্রকাশন', '#1d4fc4'], 'other' => [$books, 'অন্য প্রকাশনী', '#047857']] as $kind => [$list, $name, $tone])
+            <section class="s3d-card fs-list" style="--c: {{ $tone }}" id="{{ $kind }}Books" data-fs-list>
+                <div class="fs-bar">
+                    <h3>{{ $name }} <small class="text-muted">@bn($list->count())টি বই</small></h3>
+                    <input type="search" class="form-control" data-fs-find placeholder="বই, লেখক বা কোড" aria-label="{{ $name }}: বই খুঁজুন" autocomplete="off">
+                    @if($kind === 'other' && $pubs->count() > 1)
+                        <select class="form-select" data-fs-pub aria-label="প্রকাশনী"><option value="">সব প্রকাশনী</option>@foreach($pubs as $p)<option>{{ $p }}</option>@endforeach</select>
+                    @endif
+                    <label class="form-check mb-0"><input type="checkbox" class="form-check-input" data-fs-here> শুধু মেলায় আছে</label>
+                </div>
+                <div class="fs-scroll">
+                    <table class="fs-table">
+                        <thead><tr><th>বই</th><th class="fs-n">অনলাইন স্টক</th><th class="fs-n fs-fair">বইমেলায় স্টক</th><th class="fs-n">মেলায় বিক্রি</th></tr></thead>
+                        <tbody>
+                            @forelse($list as $b)
+                                <tr data-q="{{ $b->q }}" data-pub="{{ $b->pub }}" data-all="{{ $b->store + $b->here }}">
+                                    <td><div class="fs-book">@if($b->cover)<img src="{{ $b->cover }}" alt="" width="34" height="48" loading="lazy" decoding="async" onerror="this.remove()">@endif<span><b>{{ $b->title }}</b><small>{{ implode(' · ', array_filter([$kind === 'other' ? $b->pub : null, $b->author, $b->code])) }}</small></span></div></td>
+                                    <td class="fs-n" data-fs-online>@bn($b->store)</td>
+                                    <td class="fs-n fs-fair"><input type="hidden" name="was[{{ $b->id }}]" value="{{ $b->here }}"><input type="text" inputmode="numeric" maxlength="6" autocomplete="off" class="form-control" name="set[{{ $b->id }}]" value="{{ Bn::text((string) old('set.' . $b->id, $b->here)) }}" aria-label="{{ $b->title }}: বইমেলায় স্টক"></td>
+                                    <td class="fs-n">@bn($b->sold)</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="4" class="text-muted">কোনো বই নেই।</td></tr>
+                            @endforelse
+                        </tbody>
+                        <tfoot><tr><th>মোট</th><th class="fs-n" data-fs-sum="online">@bn($list->sum('store'))</th><th class="fs-n fs-fair" data-fs-sum="fair">@bn($list->sum('here'))</th><th class="fs-n">@bn($list->sum('sold'))</th></tr></tfoot>
+                    </table>
+                </div>
+            </section>
+        @endforeach
+        <div class="fs-foot"><span id="fsSum" role="status">বইমেলায় কত কপি পাঠালেন, লিখুন</span><button class="s3d-btn s3d-btn--green">সংরক্ষণ করুন</button></div>
     </form>
 </div>
 @endsection
