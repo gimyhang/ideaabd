@@ -17,6 +17,7 @@
         <div class="s3d-stats">
             @if($payPlan->hasCommission())
                 <div class="s3d-stat s3d-stat--violet"><small>নিশ্চিত কমিশন</small><b>৳{{ Bn::num($pay['commission']) }}</b></div>
+                @if($pay['held'] > 0)<div class="s3d-stat s3d-stat--amber"><small>টার্গেটের অপেক্ষায়</small><b>৳{{ Bn::num($pay['held']) }}</b></div>@endif
                 @if($pay['expected'] > 0)<div class="s3d-stat"><small>অপেক্ষমাণ কমিশন</small><b>৳{{ Bn::num($pay['expected']) }}</b></div>@endif
                 @if($payPlan->target_bonus > 0)
                     <div class="s3d-stat s3d-stat--amber"><small>টার্গেট বোনাস ৳{{ Bn::num($payPlan->target_bonus) }}</small><b>{{ $pay['met'] ? '৳' . Bn::num($pay['bonus']) : 'বাকি' }}</b></div>
@@ -32,7 +33,9 @@
             @if($pay['advance'] > 0) · অগ্রিম −৳{{ Bn::num($pay['advance']) }}@endif @if($pay['deduction'] > 0) · কর্তন −৳{{ Bn::num($pay['deduction']) }}@endif
             @if($pay['paid'] > 0) · পরিশোধ −৳{{ Bn::num($pay['paid']) }}@endif @if($pay['carry'] < 0) · আগের মাসের অতিরিক্ত {{ $signed($pay['carry']) }}@endif
         </p>
-        @if($pay['pending'] > 0)<p class="small mb-0 mt-2 text-warning-emphasis">৳{{ Bn::num($pay['pending']) }} এখনো নিশ্চিত হয়নি। নগদ টাকা অফিসে জমা দিলে নিজে নিজে, আর বিকাশ, নগদ (Nagad), কার্ড ও ব্যাংকের টাকা অ্যাডমিন মিলিয়ে দেখলে কমিশনে যোগ হবে।</p>@endif
+        @if($pay['pending'] > 0)<p class="small mb-0 mt-2 text-warning-emphasis">৳{{ Bn::num($pay['pending']) }} এখনো নিশ্চিত হয়নি। নগদ টাকা অফিসে জমা দিলে, বিকাশ, নগদ (Nagad), কার্ড ও ব্যাংকের টাকা অ্যাডমিন মেলালে, আর প্রি-অর্ডারের বই দেওয়া হলে কমিশনে যোগ হবে।</p>@endif
+        @if($pay['clawback'] < 0)<p class="small mb-0 mt-2 text-danger-emphasis">বন্ধ মাসের বাতিল বিক্রির কমিশন ফেরত ৳{{ Bn::num(-$pay['clawback']) }} কাটা হয়েছে।</p>@endif
+        @if($pay['outside'] > 0)<p class="small mb-0 mt-2">নিয়োগের মেয়াদের বাইরের বিক্রি ৳{{ Bn::num($pay['outside']) }}, এতে কমিশন নেই।</p>@endif
         @if($payPlan->hasSalary() && $payPlan->end_date)<p class="small mb-0 mt-2">সম্মানী চলবে {{ Bn::date($payPlan->start_date) }} থেকে {{ Bn::date($payPlan->end_date) }} পর্যন্ত।</p>@endif
         @if(($payPlan->daily_allowance ?? 0) > 0)<p class="small mb-0 mt-2">উপস্থিত প্রতিদিনের ভাতা ৳{{ Bn::num($payPlan->daily_allowance) }}; হাজিরা দেখে অ্যাডমিন হিসাবে যোগ করেন।</p>@endif
         @if($payPlan->note)<p class="small mb-0 mt-2">{{ $payPlan->note }}</p>@endif

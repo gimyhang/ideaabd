@@ -278,6 +278,10 @@ class AppointmentLetterController extends Controller
         }
         SecurityAuditService::log('APPOINTMENT_LETTER_ISSUED', ['staff_id' => auth()->id(), 'seller_id' => $user->id, 'version' => $letter->version()]);
 
+        if ($letter->consented_at && $user->reg_status !== User::STATUS_APPROVED) {
+            return redirect()->to(route('admin.registrations.appointment', $user) . '#ap-appoint')->with('success', 'স্বাক্ষর বসেছে। এখন নিচের "নিয়োগ দিন" চাপুন।');
+        }
+
         return $back->with('success', 'পত্রে কর্তৃপক্ষের ডিজিটাল স্বাক্ষর বসেছে।');
     }
 
@@ -359,7 +363,7 @@ class AppointmentLetterController extends Controller
     /** The checked form, with emptied wording back at the default. */
     private function letterData(Request $request, User $user): array
     {
-        $numbers = ['year', 'salary', 'commission_percent', 'arrive_minutes', 'pay1_amount', 'monthly_target', 'target_bonus', 'allowance_daily'];
+        $numbers = ['year', 'salary', 'commission_percent', 'arrive_minutes', 'pay1_amount', 'monthly_target', 'target_bonus', 'team_target', 'allowance_daily'];
         if (is_string($share = $request->input('target_bonus')) && str_contains($share, '%')) {
             // read as money it would become ৳2
             throw ValidationException::withMessages(['target_bonus' => 'টার্গেট বোনাসের ঘরে টাকার অঙ্ক লিখুন। শতাংশ হলে কমিশনের ঘরে লিখে নিয়মে "' . \App\Models\SellerPayPlan::TARGET_RULES['required'] . '" বাছুন।']);
@@ -423,6 +427,7 @@ class AppointmentLetterController extends Controller
             'monthly_target'     => [...$taka, fn ($a, $v, $fail) => (float) $v <= 0 || $has('commission_percent') || $has('target_bonus') ?: $fail('টার্গেট দিলে কমিশনের হার অথবা বোনাসও দিন।')],
             'target_rule'        => ['required', 'in:' . implode(',', array_keys(\App\Models\SellerPayPlan::TARGET_RULES))],
             'target_bonus'       => [...$taka, fn ($a, $v, $fail) => (float) $v <= 0 || $has('monthly_target') ?: $fail('বোনাস দিতে হলে মাসিক টার্গেট লাগবে।')],
+            'team_target'        => [...$taka, fn ($a, $v, $fail) => (float) $v <= 0 || $has('monthly_target') ?: $fail('সবার মিলে টার্গেট দিলে মাসিক টার্গেটও দিন।')],
             'target'             => ['nullable', 'string', 'max:250'],
             'allowance_daily'    => $taka,
             'allowance'          => ['nullable', 'string', 'max:300'],
@@ -466,9 +471,12 @@ class AppointmentLetterController extends Controller
         if ($data['timing'] === 'monthly') {
             $data['pay2_date'] = '';
         }
+        if (!$fair) {
+            $data['team_target'] = '';
+        }
         // a field the request did not carry is an empty one
         $data += array_fill_keys(array_keys(Appointment::FIELDS), '');
-        foreach (['salary', 'pay1_amount', 'monthly_target', 'target_bonus', 'allowance_daily', 'commission_percent'] as $key) {
+        foreach (['salary', 'pay1_amount', 'monthly_target', 'target_bonus', 'team_target', 'allowance_daily', 'commission_percent'] as $key) {
             $data[$key] = Appointment::plain($data[$key]);
         }
 
@@ -480,7 +488,7 @@ class AppointmentLetterController extends Controller
     {
         $data = array_intersect_key($data, Appointment::FIELDS);
         $data['phone'] = preg_replace('/\D/', '', Bn::latin((string) ($data['phone'] ?? '')));
-        foreach (['salary', 'pay1_amount', 'monthly_target', 'target_bonus', 'allowance_daily', 'commission_percent'] as $key) {
+        foreach (['salary', 'pay1_amount', 'monthly_target', 'target_bonus', 'team_target', 'allowance_daily', 'commission_percent'] as $key) {
             $plain = Appointment::plain($data[$key] ?? '');
             $data[$key] = (float) $plain > 0 ? $plain : '';
         }
@@ -493,10 +501,7 @@ class AppointmentLetterController extends Controller
     /** A name to compare: spaces, dots and the way a letter is composed make no difference. */
     private static function name(?string $name): string
     {
-        $name = class_exists(\Normalizer::class) ? (\Normalizer::normalize((string) $name, \Normalizer::FORM_C) ?: (string) $name) : (string) $name;
-        $name = strtr($name, ["\u{09AF}\u{09BC}" => "\u{09DF}", "\u{09A1}\u{09BC}" => "\u{09DC}", "\u{09A2}\u{09BC}" => "\u{09DD}"]);
-
-        return mb_strtolower(preg_replace('/[\s.।:\x{200B}-\x{200D}]+/u', '', $name));
+        return AppointmentFlow::nameKey($name);
     }
 
     public function print(User $user)
@@ -563,6 +568,10 @@ class AppointmentLetterController extends Controller
 
             return null;
         });
+
+        if (!$error && ($letter = AppointmentLetter::where('user_id', $user->id)->first())) {
+            \App\Models\AdminNotice::tell('letter', $user->name . ' নিয়োগপত্রে স্বাক্ষর করেছেন। অফিসের কাজ বাকি।', '/seller/dashboard?seller_id=' . $user->id, 'letter:' . $letter->id . ':' . $letter->consented_at?->timestamp);
+        }
 
         return $error ? $back->withErrors(['agree' => $error]) : redirect()->route('appointment.mine');
     }
@@ -632,10 +641,15 @@ class AppointmentLetterController extends Controller
     public function appoint(Request $request, User $user)
     {
         $this->authorizeFor($user);
-        if ($why = $this->flow->blocks($user, false)) {
+        // the kept signature and the appointment in one step: both, or neither
+        $sign = $request->input('sign') === 'kept';
+        if ($why = $sign ? $this->flow->keptProblem($user) : $this->flow->blocks($user, false)) {
             return back()->withInput()->with('error', $why);
         }
         $letter = AppointmentLetter::where('user_id', $user->id)->first();
+        if ($sign && !hash_equals($letter->version(), (string) $request->input('version'))) {
+            return back()->with('error', 'পত্রটি এর মধ্যে বদলেছে। আবার দেখে স্বাক্ষর দিন।');
+        }
         $given = [];
         $rules = ['monthly_salary' => 'salary', 'commission_percent' => 'commission_percent', 'monthly_target' => 'monthly_target', 'target_bonus' => 'target_bonus'];
         $request->validate(array_fill_keys(array_keys($rules), 'nullable|numeric|min:0|max:99999999')
@@ -660,8 +674,17 @@ class AppointmentLetterController extends Controller
         }
 
         $already = $user->reg_status === User::STATUS_APPROVED;
-        if ($why = $this->flow->appoint($user, $already || $request->boolean('papers_later'), $request->boolean('keep_roles'), $given)) {
-            return back()->withInput()->with('error', $why);
+        try {
+            DB::transaction(function () use ($request, $user, $letter, $sign, $already, $given) {
+                if ($sign) {
+                    $this->flow->placeKept($letter);
+                }
+                if ($why = $this->flow->appoint($user, $already || $request->boolean('papers_later'), $request->boolean('keep_roles'), $given)) {
+                    throw new \DomainException($why);      // takes the signature off again
+                }
+            });
+        } catch (\DomainException $e) {
+            return back()->withInput()->with('error', $e->getMessage());
         }
 
         return back()->with('success', $already ? "{$user->name} — নতুন পত্রের সম্মানী ও কমিশন হিসাবে চালু হলো।" : "{$user->name} — নিয়োগ দেওয়া হলো। সেলার ড্যাশবোর্ড চালু হয়েছে।");

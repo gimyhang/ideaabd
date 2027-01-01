@@ -10,17 +10,24 @@
     $terms = $appointment?->data ?? [];
     $earlier = $appointment && Appointment::form($terms) < 3;
     $plan = $seller->payPlan;
+    // only the office's own signature is missing
+    $unsigned = $blocked && $appointment?->consented_at && !$appointment->issuer_signature && !Appointment::past($appointment->lastDay());
+    $oneStep = $unsigned && !$flow->keptProblem($seller);
     // the figures of this very letter are in the accounts already
     $running = $approved && $appointment?->consented_at && $plan?->letter_code === $appointment->fingerprint();
 @endphp
-@if ($blocked)
+@if ($unsigned && !$oneStep)
+    <div class="d-flex flex-wrap align-items-center gap-3"><span>{{ $blocked }}</span>
+        <a class="{{ $key ?? 'btn btn-success fw-bold' }}" href="{{ route('admin.registrations.appointment', $seller) }}#ap-issue">স্বাক্ষর দিন</a></div>
+@elseif ($blocked && !$oneStep)
     <p class="mb-0">{{ $approved ? 'এই সেলার আগের অনুমোদনে কাজ করছেন। ' : '' }}<strong>{{ $approved ? 'নতুন পত্রের অঙ্ক চালু করার আগে:' : 'নিয়োগ দেওয়ার আগে:' }}</strong> {{ $blocked }}</p>
 @elseif ($running)
     <p class="mb-0">নিয়োগ চূড়ান্ত। পত্রের সম্মানী ও কমিশন হিসাবে চালু আছে।</p>
 @else
     <form method="POST" action="{{ route('admin.registrations.appoint', $seller) }}" class="row g-3 align-items-end"
-          onsubmit="return confirm(@js($approved ? 'পত্রের সম্মানী ও কমিশন হিসাবে চালু হবে। চালু করবেন?' : 'নিয়োগ দেবেন? পত্রের সম্মানী হিসাবে বসবে এবং সেলার ড্যাশবোর্ড চালু হবে।'))">
+          data-confirm="{{ ($oneStep ? 'পত্রে কর্তৃপক্ষের রাখা স্বাক্ষর বসবে। ' : '') . ($approved ? 'পত্রের সম্মানী ও কমিশন হিসাবে চালু হবে। চালু করবেন?' : 'নিয়োগ দেবেন? পত্রের সম্মানী হিসাবে বসবে এবং সেলার ড্যাশবোর্ড চালু হবে।') }}">
         @csrf
+        @if ($oneStep)<input type="hidden" name="sign" value="kept"><input type="hidden" name="version" value="{{ $appointment->version() }}">@endif
         <div class="col-12"><strong>স্বাক্ষরিত পত্র অনুযায়ী:</strong> {{ Appointment::paySentence($terms) }}
             <div class="small">মেয়াদ {{ Appointment::date($terms['start_date']) }} থেকে {{ Bn::date($appointment->lastDay()) }}</div></div>
         @if ($earlier)
@@ -37,6 +44,7 @@
         @if (!$approved && $left)
             <div class="col-12"><label><input type="checkbox" class="form-check-input" name="papers_later" value="1" @checked(old('papers_later'))> প্রার্থী এখনও জমা দেননি: <strong>{{ implode(', ', $left) }}</strong>। কাগজ পরে নেব।</label></div>
         @endif
-        <div class="col-12"><button class="{{ $key ?? 'btn btn-success fw-bold' }}">{{ $approved ? 'পত্রের বেতন চালু করুন' : 'নিয়োগ দিন' }}</button></div>
+        <div class="col-12"><button class="{{ $key ?? 'btn btn-success fw-bold' }}">{{ ($oneStep ? 'স্বাক্ষর বসিয়ে ' : '') . ($approved ? 'পত্রের বেতন চালু করুন' : 'নিয়োগ দিন') }}</button>
+            @if ($oneStep)<span class="small ms-2">{{ $terms['signatory'] }}-এর রাখা স্বাক্ষর বসবে</span>@endif</div>
     </form>
 @endif

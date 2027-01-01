@@ -3,6 +3,7 @@
     use App\Support\Bn;
     $on = $payPlan?->hasCommission();
     $rate = $on ? Bn::digits(rtrim(rtrim(number_format($pay['percent'] ?: $payPlan->commission_percent, 2), '0'), '.')) . '%' : '';
+    $team ??= null;
     $waits = $on && $pay['target'] > 0 && !$pay['met'] && $payPlan->target_rule === 'required';   // nothing is earned before the target
     $rows = array_reverse($daily['days']);
 @endphp
@@ -19,13 +20,16 @@
             @endif
         @endif
     </div>
+    @if($team)<div class="mt-3">@include('seller.partials.team-target')</div>@endif
     @if($on && $pay['target'] > 0)
         <div class="mt-3">
-            <div class="d-flex justify-content-between small fw-semibold"><span>মাসিক টার্গেট ৳{{ Bn::num($pay['target']) }}</span><span>{{ Bn::num($pay['progress']) }}%</span></div>
+            <div class="d-flex justify-content-between small fw-semibold"><span>{{ $team ? 'আপনার নিজের মাসিক' : 'মাসিক' }} টার্গেট ৳{{ Bn::num($pay['target']) }}</span><span>{{ Bn::num($pay['progress']) }}%</span></div>
             <div class="s3d-progress" role="progressbar" aria-valuenow="{{ $pay['progress'] }}" aria-valuemin="0" aria-valuemax="100" aria-label="টার্গেট অগ্রগতি"><i style="width: {{ $pay['progress'] }}%"></i></div>
             <div class="small text-muted">
-                @if($pay['met']) টার্গেট পূরণ হয়েছে।
-                @else টার্গেটে ধরা হয়েছে ৳{{ Bn::num($pay['base']) }}, আর ৳{{ Bn::num($pay['target'] - $pay['base']) }} হলে টার্গেট পূরণ হবে।@if($waits) তার আগে কমিশন যোগ হবে না। @endif
+                @if($pay['target_base'] >= $pay['target']) টার্গেট পূরণ হয়েছে।
+                @elseif($pay['met']) সবার মিলে টার্গেট পূরণ হয়েছে, তাই কমিশন জমা হচ্ছে।
+                @elseif($team) দুটির যেকোনো একটি পূরণ হলেই কমিশন জমা হবে।
+                @else টার্গেটে ধরা হয়েছে ৳{{ Bn::num($pay['target_base']) }}, আর ৳{{ Bn::num($pay['target'] - $pay['target_base']) }} হলে টার্গেট পূরণ হবে।@if($waits) তার আগে কমিশন যোগ হবে না। @endif
                 @endif
             </div>
         </div>

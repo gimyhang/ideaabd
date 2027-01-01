@@ -40,7 +40,9 @@
     <h3>বেতন / কমিশন</h3>
     @if($summary)
         <p class="small mb-2">এ মাসে প্রাপ্য (হিসাব অনুযায়ী): <b>৳{{ \App\Support\Bn::text(number_format($summary['total'], 2)) }}</b>
-            @if($summary['target'] > 0) · টার্গেটের {{ $summary['progress'] }}% @endif</p>
+            @if($summary['target'] > 0) · নিজের টার্গেট {{ \App\Support\Bn::tk($summary['target']) }}-এর {{ \App\Support\Bn::num($summary['progress']) }}%@endif
+            @if($summary['team_target'] > 0) · সবার মিলে {{ \App\Support\Bn::tk($summary['team_target']) }}-এর {{ \App\Support\Bn::num($summary['team_progress']) }}%@endif
+            @if($summary['held'] > 0) · টার্গেটের অপেক্ষায় {{ \App\Support\Bn::tk($summary['held']) }}@endif</p>
     @endif
     @php $payDiffers = $canSet && !session('pay_differs') ? app(\App\Services\AppointmentFlow::class)->payDiffers($seller) : []; @endphp
     @if($payDiffers)
@@ -80,6 +82,10 @@
                 <input type="number" step="0.01" min="0" max="100" name="commission_percent" id="commission_percent" class="form-control" value="{{ $val('commission_percent') }}">
             </div>
             <div class="col-md-4">
+                <label class="form-label small fw-semibold" for="rate_from">হার বদলালে নতুন হার</label>
+                <select name="rate_from" id="rate_from" class="form-select"><option value="today">আজ থেকে</option><option value="month" @selected(old('rate_from') === 'month')>মাসের শুরু থেকে</option></select>
+            </div>
+            <div class="col-md-4">
                 <label class="form-label small fw-semibold" for="commission_base">কমিশনের ভিত্তি</label>
                 <select name="commission_base" id="commission_base" class="form-select">
                     @foreach(SellerPayPlan::BASES as $k => $label)<option value="{{ $k }}" @selected($val('commission_base', 'collected') === $k)>{{ $label }}</option>@endforeach
@@ -110,13 +116,13 @@
             <div class="col-md-6">
                 <label class="form-label small fw-semibold" for="start_date">কাজে যোগদানের তারিখ</label>
                 <input type="date" name="start_date" id="start_date" class="form-control" value="{{ old('start_date', $plan ? $plan->start_date?->toDateString() : $seller->approved_at?->toDateString()) }}">
-                <div class="form-text">মাসের মাঝে যোগ দিলে প্রথম মাসের বেতন সেই দিন থেকে হিসাব হবে।</div>
+                <div class="form-text">বেতন, কমিশন ও টার্গেট এই দিন থেকে হিসাব হবে।</div>
             </div>
             @if(SellerPayPlan::termsReady())
                 <div class="col-md-6">
-                    <label class="form-label small fw-semibold" for="plan_end">সম্মানীর শেষ দিন</label>
+                    <label class="form-label small fw-semibold" for="plan_end">নিয়োগের শেষ দিন</label>
                     <input type="date" name="end_date" id="plan_end" class="form-control" value="{{ old('end_date', $plan?->end_date?->toDateString()) }}">
-                    <div class="form-text">এর পরে আর সম্মানী জমবে না। শেষ না থাকলে খালি রাখুন।</div>
+                    <div class="form-text">এর পরে বেতন ও কমিশন জমবে না। শেষ না থাকলে খালি রাখুন।</div>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label small fw-semibold" for="daily_allowance">উপস্থিত প্রতিদিনের ভাতা (৳)</label>

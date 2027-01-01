@@ -3,7 +3,7 @@
 @php
     use App\Support\Bn; use App\Models\SellerEntry; use App\Models\SellerPayout;
     $of = auth()->user()->isAdmin() ? ['seller_id' => $seller->id] : [];
-    $name = fn ($m) => \Illuminate\Support\Carbon::createFromFormat('!Y-m', $m)->locale('bn')->translatedFormat('F Y');
+    $name = fn ($m) => Bn::digits(\Illuminate\Support\Carbon::createFromFormat('!Y-m', $m)->locale('bn')->translatedFormat('F Y'));
     $account = (array) ($rules['account'] ?? []);
     $limit = $rules['cash_limit'];
     $costs = $rules['expense_limit'];
@@ -23,7 +23,9 @@
                 <p class="sb-none">এ মাসে কমিশনের হার ঠিক করা নেই।</p>
             @else
                 <p class="mb-2">এ মাসে এখন <b>{{ Bn::num($now['percent'], fmod($now['percent'], 1) ? 2 : 0) }}%</b> · কমিশন <b>{{ Bn::tk($now['commission']) }}</b>@if($now['expected'] > 0) · টাকা যাচাই হলে আরও {{ Bn::tk($now['expected']) }}@endif</p>
-                @if($now['target'] > 0)<div class="s3d-progress"><i style="width: {{ $now['progress'] }}%"></i></div><p class="small text-muted">লক্ষ্য {{ Bn::tk($now['target']) }}, হয়েছে {{ Bn::tk($now['base']) }}</p>@endif
+                @if($team)@include('seller.partials.team-target')@endif
+                @if($now['held'] > 0)<p class="mb-2">টার্গেট পূরণ হলে জমা হবে <b>{{ Bn::tk($now['held']) }}</b></p>@endif
+                @if($now['target'] > 0)<div class="s3d-progress"><i style="width: {{ $now['progress'] }}%"></i></div><p class="small text-muted">{{ $team ? 'আপনার নিজের লক্ষ্য' : 'লক্ষ্য' }} {{ Bn::tk($now['target']) }}, হয়েছে {{ Bn::tk($now['target_base']) }}</p>@endif
                 @if($tiers->isNotEmpty())
                     <p class="small fw-bold mb-1">যত বেশি বিক্রি, তত বেশি হার</p>
                     @foreach($tiers as [$from, $rate])<div class="sb-line small"><span>{{ Bn::tk($from) }} থেকে</span><b @class(['text-success' => $now['base'] >= $from])>{{ Bn::num($rate, fmod($rate, 1) ? 2 : 0) }}%</b></div>@endforeach

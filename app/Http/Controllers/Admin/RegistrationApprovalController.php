@@ -711,6 +711,12 @@ class RegistrationApprovalController extends Controller
             'category_rates'     => ['nullable', 'array', 'max:50'],
             'category_rates.*.id'      => ['nullable', 'required_with:category_rates.*.percent', 'integer', 'exists:categories,id'],
             'category_rates.*.percent' => ['nullable', 'required_with:category_rates.*.id', 'numeric', 'min:0', 'max:100'],
+            'publisher_rates'    => ['nullable', 'array', 'max:50'],
+            'publisher_rates.*.id'      => ['nullable', 'required_with:publisher_rates.*.percent', 'integer', 'min:0', fn ($a, $v, $fail) => (int) $v === 0 || \Illuminate\Support\Facades\DB::table('publishers')->where('id', $v)->exists() ?: $fail('তালিকা থেকে প্রকাশনী বাছুন।')],
+            'publisher_rates.*.percent' => ['nullable', 'required_with:publisher_rates.*.id', 'numeric', 'min:0', 'max:100'],
+            'typed_known'        => ['nullable'],
+            'typed'              => ['nullable'],
+            'rate_from'          => ['nullable', 'in:today,month'],
             'book_rates'         => ['nullable', 'array', 'max:50'],
             'book_rates.*.book'    => ['nullable', 'required_with:book_rates.*.percent', 'string', 'max:300'],
             'book_rates.*.percent' => ['nullable', 'required_with:book_rates.*.book', 'numeric', 'min:0', 'max:100'],
@@ -723,12 +729,19 @@ class RegistrationApprovalController extends Controller
         ]);
         $rates = $this->commissionRates($data);
         $month = $data['effective_month'] ?? now()->format('Y-m');
+        if ($request->has('typed_known') && !$request->boolean('typed')) {
+            $rates['typed'] = false;   // items typed in by hand bring no commission
+        }
         if (\App\Support\SellerLedger::closed($month)) {
             return back()->withInput()->with('error', 'ওই মাসের হিসাব বন্ধ করা হয়েছে।');
         }
 
         $salaried = $data['pay_type'] !== 'commission';
         $commissioned = $data['pay_type'] !== 'salary';
+
+        // another percent holds from today: what was sold before keeps the percent it was sold under
+        $rates = $commissioned ? \App\Models\SellerPayPlan::keepingOldRate($user->id, $month, $rates, (float) $data['commission_percent'],
+            $month === now()->format('Y-m') && ($data['rate_from'] ?? 'today') === 'today' ? today()->toDateString() : $month . '-01') : [];
 
         $terms = \App\Models\SellerPayPlan::termsReady();
         $row = \App\Models\SellerPayPlan::firstOrNew(['user_id' => $user->id, 'effective_month' => $month])->fill([
@@ -773,6 +786,11 @@ class RegistrationApprovalController extends Controller
         foreach ($data['category_rates'] ?? [] as $row) {
             if (isset($row['id'], $row['percent'])) {
                 $out['categories'][(int) $row['id']] = (float) $row['percent'];
+            }
+        }
+        foreach ($data['publisher_rates'] ?? [] as $row) {
+            if (isset($row['id'], $row['percent'])) {
+                $out['publishers'][(int) $row['id'] === 2 ? 0 : (int) $row['id']] = (float) $row['percent'];   // 2 is the shop's own house too
             }
         }
         foreach ($data['book_rates'] ?? [] as $i => $row) {

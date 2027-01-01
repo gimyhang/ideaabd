@@ -34,9 +34,6 @@
         $nav[] = ['subadmin.office',  $of, 'fa-comments',          'অফিস', 'cyan',            $on('subadmin.office'), true];
     }
     $nav[] = ['subadmin.accounts', $of, 'fa-wallet', 'হিসাব', 'amber', $on('subadmin.accounts'), true];
-    if (!$asAdmin && !request()->attributes->get('seller_assistant') && $me?->role === 'seller' && $me->hasPermission('pos.operate')) {
-        array_splice($nav, 3, 0, [['admin.pos.index', [], 'fa-cash-register', 'বইমেলার বিল', 'indigo', false, false]]);
-    }
     if (!$asAdmin) {
         $nav[] = ['subadmin.pay', [], 'fa-money-check-dollar', 'বেতন', 'green', $on('subadmin.pay'), true];
         if ($isRep) {
@@ -57,6 +54,19 @@
     if ($helper) {   // an assistant sees only what the seller has opened for them
         $nav = array_filter($nav, fn ($n) => \App\Http\Middleware\SellerDesk::open($n[0]));
     }
+    // The fair's bill is the one key always in sight; everything else opens from the photo. An applicant not yet approved has no such key.
+    $fair = !$helper && $me?->hasPermission('pos.operate') && ($asAdmin ? (!$owner || !$isRep || $owner->isApproved()) : $me?->role === 'seller' && $me->isApproved());
+    $quick = $fair ? [] : array_slice(array_values(array_filter($nav, fn ($n) => !$n[6])), 0, 4);
+    $here = collect($nav)->firstWhere(5, true);
+    $groupOf = fn (string $r) => match (true) {
+        in_array($r, ['subadmin.dashboard', 'subadmin.quick', 'subadmin.bills.create', 'subadmin.bills.index', 'subadmin.customers'], true) => 'বিক্রি ও বিল',
+        in_array($r, ['subadmin.books', 'subadmin.stock', 'subadmin.shop'], true) => 'বই ও দোকান',
+        in_array($r, ['subadmin.money', 'subadmin.accounts', 'subadmin.pay', 'subadmin.ledger', 'admin.registrations.pay', 'admin.seller-ledger.show', 'admin.seller-ledger.index'], true) => 'টাকা ও হিসাব',
+        default => 'অন্যান্য',
+    };
+    $groups = collect($nav)->groupBy(fn ($n) => $groupOf($n[0]));
+    $person = $helper ?: ($owner ?? $me);
+    $photo = $person?->avatar_url;
     // the administrator can jump to another seller from any of these pages
     $pickList  = $asAdmin ? ($sellersList ?? \App\Models\User::whereIn('role', ['admin', 'sub_admin', 'seller'])->orderBy('name')->pluck('name', 'id')->all()) : [];
     $pickRoute = request()->routeIs('subadmin.bills.index', 'subadmin.bills.create', 'subadmin.customers', 'subadmin.accounts', 'subadmin.quick', 'subadmin.books', 'subadmin.stock', 'subadmin.money', 'subadmin.shop', 'subadmin.goals', 'subadmin.reports', 'subadmin.field', 'subadmin.office') ? request()->route()->getName() : 'subadmin.dashboard';
@@ -101,14 +111,41 @@
                 <a href="{{ route('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3"><i class="fas fa-gauge-high me-1"></i>এডমিন</a>
             @endif
         </div>
+        @if($groups->isNotEmpty())
+            <details class="sp-menu" id="spMenu">
+                <summary><span class="sp-face">@if($photo)<img src="{{ $photo }}" alt="" width="40" height="40" onerror="this.remove()">@endif<b aria-hidden="true">{{ mb_substr(trim((string) $person?->name), 0, 1) }}</b></span><span>মেনু</span><i class="fas fa-chevron-down" aria-hidden="true"></i></summary>
+                <nav class="sp-drop" aria-label="বিক্রেতার মেনু">
+                    @foreach($groups as $title => $links)
+                        <div><small>{{ $title }}</small>
+                            @foreach($links as [$route, $params, $icon, $label, $tone, $active])
+                                <a href="{{ route($route, $params) }}" class="sp-key--{{ $tone }}{{ $active ? ' active' : '' }}" @if($active) aria-current="page" @endif><span class="sp-key-icon"><i class="fas {{ $icon }}"></i></span>{{ $label }}</a>
+                            @endforeach
+                        </div>
+                    @endforeach
+                </nav>
+            </details>
+        @endif
     </div>
 
-    <nav class="sp-nav sp-nav-3d" aria-label="বিক্রেতার মেনু">
-        @foreach($nav as [$route, $params, $icon, $label, $tone, $active, $fold])
-            <a href="{{ route($route, $params) }}" class="sp-key sp-key--{{ $tone }} {{ $active ? 'active' : ($fold ? 'sp-fold' : '') }}" @if($active) aria-current="page" @endif>
-                <span class="sp-key-icon"><i class="fas {{ $icon }}"></i></span>{{ $label }}
-            </a>
-        @endforeach
-        <button type="button" class="sp-key sp-more" aria-expanded="false" onclick="this.setAttribute('aria-expanded', this.parentElement.classList.toggle('open')); this.lastElementChild.textContent = this.parentElement.classList.contains('open') ? 'কম দেখুন' : 'আরও'"><span class="sp-key-icon"><i class="fas fa-ellipsis"></i></span><span>আরও</span></button>
-    </nav>
+    @if($fair || $quick)
+        <div class="sp-bar">
+            @if($fair)
+                <a href="{{ route('admin.pos.index') }}" class="sp-fair"><i class="fas fa-cash-register" aria-hidden="true"></i>বইমেলার বিল</a>
+                @if($here)<span class="sp-here"><i class="fas {{ $here[2] }}" aria-hidden="true"></i>{{ $here[3] }}</span>@endif
+            @else
+                <nav class="sp-nav sp-nav-3d" aria-label="বেশি লাগে">
+                    @foreach($quick as [$route, $params, $icon, $label, $tone, $active])
+                        <a href="{{ route($route, $params) }}" class="sp-key sp-key--{{ $tone }}{{ $active ? ' active' : '' }}" @if($active) aria-current="page" @endif><span class="sp-key-icon"><i class="fas {{ $icon }}"></i></span>{{ $label }}</a>
+                    @endforeach
+                </nav>
+            @endif
+        </div>
+    @endif
 </header>
+<script>
+    (function (menu) {   // a click outside or Esc closes the menu
+        if (!menu) return;
+        document.addEventListener('click', function (e) { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+        menu.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+    })(document.getElementById('spMenu'));
+</script>

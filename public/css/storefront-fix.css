@@ -83,7 +83,7 @@
 .accordion .accordion-button { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 2px 0 rgba(15, 23, 42, .08); }
 
 /* the floating chat key does not sit on the seller's tables */
-body:has(.sp-nav) .floating-whatsapp-btn { display: none !important; }
+body:has(.sp-nav) .floating-whatsapp-btn, body:has(.sp-head) .floating-whatsapp-btn { display: none !important; }
 @media (max-width: 575.98px) {
     main .btn:not(.btn-xs):not(.btn-link), .dl-btn { min-height: 40px; }
 }

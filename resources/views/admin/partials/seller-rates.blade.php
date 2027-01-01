@@ -7,12 +7,14 @@
     $tiers = old('tiers') ?? $fill(array_map(fn ($t) => ['from' => $t[0], 'percent' => $t[1]], $saved['tiers'] ?? []), ['from' => '', 'percent' => '']);
     $byCategory = old('category_rates') ?? $fill(array_map(fn ($id, $p) => ['id' => $id, 'percent' => $p], array_keys($saved['categories'] ?? []), $saved['categories'] ?? []), ['id' => '', 'percent' => '']);
     $byBook = old('book_rates') ?? $fill(array_map(fn ($id, $p) => ['book' => $id . ' — ' . ($names[$id] ?? ''), 'percent' => $p], array_keys($saved['books'] ?? []), $saved['books'] ?? []), ['book' => '', 'percent' => '']);
+    $byPublisher = old('publisher_rates') ?? $fill(array_map(fn ($id, $p) => ['id' => $id, 'percent' => $p], array_keys($saved['publishers'] ?? []), $saved['publishers'] ?? []), ['id' => '', 'percent' => '']);
+    $publishers = [0 => \App\Support\PosTerminal::OWN_NAME] + \Illuminate\Support\Facades\DB::table('publishers')->where('id', '<>', 2)->orderBy('name')->pluck('name', 'id')->all();
     $categories = \Illuminate\Support\Facades\DB::table('categories')->orderBy('name')->pluck('name', 'id');
 @endphp
 <div class="col-12">
-    <details class="sb-rates" @if(!empty($saved) || $errors->hasAny(['tiers.*', 'category_rates.*', 'book_rates.*'])) open @endif>
+    <details class="sb-rates" @if(!empty($saved) || $errors->hasAny(['tiers.*', 'category_rates.*', 'publisher_rates.*', 'book_rates.*'])) open @endif>
         <summary class="fw-bold small">বিশেষ কমিশন হার (ঐচ্ছিক)</summary>
-        <p class="small text-muted my-2">বইয়ের নিজের হার থাকলে সেটি, না হলে ক্যাটাগরির হার, না হলে ওপরের সাধারণ হার। মাসের নিশ্চিত টাকা কোনো ধাপে পৌঁছালে সাধারণ হারের জায়গায় ওই ধাপের হার বসে।</p>
+        <p class="small text-muted my-2">বইয়ের নিজের হার থাকলে সেটি, না হলে প্রকাশনীর, না হলে ক্যাটাগরির হার, না হলে ওপরের সাধারণ হার। মাসের নিশ্চিত টাকা কোনো ধাপে পৌঁছালে সাধারণ হারের জায়গায় ওই ধাপের হার বসে।</p>
         <div data-rates="tiers">
             <b class="small d-block mb-1">বিক্রির ধাপ</b>
             @foreach($tiers as $i => $row)
@@ -27,6 +29,15 @@
                     <input type="number" min="0" max="100" step="0.01" name="category_rates[{{ $i }}][percent]" value="{{ $row['percent'] ?? '' }}" class="form-control form-control-sm" placeholder="%" aria-label="হার (%)"></div>
             @endforeach
         </div>
+        <div data-rates="publisher_rates" class="mt-2">
+            <b class="small d-block mb-1">প্রকাশনী</b>
+            @foreach($byPublisher as $i => $row)
+                <div class="sb-rate"><select name="publisher_rates[{{ $i }}][id]" class="form-select form-select-sm" aria-label="প্রকাশনী"><option value="">বেছে নিন</option>@foreach($publishers as $id => $name)<option value="{{ $id }}" @selected((string) ($row['id'] ?? '') === (string) $id)>{{ $name }}</option>@endforeach</select>
+                    <input type="number" min="0" max="100" step="0.01" name="publisher_rates[{{ $i }}][percent]" value="{{ $row['percent'] ?? '' }}" class="form-control form-control-sm" placeholder="%" aria-label="হার (%)"></div>
+            @endforeach
+        </div>
+        <input type="hidden" name="typed_known" value="1">
+        <label class="form-check small fw-semibold mt-2"><input type="checkbox" class="form-check-input" name="typed" value="1" @checked(old('typed_known') ? old('typed') : ($saved['typed'] ?? true))> কাউন্টারে বা বিলে হাতে লেখা আইটেমেও কমিশন দিন</label>
         <div data-rates="book_rates" class="mt-2">
             <b class="small d-block mb-1">বই</b>
             @foreach($byBook as $i => $row)

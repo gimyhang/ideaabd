@@ -29,19 +29,39 @@ class StallReportController extends Controller
 {
     public function index(Request $request)
     {
-        $stalls = PosRegister::query()->select('name')->selectRaw('MIN(created_at) as first_at, MAX(created_at) as last_at, COUNT(*) as days')
-            ->groupBy('name')->orderByDesc('last_at')->get();
-
+        $stalls = $this->stalls();
         $stall = (string) $request->input('stall', '');
-        if ($stall !== '' && ! $stalls->contains('name', $stall)) {
-            $stall = '';
-        }
-        $chosen = $stall !== '' ? $stalls->firstWhere('name', $stall) : null;
-        $registers = PosRegister::query()->when($stall !== '', fn ($q) => $q->where('name', $stall));
+        $chosen = $stall !== '' ? ($stalls->firstWhere('key', $stall) ?? $stalls->first(fn ($s) => in_array($stall, $s->names, true))) : null;
+        $registers = PosRegister::query()->when($chosen, fn ($q) => $this->only($q, $chosen));
+        $place = $chosen?->place ? Location::find($chosen->place) : null;
 
         // the stall's own stock place (set when the register was opened): what is still on its shelf
-        return $this->page($request, $registers, $chosen ? Carbon::parse($chosen->first_at)->startOfDay() : now()->startOfMonth(), $stall !== '' ? $this->placeOf($stall) : null,
-            ['stalls' => $stalls, 'stall' => $stall, 'mine' => false, 'filtered' => $stall !== '']);
+        return $this->page($request, $registers, $chosen ? Carbon::parse($chosen->first_at)->startOfDay() : now()->startOfMonth(), $place && ! $place->is_central ? $place : null,
+            ['stalls' => $stalls, 'stall' => $chosen?->key ?? '', 'mine' => false, 'filtered' => $chosen !== null]);
+    }
+
+    /** Every place a register was opened at, once, whatever the register was called; those without a place go by their name. */
+    private function stalls(): Collection
+    {
+        $placed = Schema::hasColumn('pos_registers', 'location_id');
+        $rows = PosRegister::query()->select($placed ? ['name', 'location_id'] : ['name'])->selectRaw('MIN(created_at) as first_at, MAX(created_at) as last_at, COUNT(*) as days')
+            ->groupBy($placed ? ['name', 'location_id'] : ['name'])->orderByDesc('last_at')->toBase()->get();
+        $names = $placed ? Location::whereIn('id', $rows->pluck('location_id')->filter()->unique()->all() ?: [0])->where('is_central', false)->pluck('name', 'id') : collect();
+
+        return $rows->groupBy(fn ($r) => $names->has($r->location_id ?? 0) ? 'L' . $r->location_id : 'N' . $r->name)->map(fn ($set, $key) => (object) [
+            'key' => str_starts_with((string) $key, 'L') ? (string) $key : $set[0]->name, 'place' => str_starts_with((string) $key, 'L') ? (int) $set[0]->location_id : null,
+            'name' => str_starts_with((string) $key, 'L') ? $names[$set[0]->location_id] : $set[0]->name, 'names' => $set->pluck('name')->unique()->values()->all(),
+            'first_at' => $set->min('first_at'), 'last_at' => $set->max('last_at'), 'days' => $set->sum('days')])->values();
+    }
+
+    private function only($query, object $stall)
+    {
+        if ($stall->place) {
+            return $query->where('location_id', $stall->place);
+        }
+        $query->where('name', $stall->name);
+
+        return Schema::hasColumn('pos_registers', 'location_id') ? $query->where(fn ($q) => $q->whereNull('location_id')->orWhereIn('location_id', Location::where('is_central', true)->select('id'))) : $query;
     }
 
     /** A seller's own stall: the whole stall's days, books and drawer, and of the sellers only themselves. */
@@ -133,7 +153,7 @@ class StallReportController extends Controller
             ->map(fn ($b) => (object) ['book_id' => $b->id, 'book' => $b, 'quantity' => $left[$b->id]])->sortByDesc('quantity')->values();
 
         return view('admin.pos.stall-report', $view + [
-            'from' => $from, 'to' => $to, 'people' => $people,
+            'from' => $from, 'to' => $to, 'people' => $people, 'team' => $place ? \App\Support\FairTeam::of($place) : null,
             'days' => array_values($days), 'books' => array_slice(array_values($books), 0, 20),
             'totals' => ['bills' => $sum('bills'), 'copies' => $sum('copies'), 'net' => $sum('net'), 'discount' => $sum('discount'), 'cash' => $sum('cash'), 'online' => $sum('online'), 'days' => count($days)],
             'voids' => ['bills' => (clone $voids)->count(), 'net' => (float) (clone $voids)->sum('total')],
@@ -155,7 +175,9 @@ class StallReportController extends Controller
     public function returnStock(Request $request, InventoryService $service): RedirectResponse
     {
         $stall = (string) $request->validate(['stall' => 'required|string|max:150'])['stall'];
-        $place = $this->placeOf($stall);
+        $chosen = $this->stalls()->first(fn ($s) => $s->key === $stall) ?? $this->stalls()->first(fn ($s) => in_array($stall, $s->names, true));
+        $place = $chosen?->place ? Location::find($chosen->place) : null;
+        $stall = $chosen?->name ?? $stall;
         if (! $place) {
             return back()->with('error', 'এই স্টলের আলাদা স্টক-লোকেশন নেই।');
         }
@@ -176,18 +198,6 @@ class StallReportController extends Controller
         $copies = array_sum(array_column($items, 'quantity'));
 
         return back()->with('success', "{$copies} কপি বই {$central->name}-এ ফেরত গেছে (চালান {$transfer->challan_no})।");
-    }
-
-    /** The non-central stock place the stall's registers sold from (the latest one). */
-    private function placeOf(string $stall): ?Location
-    {
-        if (! Schema::hasColumn('pos_registers', 'location_id')) {
-            return null;
-        }
-        $id = PosRegister::where('name', $stall)->whereNotNull('location_id')->latest('id')->value('location_id');
-        $place = $id ? Location::find($id) : null;
-
-        return $place && ! $place->is_central ? $place : null;
     }
 
     private function date($v): ?Carbon

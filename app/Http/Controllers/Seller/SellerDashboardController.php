@@ -102,7 +102,7 @@ class SellerDashboardController extends Controller
         // because it scans every bill (it was the slowest part of this page).
         // The same pass also adds up copies and money per book, for "your best sellers".
         $tally = \Illuminate\Support\Facades\Cache::remember(
-            'seller_dash_tally_' . ($scope ?: 'all') . '_' . $from . '_' . $to . '_' . $period->bills . '_' . (int) $period->sales,
+            'seller_dash_tally_' . ($scope ?: 'all') . '_' . $from . '_' . $to . '_' . $period->bills . '_' . (int) $period->sales . '_all',
             60,
             function () use ($bills) {
                 $sum = 0;
@@ -127,13 +127,13 @@ class SellerDashboardController extends Controller
                 });
                 uasort($books, fn ($a, $b) => [$b['qty'], $b['amount']] <=> [$a['qty'], $a['amount']]);
 
-                return ['sold' => $sum, 'books' => array_values(array_slice($books, 0, 6))];
+                return ['sold' => $sum, 'books' => array_values(array_slice($books, 0, 200))];
             }
         );
         $itemsSold = (int) $tally['sold'];
 
         // Stock of those books right now (one query).
-        $topBooks = collect($tally['books']);
+        $topBooks = collect(\App\Support\SellerScore::withCounter($tally['books'], \App\Models\PosSale::ofSellers($scope, $from, $to)))->take(6);
         $stock = Book::whereIn('id', $topBooks->pluck('id')->filter()->all() ?: [0])->pluck('stock_quantity', 'id');
         $topBooks = $topBooks->map(fn ($b) => $b + ['stock' => $b['id'] !== null && $stock->has($b['id']) ? (int) $stock[$b['id']] : null]);
 
@@ -166,6 +166,7 @@ class SellerDashboardController extends Controller
         $atCounter->today = (float) \App\Models\PosSale::ofSellers($scope, $today, $today)->sum('total');   // today's, whatever period is chosen
         // the big figures are everything the seller sold: own bills and the counter together, each sale once
         $ownSales = (float) $period->sales;
+        $stats->today_paid += $atCounter->today;   // a counter bill is paid on the spot
         $atFor = fn (string $a, string $b) => \App\Models\PosSale::ofSellers($scope, $a, $b);
         $stats->today_sales += $atCounter->today;
         $stats->today_bills += $atCounter->today > 0 ? $atFor($today, $today)->count() : 0;
@@ -174,6 +175,8 @@ class SellerDashboardController extends Controller
         $stats->last_month_sales += (float) $atFor($lastMonthStart, now()->subMonthNoOverflow()->toDateString())->sum('total');
         $period->sales += (float) $atCounter->total;
         $period->bills += (int) $atCounter->bills;
+        $period->paid += (float) $atCounter->total;
+        $period->paid_bills += (int) $atCounter->bills;
         foreach ($atCounter->bills ? (clone $counter)->toBase()->select('items_json')->cursor() : [] as $row) {
             $itemsSold += (int) array_sum(array_column((array) json_decode((string) $row->items_json, true), 'quantity'));
         }
@@ -191,6 +194,8 @@ class SellerDashboardController extends Controller
             $sum = Bill::sales()->toBase()->whereNotNull('seller_id')
                 ->selectRaw('seller_id, COALESCE(SUM(CASE WHEN bill_date >= ? THEN total ELSE 0 END), 0) AS today, COALESCE(SUM(CASE WHEN bill_date >= ? THEN total ELSE 0 END), 0) AS month', [$today, $monthStart])
                 ->groupBy('seller_id')->get()->keyBy('seller_id');
+            $atShop = \App\Support\PosTerminal::sellersReady() ? $atFor($monthStart, $today)->toBase()
+                ->selectRaw('seller_id, COALESCE(SUM(CASE WHEN created_at >= ? THEN total ELSE 0 END), 0) AS today, COALESCE(SUM(total), 0) AS month', [$today])->groupBy('seller_id')->get()->keyBy('seller_id') : collect();
             $inPeriod = (clone $bills)->toBase()->whereNotNull('seller_id')
                 ->selectRaw('seller_id, COUNT(*) AS bills, COALESCE(SUM(total), 0) AS sales, COALESCE(SUM(paid_amount), 0) AS paid, COALESCE(SUM(due_amount), 0) AS due')
                 ->groupBy('seller_id')->get()->keyBy('seller_id');
@@ -200,8 +205,8 @@ class SellerDashboardController extends Controller
             $gone = User::withTrashed()->whereIn('id', $ids)->pluck('name', 'id');
             $leaders = $ids->map(fn ($id) => (object) [
                 'seller_id' => $id, 'name' => $sellersList[$id] ?? $gone[$id] ?? ('#' . $id),
-                'today' => (float) ($sum[$id]->today ?? 0), 'month' => (float) ($sum[$id]->month ?? 0),
-                'sales' => (float) ($inPeriod[$id]->sales ?? 0), 'paid' => (float) ($inPeriod[$id]->paid ?? 0), 'due' => (float) ($inPeriod[$id]->due ?? 0),
+                'today' => (float) ($sum[$id]->today ?? 0) + (float) ($atShop[$id]->today ?? 0), 'month' => (float) ($sum[$id]->month ?? 0) + (float) ($atShop[$id]->month ?? 0),
+                'sales' => (float) ($inPeriod[$id]->sales ?? 0) + (float) ($byCounter[$id] ?? 0), 'paid' => (float) ($inPeriod[$id]->paid ?? 0) + (float) ($byCounter[$id] ?? 0), 'due' => (float) ($inPeriod[$id]->due ?? 0),
                 'bills' => (int) ($inPeriod[$id]->bills ?? 0), 'online' => (float) ($byOrder[$id] ?? 0), 'counter' => (float) ($byCounter[$id] ?? 0),
             ])->sortByDesc('sales')->values();
         }
@@ -233,6 +238,7 @@ class SellerDashboardController extends Controller
             'online'       => $online,
             'atCounter'    => $atCounter,
             'ownSales'     => $ownSales,
+            'team'         => $isSeller ? \App\Support\FairTeam::forPage($owner->id) : null,
             'daily'        => $isSeller ? \App\Support\SellerScore::daily($owner->id, $history ? reset($history)['plan'] : null) : null,
             'counterSales' => (clone $counter)->latest('id')->limit(5)->get(),
             'onlineOrders' => (clone $orders)->latest('id')->limit(5)->get(['id', 'order_number', 'seller_id', 'status', 'total_amount', 'created_at']),

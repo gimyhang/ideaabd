@@ -49,7 +49,7 @@ class Appointment
         'start_date' => 'শুরুর তারিখ', 'end_date' => 'শেষের তারিখ', 'salary' => 'সম্মানী', 'timing' => 'সম্মানী দেওয়ার সময়',
         'pay1_date' => 'প্রথম কিস্তির তারিখ', 'pay1_amount' => 'প্রথম কিস্তির টাকা', 'pay2_date' => 'শেষ কিস্তির তারিখ',
         'commission_percent' => 'কমিশনের হার', 'commission_base' => 'কমিশনের ভিত্তি', 'monthly_target' => 'মাসিক টার্গেট', 'target_rule' => 'টার্গেটের নিয়ম',
-        'target_bonus' => 'টার্গেট বোনাস', 'target' => 'কমিশনের বাড়তি শর্ত', 'allowance_daily' => 'দৈনিক ভাতা', 'allowance' => 'অন্য সুবিধা',
+        'target_bonus' => 'টার্গেট বোনাস', 'team_target' => 'সবার মিলে টার্গেট', 'target' => 'কমিশনের বাড়তি শর্ত', 'allowance_daily' => 'দৈনিক ভাতা', 'allowance' => 'অন্য সুবিধা',
         'arrive_minutes' => 'উপস্থিতির সময় (মিনিট)', 'signatory' => 'স্বাক্ষরকারীর নাম', 'signatory_title' => 'স্বাক্ষরকারীর পদবি',
         'clauses' => 'নিয়োগপত্রের শর্ত', 'duties' => 'দায়িত্বসমূহ', 'terms' => 'বিস্তারিত শর্তাবলি',
     ];
@@ -313,6 +313,7 @@ TXT;
             'monthly_target'     => $plan?->hasCommission() && $plan->monthly_target > 0 ? self::plain($plan->monthly_target) : '',
             'target_rule'        => $plan?->target_rule ?: 'bonus',
             'target_bonus'       => $plan?->hasCommission() && $plan->target_bonus > 0 ? self::plain($plan->target_bonus) : '',
+            'team_target'        => self::stallTarget(),
             'target'             => '',
             'allowance_daily'    => (float) ($plan?->daily_allowance ?? 0) > 0 ? self::plain($plan->daily_allowance) : '',
             'allowance'          => '',
@@ -320,6 +321,14 @@ TXT;
             'signatory'          => (string) ($last['signatory'] ?? ''),
             'signatory_title'    => (string) ($last['signatory_title'] ?? ''),
         ] + self::defaultWording();
+    }
+
+    /** The shared target of the stall now at or before its fair, when there is just one. */
+    private static function stallTarget(): string
+    {
+        $targets = FairTeam::ready() ? FairStall::stalls()->where('is_active', true)->where('team_target', '>', 0)->whereDate('open_to', '>=', today())->pluck('team_target') : collect();
+
+        return $targets->count() === 1 ? self::plain((float) $targets[0]) : '';
     }
 
     /** The pay paragraph, from the same figures the accounts are given. A figure that is not there is left as a blank line, nothing is invented. */
@@ -353,6 +362,9 @@ TXT;
         $target = $value('monthly_target');
         $sales = ($data['commission_base'] ?? 'collected') === 'sales';
         $goal = $target > 0 ? 'মাসে ' . Bn::tk($target) . ($sales ? ' বিক্রির' : ' আদায়ের') . ' টার্গেট পূরণ' : '';
+        if ($goal && $value('team_target') > 0) {
+            $goal .= ' অথবা মেলার সব দিন মিলিয়ে স্টলের সবার মোট ' . Bn::tk($value('team_target')) . ' বিক্রি';
+        }
         $also = $parts ? 'এছাড়াও ' : '';
         if ($percent > 0) {
             $only = array_filter([$goal && ($data['target_rule'] ?? 'bonus') === 'required' ? $goal : null, filled($data['target'] ?? null) ? trim($data['target'], ' ।') : null]);

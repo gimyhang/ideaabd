@@ -410,6 +410,9 @@ class SellerHundredTest extends TestCase
         $this->asSeller('get', 'subadmin.goals')->assertSee('মার্চের দৌড়')->assertSee($this->seller->name);
         Carbon::setTestNow('2026-04-02 06:00:00');
         $this->artisan('sellers:daily')->assertExitCode(0);
+        $this->assertSame(0, SellerBadge::count(), 'bills made offline may still come');
+        Carbon::setTestNow('2026-04-08 06:00:00');
+        $this->artisan('sellers:daily')->assertExitCode(0);
         $this->artisan('sellers:daily');
         $this->assertGreaterThanOrEqual(2, SellerBadge::where('user_id', $this->seller->id)->count(), 'the best of the month and the winner of the race');
         $this->assertSame(SellerBadge::count(), SellerBadge::get()->unique(fn ($b) => $b->kind . $b->period . $b->title)->count(), 'once each');

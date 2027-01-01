@@ -141,6 +141,58 @@ class TwoStepSignupTest extends TestCase
         $this->signUp('buyer', '01839274617', 'late@example.test', ['captcha_proof_token' => $proof])->assertStatus(422)->assertJson(['require_captcha' => true]);
     }
 
+    public function test_an_email_of_another_account_is_told_before_any_code_is_sent(): void
+    {
+        User::create(['name' => 'Old Person', 'phone' => '01839274650', 'email' => 'mine@example.test', 'password' => self::PASSWORD, 'role' => 'customer']);
+        User::create(['name' => 'Old Person', 'phone' => '01839274651', 'email' => 'theirs@example.test', 'password' => self::PASSWORD, 'role' => 'customer']);
+
+        $ask = fn (string $phone, string $email) => $this->postJson('/register/check-phone', ['phone' => $phone, 'country_code' => '+880', 'role' => 'seller', 'email' => $email])->assertOk();
+        $ask('01839274652', 'Theirs@example.test')->assertJson(['email_taken' => true]);      // a new number
+        $ask('01839274650', 'theirs@example.test')->assertJson(['email_taken' => true]);      // a customer with someone else's e-mail
+        $ask('01839274650', 'mine@example.test')->assertJsonMissing(['email_taken' => true])->assertJson(['can_upgrade' => true]);
+        $ask('01839274652', 'free@example.test')->assertJsonMissing(['email_taken' => true])->assertJson(['exists' => false]);
+    }
+
+    public function test_a_late_code_still_works_and_going_back_sends_no_second_message(): void
+    {
+        $send = ['phone' => '01839274661', 'country_code' => '+880', 'category' => 'seller', 'signup' => true];
+        $code = fn () => (string) \Illuminate\Support\Facades\Cache::get('reg_otp_1839274661');
+
+        $this->postJson('/register/send-otp', $send)->assertOk()->assertJson(['cooldown' => 120]);
+        $first = $code();
+        $this->travel(30)->seconds();
+        $this->postJson('/register/send-otp', $send)->assertOk()->assertJson(['success' => true, 'message' => 'কোড আগেই পাঠানো হয়েছে।']);
+
+        // asked again after the wait: the first message, arriving late, holds the same code
+        $this->travel(4)->minutes();
+        \Illuminate\Support\Facades\Cache::forget('reg_phone_cooldown_' . md5(PhoneNormalizer::normalize('01839274661', '+880')['formatted_phone']));
+        $this->postJson('/register/send-otp', $send)->assertOk();
+        $this->assertSame($first, $code());
+
+        $this->postJson('/register/verify-otp', ['phone' => '01839274661', 'country_code' => '+880', 'otp' => $first])->assertOk();
+        $this->postJson('/register/send-otp', $send)->assertOk()->assertJson(['verified' => true]);
+    }
+
+    public function test_after_five_wrong_tries_a_new_code_works(): void
+    {
+        $full = PhoneNormalizer::normalize('01839274662', '+880')['formatted_phone'];
+        $send = ['phone' => '01839274662', 'country_code' => '+880', 'category' => 'seller', 'signup' => true];
+        $try = fn (string $otp) => $this->postJson('/register/verify-otp', ['phone' => '01839274662', 'country_code' => '+880', 'otp' => $otp]);
+
+        $this->postJson('/register/send-otp', $send)->assertOk();
+        $old = (string) \Illuminate\Support\Facades\Cache::get('reg_otp_1839274662');
+        foreach (range(1, 5) as $i) {
+            $try('000000')->assertStatus(422);
+        }
+        $try($old)->assertStatus(422);
+
+        \Illuminate\Support\Facades\Cache::forget('reg_phone_cooldown_' . md5($full));
+        $this->postJson('/register/send-otp', $send)->assertOk();
+        $new = (string) \Illuminate\Support\Facades\Cache::get('reg_otp_1839274662');
+        $this->assertNotSame($old, $new);
+        $try($new)->assertOk();
+    }
+
     public function test_every_role_can_reach_100_percent_on_the_kyc_page(): void
     {
         foreach (['buyer' => '01839274621', 'author' => '01839274622', 'publisher' => '01839274623', 'seller' => '01839274624'] as $role => $phone) {

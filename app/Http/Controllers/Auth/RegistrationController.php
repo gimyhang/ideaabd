@@ -95,16 +95,19 @@ class RegistrationController extends Controller
         }
 
         // Generate 6-digit OTP using cryptographically secure random_int
-        $otpCode = (string) random_int(100000, 999999);
         $cacheKey = 'reg_email_otp_' . md5($email);
-        Cache::put($cacheKey, $otpCode, now()->addMinutes(2));
+        $otpCode = $this->signupCode($cacheKey, 'reg_email_fails_' . md5($email));
+        Cache::put($cacheKey, $otpCode, now()->addMinutes(self::CODE_MINUTES));
         Cache::put($cooldownKey, time() + 120, now()->addSeconds(120));
 
         // Dispatch email
         try {
-            Mail::to($email)->send(new AccountVerificationMail($email, $otpCode, 2));
+            Mail::to($email)->send(new AccountVerificationMail($email, $otpCode, self::CODE_MINUTES));
         } catch (\Throwable $e) {
             Log::error('Registration Email OTP dispatch failed: ' . $e->getMessage());
+            Cache::forget($cooldownKey);
+
+            return response()->json(['success' => false, 'message' => 'ই-মেইলে কোড পাঠানো যায়নি। ঠিকানাটা দেখে আবার চেষ্টা করুন।'], 422);
         }
 
         RegistrationAuditLog::recordEvent('email_otp_sent', true, [
@@ -113,7 +116,7 @@ class RegistrationController extends Controller
 
         $responseData = [
             'success'  => true,
-            'message'  => 'ই-মেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে। মেয়াদ ২ মিনিট।',
+            'message'  => 'ই-মেইলে ৬ সংখ্যার কোড পাঠানো হয়েছে। মেয়াদ ১০ মিনিট।',
             'cooldown' => 120,
         ];
 
@@ -123,6 +126,24 @@ class RegistrationController extends Controller
         }
 
         return response()->json($responseData);
+    }
+
+    /** How long a sign-up code counts: an SMS can take a few minutes to arrive. */
+    private const CODE_MINUTES = 10;
+
+    /**
+     * The code to send: the one still waiting, so that a late first message is not made useless by asking again;
+     * otherwise a new one, with its own five tries.
+     */
+    private function signupCode(string $codeKey, string $failKey): string
+    {
+        $waiting = Cache::get($codeKey);
+        if ($waiting && (int) Cache::get($failKey, 0) < 5) {
+            return (string) $waiting;
+        }
+        Cache::forget($failKey);
+
+        return (string) random_int(100000, 999999);
     }
 
     // Verify Email OTP for registration
@@ -233,6 +254,7 @@ class RegistrationController extends Controller
             'country_code' => ['nullable', 'string', 'max:10'],
             'category'     => ['nullable', 'string', 'max:50'],
             'role'         => ['nullable', 'string', 'max:50'],
+            'email'        => ['nullable', 'string', 'max:255'],
         ]);
 
         $this->canonicalPhone($request);
@@ -248,6 +270,17 @@ class RegistrationController extends Controller
                 $q->orWhere('phone', 'LIKE', '%' . $pInfo['core']);
             }
         })->first();
+
+        // An e-mail of someone else's account would be refused at the very end: say so before a code is sent
+        $email = strtolower(trim((string) $request->input('email')));
+        if ($email !== '' && User::where('email', $email)->when($existing, fn ($q) => $q->where('id', '!=', $existing->id))->exists()) {
+            return response()->json([
+                'exists'      => (bool) $existing,
+                'can_upgrade' => false,
+                'email_taken' => true,
+                'message'     => 'এই ই-মেইলে আগেই অ্যাকাউন্ট আছে। লগইন করুন, বা অন্য ই-মেইল দিন।',
+            ]);
+        }
 
         if ($existing) {
             $hasPassword = !empty($existing->password);
@@ -271,10 +304,8 @@ class RegistrationController extends Controller
             }
             
             $msg = ($hasPassword && $isVerified)
-                ? 'Account exists (' . $localPhone . '). Sign in instead.'
-                : ($isVerified
-                    ? 'Number verified. Sign in with OTP.'
-                    : 'Number saved but not verified. Verify with OTP.');
+                ? 'এই নম্বরে আগেই অ্যাকাউন্ট আছে। লগইন করুন।'
+                : 'এই নম্বরে আগেই অ্যাকাউন্ট আছে। ওটিপি দিয়ে লগইন করুন।';
 
             return response()->json([
                 'exists'        => true,
@@ -376,8 +407,19 @@ class RegistrationController extends Controller
             }
         }
 
-        // Rate limiting cooldown per phone
+        // The sign-up page went back and forward, or was opened again: no second message for what is done or on its way
         $cooldownKey = 'reg_phone_cooldown_' . md5($fullPhone);
+        if ($request->boolean('signup')) {
+            if (session('phone_verified_' . md5($fullPhone))) {
+                return response()->json(['success' => true, 'verified' => true, 'phone' => $localPhone, 'message' => 'নম্বরটি যাচাই হয়েছে।']);
+            }
+            $left = (int) Cache::get($cooldownKey, 0) - time();
+            if ($left > 0 && Cache::has('reg_otp_' . md5($fullPhone))) {
+                return response()->json(['success' => true, 'cooldown' => $left, 'phone' => $localPhone, 'message' => 'কোড আগেই পাঠানো হয়েছে।']);
+            }
+        }
+
+        // Rate limiting cooldown per phone
         if (Cache::has($cooldownKey)) {
             $remaining = Cache::get($cooldownKey) - time();
             if ($remaining > 0) {
@@ -389,11 +431,10 @@ class RegistrationController extends Controller
             }
         }
 
-        // Generate 6-digit OTP using cryptographically secure random_int
-        $otpCode = (string) random_int(100000, 999999);
+        $otpCode = $this->signupCode('reg_otp_' . md5($fullPhone), 'reg_otp_fails_' . md5($fullPhone));
 
-        // Cache OTP strictly for 2 minutes across all key formats
-        $ttl = now()->addMinutes(2);
+        // kept under all key formats
+        $ttl = now()->addMinutes(self::CODE_MINUTES);
         Cache::put('reg_otp_' . md5($fullPhone), $otpCode, $ttl);
         Cache::put('reg_otp_' . md5($localPhone), $otpCode, $ttl);
         Cache::put('reg_otp_' . $cleanDigits, $otpCode, $ttl);
@@ -404,7 +445,8 @@ class RegistrationController extends Controller
         $smsErrorMsg = null;
         try {
             $smsResult = SmsService::sendVerificationOtp($fullPhone, $otpCode);
-            $smsSent = !empty($smsResult['success']);
+            // no clear answer from the gateway: the message may well be on its way
+            $smsSent = !empty($smsResult['success']) || !empty($smsResult['uncertain']);
             if (!$smsSent) {
                 $smsErrorMsg = $smsResult['message'] ?? ($smsResult['error'] ?? null);
             }
@@ -415,9 +457,11 @@ class RegistrationController extends Controller
 
         // If SMS dispatch failed in production, report friendly error
         if (!$smsSent && !app()->environment('local', 'testing')) {
+            Cache::forget($cooldownKey);      // nothing was sent: they may try again at once
+
             return response()->json([
                 'success' => false,
-                'message' => $smsErrorMsg ?: 'Could not send the code. Try again.',
+                'message' => $smsErrorMsg ?: 'কোড পাঠানো যায়নি। আবার চেষ্টা করুন।',
                 'phone'   => $localPhone,
             ], 422);
         }
@@ -434,7 +478,7 @@ class RegistrationController extends Controller
         $responseData = [
             'success'              => true,
             'is_existing'          => (bool) $existing,
-            'message'              => '৬ সংখ্যার কোড পাঠানো হয়েছে। মেয়াদ ২ মিনিট।',
+            'message'              => '৬ সংখ্যার কোড পাঠানো হয়েছে। মেয়াদ ১০ মিনিট।',
             'cooldown'             => 120,
             'phone'                => $localPhone,
             'support_whatsapp_url' => $supportWhatsappUrl,

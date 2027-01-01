@@ -296,7 +296,7 @@ Route::post('/contact/submit', [\App\Http\Controllers\ContactController::class, 
 // --- Registration & CAPTCHA routes (Consolidated & Throttled) -----------------
 Route::get('/auth/csrf-token', [\App\Http\Controllers\WebUtilityController::class, 'csrfToken'])->name('auth.csrf-token');
 Route::get('/auth/captcha/generate', [CaptchaController::class, 'generate'])->middleware('throttle:60,1,captcha.generate')->name('auth.captcha.generate');
-Route::post('/auth/captcha/verify', [CaptchaController::class, 'verify'])->middleware('throttle:30,1')->name('auth.captcha.verify');
+Route::post('/auth/captcha/verify', [CaptchaController::class, 'verify'])->middleware('throttle:30,1,captcha.verify')->name('auth.captcha.verify');
 
 Route::get('/register', [\App\Http\Controllers\WebUtilityController::class, 'registerRedirect'])->name('register');
 Route::get('/register/choose', [\App\Http\Controllers\WebUtilityController::class, 'registerRedirect'])->name('register.choose');
@@ -307,7 +307,7 @@ Route::post('/register/complete', [RegistrationController::class, 'completeUnifi
 Route::get('/register-success', [RegistrationController::class, 'registrationSuccess'])->name('register.success');
 Route::post('/register/send-email-otp', [RegistrationController::class, 'sendEmailOtp'])->middleware('throttle:5,1,register.send-email-otp-da2f15')->name('register.send-email-otp');
 Route::post('/register/verify-email-otp', [RegistrationController::class, 'verifyEmailOtp'])->middleware('throttle:10,1,register.verify-email-otp-a80854')->name('register.verify-email-otp');
-Route::post('/register/check-phone', [RegistrationController::class, 'checkPhoneConflict'])->middleware('throttle:20,1')->name('register.check-phone');
+Route::post('/register/check-phone', [RegistrationController::class, 'checkPhoneConflict'])->middleware('throttle:20,1,register.check-phone')->name('register.check-phone');
 Route::post('/register/check-password', [RegistrationController::class, 'checkPassword'])->middleware('throttle:20,1,register.check-password')->name('register.check-password');
 Route::post('/register/send-otp', [RegistrationController::class, 'sendOtp'])->middleware('throttle:5,1,register.send-otp-48c2c1')->name('register.send-otp');
 Route::post('/register/verify-otp', [RegistrationController::class, 'verifyOtp'])->middleware('throttle:10,1,register.verify-otp-546ed9')->name('register.verify-otp');
@@ -1122,6 +1122,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
             Route::post('/{stall}', 'update')->whereNumber('stall')->name('update');
             Route::post('/{stall}/books', 'books')->whereNumber('stall')->name('books');
             Route::post('/{stall}/postings', 'post')->whereNumber('stall')->name('postings');
+            Route::post('/{stall}/match', 'match')->whereNumber('stall')->middleware('throttle:60,1,stall-match')->name('match');
+            Route::get('/{stall}/settlement', 'settlement')->whereNumber('stall')->name('settlement');
+            Route::post('/postings/{posting}/start', 'startNow')->whereNumber('posting')->name('postings.start');
             Route::delete('/postings/{posting}', 'unpost')->whereNumber('posting')->name('postings.destroy');
             Route::post('/registers/{register}/count', 'count')->whereNumber('register')->name('count');
             Route::get('/notice/{notice}', 'notice')->whereNumber('notice')->name('notice');

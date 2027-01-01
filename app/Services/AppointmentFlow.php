@@ -42,6 +42,42 @@ class AppointmentFlow
         };
     }
 
+    /** Why the office's kept signature cannot be put on this letter; null when it can. Only a letter the candidate has signed. */
+    public function keptProblem(User $user): ?string
+    {
+        if (!AppointmentLetter::ready()) {
+            return self::UPDATE_FIRST;
+        }
+        $letter = AppointmentLetter::where('user_id', $user->id)->first();
+        $kept = AppointmentLetter::shared();
+
+        return match (true) {
+            !$letter?->consented_at                        => 'প্রার্থী নিয়োগপত্রে এখনও স্বাক্ষর করেননি।',
+            (bool) $letter->issuer_signature               => 'পত্রে কর্তৃপক্ষের স্বাক্ষর আগেই বসেছে। পাতাটি আবার দেখুন।',
+            $user->reg_status === User::STATUS_REJECTED    => 'আবেদনটি বাতিল করা আছে, এই পত্রে স্বাক্ষর বসানো যাবে না।',
+            Appointment::past($letter->lastDay())          => 'পত্রের মেয়াদ শেষ, তাই আর স্বাক্ষর বসানো যাবে না।',
+            Appointment::missing($letter->data) !== []     => 'স্বাক্ষরের আগে লাগবে: ' . implode(', ', Appointment::missing($letter->data)) . '।',
+            !$kept?->issuer_signature                      => 'কোনো স্বাক্ষর রাখা নেই। নিয়োগপত্রের পাতায় স্বাক্ষর দিন।',
+            self::nameKey($kept->kept_signatory) !== self::nameKey($letter->data['signatory'] ?? '') => 'রাখা স্বাক্ষরটি এই পত্রের স্বাক্ষরকারীর নয়। নিয়োগপত্রের পাতায় নতুন স্বাক্ষর দিন।',
+            default                                        => null,
+        };
+    }
+
+    public function placeKept(AppointmentLetter $letter): void
+    {
+        $letter->update(['issuer_signature' => AppointmentLetter::shared()->issuer_signature, 'issued_at' => now(), 'issued_by' => auth()->id()]);
+        SecurityAuditService::log('APPOINTMENT_LETTER_ISSUED', ['staff_id' => auth()->id(), 'seller_id' => $letter->user_id, 'version' => $letter->version()]);
+    }
+
+    /** A name to compare: spaces, dots and the way a letter is composed make no difference. */
+    public static function nameKey(?string $name): string
+    {
+        $name = class_exists(\Normalizer::class) ? (\Normalizer::normalize((string) $name, \Normalizer::FORM_C) ?: (string) $name) : (string) $name;
+        $name = strtr($name, ["\u{09AF}\u{09BC}" => "\u{09DF}", "\u{09A1}\u{09BC}" => "\u{09DC}", "\u{09A2}\u{09BC}" => "\u{09DD}"]);
+
+        return mb_strtolower(preg_replace('/[\s.।:\x{200B}-\x{200D}]+/u', '', $name));
+    }
+
     /** Papers an employee has to hand in. @return string[] */
     public function papersLeft(User $user): array
     {
@@ -196,7 +232,7 @@ class AppointmentFlow
         $before = SellerPayPlan::forMonth($user->id, $month);
         $commission = $plan['pay_type'] !== 'salary';
         SellerPayPlan::updateOrCreate(['user_id' => $user->id, 'effective_month' => $month], $plan + [
-            'rates'       => $commission ? $before?->rates : null,      // special rates of books and categories are not in the letter
+            'rates'       => $commission ? SellerPayPlan::keepingOldRate($user->id, $month, $before?->rates, (float) $plan['commission_percent'], max($month . '-01', min((string) $plan['start_date'], $month . '-31'))) : null,      // special rates of books and categories are not in the letter
             'note'        => $before?->note,
             'letter_code' => $letter->fingerprint(),
             'updated_by'  => auth()->id(),

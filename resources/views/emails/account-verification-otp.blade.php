@@ -37,7 +37,7 @@
             <div class="otp-box">
                 <span style="font-size: 12.5px; color: #64748b; text-transform: uppercase; font-weight: bold;">আপনার ৬ ডিজিটের ইমেইল ভেরিফিকেশন কোড</span>
                 <span class="otp-code">{{ $otpCode }}</span>
-                <span style="font-size: 12px; color: #64748b;">এই কোডটির মেয়াদ মাত্র ২ মিনিট। কারো সাথে শেয়ার করবেন না।</span>
+                <span style="font-size: 12px; color: #64748b;">এই কোডটির মেয়াদ {{ \App\Support\Bn::num($expireMinutes) }} মিনিট। কারো সাথে শেয়ার করবেন না।</span>
             </div>
 
             <div class="whatsapp-box">

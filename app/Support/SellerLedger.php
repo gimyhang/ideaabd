@@ -118,10 +118,34 @@ class SellerLedger
         }
         if ($counter->isNotEmpty()) {
             foreach ($counter->chunk(500) as $chunk) {
-                foreach (\App\Models\PosSale::whereIn('id', $chunk)->pluck('items_json') as $items) {
-                    foreach ((array) $items as $item) {
+                foreach (\App\Models\PosSale::whereIn('id', $chunk)->get() as $sale) {
+                    foreach ((array) $sale->items_json as $item) {
+                        if (!empty($item['preorder'])) {
+                            continue;   // costs nothing until it is handed over
+                        }
                         $sold[(int) ($item['id'] ?? 0)] = ($sold[(int) ($item['id'] ?? 0)] ?? 0) + (int) ($item['quantity'] ?? 1);
                     }
+                }
+            }
+        }
+        if (\App\Support\SchemaCache::hasColumn('pos_sales', 'delivered_on')) {
+            foreach (\App\Models\PosSale::ofSellers($userId)->where('is_preorder', true)->whereNotNull('delivered_on')->where('delivered_on', '>=', $days[0])->where('delivered_on', '<=', $days[1] . ' 23:59:59')->pluck('items_json') as $items) {
+                foreach ((array) $items as $item) {
+                    if (!empty($item['preorder'])) {
+                        $sold[(int) ($item['id'] ?? 0)] = ($sold[(int) ($item['id'] ?? 0)] ?? 0) + (int) ($item['quantity'] ?? 1);
+                    }
+                }
+            }
+        }
+        // a counter sale of a closed month, undone or moved to somebody else now: its books are not this seller's cost any more
+        $undone = SellerCollection::where('seller_id', $userId)->where('kind', 'pos')->where('amount', '<', 0)->between(...$days)->pluck('pos_sale_id');
+        foreach (\App\Models\PosSale::whereIn('id', $undone->all() ?: [0])->whereNotIn('id', $counter->all() ?: [0])->get() as $sale) {
+            if (!$sale->isVoided() && (int) $sale->seller_id === $userId || $sale->exchange_of) {
+                continue;
+            }
+            foreach ((array) $sale->items_json as $item) {
+                if (empty($item['preorder']) || $sale->delivered_on) {
+                    $sold[(int) ($item['id'] ?? 0)] = ($sold[(int) ($item['id'] ?? 0)] ?? 0) - (int) ($item['quantity'] ?? 1);
                 }
             }
         }

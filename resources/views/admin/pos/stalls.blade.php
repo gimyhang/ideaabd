@@ -36,6 +36,7 @@
                 <span class="fs-stall__top"><strong>{{ $s->name }}</strong><em class="{{ $r ? 'is-open' : '' }}">{{ !$s->is_active ? 'বন্ধ' : ($r ? 'রেজিস্টার খোলা' : 'রেজিস্টার খোলা নেই') }}</em></span>
                 <span class="fs-stall__sub">{{ $s->address ?: '' }}@if($s->open_from){{ $s->address ? ' · ' : '' }}{{ Bn::date($s->open_from) }}@if($s->open_to) – {{ Bn::date($s->open_to) }}@endif @endif</span>
                 <span class="fs-stall__nums"><span><b>৳@bn($t->net ?? 0)</b>আজ বিক্রি</span><span><b>@bn($t->bills ?? 0)</b>বিল</span><span><b>@bn((int) $s->units)</b>কপি আছে</span></span>
+                @if($g = $teams[$s->id] ?? null)<span class="fs-stall__who">টার্গেট ৳@bn($g['target']) · <b>@bn($g['progress'])%</b> হয়েছে</span>@endif
                 <span class="fs-stall__who">{{ ($people[$s->id] ?? collect())->map(fn ($p) => $p->user?->name)->implode(', ') ?: 'আজ কেউ বসানো নেই' }}</span>
                 @if($r)<span class="fs-stall__who">খুলেছেন {{ $r->user?->name ?? '—' }}, {{ Bn::text($r->created_at->format('h:i')) }} · ড্রয়ারে ৳@bn((float) $r->current_cash)</span>@endif
             </a>
@@ -51,6 +52,12 @@
                     @foreach($unsent as $d)
                         <div class="sb-line"><span><b>{{ $d->user?->name }}</b><small class="d-block text-muted">শেষ যোগাযোগ {{ $d->seen_at ? Bn::text($d->seen_at->format('d/m h:i A')) : '—' }}@if($d->oldest_at) · পুরোনোটি {{ Bn::text($d->oldest_at->format('d/m h:i A')) }}@endif</small></span><b>@bn($d->unsent)টি · ৳@bn($d->amount)</b></div>
                     @endforeach
+                </section>
+            @endif
+            @if($waiting->isNotEmpty())
+                <section class="s3d-card" style="--c: #b45309">
+                    <h3>অনুমোদন বাকি</h3>
+                    <p class="mb-0">@foreach($waiting as $u)<a href="{{ route('subadmin.dashboard', ['seller_id' => $u->id]) }}">{{ $u->name }}</a>@if(!$loop->last), @endif @endforeach</p>
                 </section>
             @endif
             @if($admin && $homeless->isNotEmpty() && $stalls->isNotEmpty())

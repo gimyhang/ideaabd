@@ -283,6 +283,7 @@ final class PosCounter
                 $lines[$n]['place'] = $place;
             }
             $sale->forceFill(['items_json' => $lines, 'delivered_on' => $undo ? null : ($day ?? today()->toDateString())])->save();
+            SellerMoney::syncPos($sale);   // the commission comes with the books
 
             return $sale;
         });

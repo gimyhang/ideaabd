@@ -36,7 +36,7 @@ class MoneyController extends Controller
         $rules = SellerRules::of($seller->id);
         $month = now()->format('Y-m');
 
-        return view('seller.money', ['seller' => $seller, 'history' => $history, 'now' => $now, 'plan' => $plan, 'rules' => $rules,
+        return view('seller.money', ['team' => \App\Support\FairTeam::forPage($seller->id), 'seller' => $seller, 'history' => $history, 'now' => $now, 'plan' => $plan, 'rules' => $rules,
             'bookRates' => $rates['books'] ?? [], 'categoryRates' => $rates['categories'] ?? [], 'tiers' => collect($rates['tiers'] ?? [])->sortBy(fn ($t) => $t[0])->values(),
             'bookNames' => Book::withoutGlobalScopes()->whereIn('id', array_keys($rates['books'] ?? []) ?: [0])->pluck('title', 'id'),
             'categoryNames' => \Illuminate\Support\Facades\DB::table('categories')->whereIn('id', array_keys($rates['categories'] ?? []) ?: [0])->pluck('name', 'id'),

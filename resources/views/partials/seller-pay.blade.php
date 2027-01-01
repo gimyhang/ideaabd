@@ -5,7 +5,7 @@
     use App\Models\SellerPayout;
     use App\Support\Bn;
 
-    $monthName = fn (string $m) => \Illuminate\Support\Carbon::createFromFormat('!Y-m', $m)->locale('bn')->translatedFormat('F Y');
+    $monthName = fn (string $m) => Bn::digits(\Illuminate\Support\Carbon::createFromFormat('!Y-m', $m)->locale('bn')->translatedFormat('F Y'));
     $pageUrl = fn (string $m) => $admin ? route('admin.registrations.pay', [$seller, 'month' => $m]) : route('subadmin.pay', ['month' => $m]);
     $tk = fn ($v) => Bn::tk($v);
     $date = fn ($d) => Bn::date($d);
@@ -30,9 +30,9 @@
                         <tr @class(['table-active' => $m === $month, 'sp-old' => $loop->index >= 12 && $m !== $month && $h['due'] <= 0]) @if($loop->index >= 12 && $m !== $month && $h['due'] <= 0) hidden @endif>
                             <td><a href="{{ $pageUrl($m) }}" class="fw-bold">{{ $monthName($m) }}</a>@if($h['closed'])<div class="small text-muted">বন্ধ</div>@endif</td>
                             <td class="text-end">{{ $tk($h['base']) }}@if($h['pending'] > 0)<div class="small text-warning-emphasis">অপেক্ষমাণ {{ $tk($h['pending']) }}</div>@endif</td>
-                            <td class="text-end">@if($h['target'] > 0){{ Bn::num($h['progress']) }}% {{ $h['met'] ? '✓' : '' }}<div class="small text-muted">{{ $tk($h['target']) }}</div>@else—@endif</td>
+                            <td class="text-end">@if($h['target'] > 0){{ Bn::num($h['progress']) }}% {{ $h['met'] ? '✓' : '' }}<div class="small text-muted">{{ $tk($h['target']) }}</div>@elseif($h['team_target'] <= 0)—@endif @if($h['team_target'] > 0)<div class="small text-muted">সবার মিলে {{ Bn::num($h['team_progress']) }}%{{ $h['team_met'] ? ' ✓' : '' }}, {{ $tk($h['team_target']) }}</div>@endif</td>
                             <td class="text-end">{{ $tk($h['salary']) }}</td>
-                            <td class="text-end">{{ $tk($h['commission']) }}</td>
+                            <td class="text-end">{{ $tk($h['commission']) }}@if($h['clawback'] < 0)<div class="small text-danger">বাতিল বিক্রির ফেরত −{{ $tk(-$h['clawback']) }}</div>@endif @if($h['released'] > 0)<div class="small text-muted">আগের মাসের আটকানো {{ $tk($h['released']) }} সহ</div>@elseif($h['held'] > 0)<div class="small text-warning-emphasis">টার্গেটের অপেক্ষায় {{ $tk($h['held']) }}</div>@endif</td>
                             <td class="text-end">{{ $tk($h['bonus']) }}</td>
                             <td class="text-end fw-bold">{{ $tk($h['total']) }}</td>
                             <td class="text-end" title="খরচ ফেরত − অগ্রিম − কর্তন">{{ $h['net'] < 0 ? '−' . $tk(-$h['net']) : ($h['net'] > 0 ? '+' . $tk($h['net']) : '—') }}@if($h['carry'] < 0)<div class="small text-muted">আগের মাসের −{{ $tk(-$h['carry']) }}</div>@endif</td>
@@ -142,7 +142,7 @@
     <section class="s3d-card" style="--c:#b45309">
         <h3>{{ $monthName($month) }} — কাউন্টারে বিক্রি</h3>
         @foreach($counterLines as $l)
-            <div class="sb-line"><span><b>{{ $l['pos']->receipt_no }}</b> · {{ $date($l['date']) }}@if($l['amount'] < 0) · ফেরত@endif</span><span class="text-end">{{ $tk($l['amount']) }}<small class="d-block text-success">কমিশন {{ $tk($l['commission']) }}</small></span></div>
+            <div class="sb-line"><span><b>{{ $l['pos']->receipt_no }}</b> · {{ $date($l['date']) }}@if($l['amount'] < 0) · ফেরত@endif</span><span class="text-end">{{ $tk($l['amount']) }}@if(!$l['confirmed'])<small class="d-block text-warning-emphasis">{{ $l['why'] ?? 'নিশ্চিত হওয়া বাকি' }}, কমিশন {{ $tk($l['value']) }}</small>@elseif($l['value'] != 0 && $l['commission'] == 0)<small class="d-block text-warning-emphasis">টার্গেটের অপেক্ষায় {{ $tk($l['value']) }}</small>@else<small class="d-block text-success">কমিশন {{ $tk($l['commission']) }}</small>@endif</span></div>
         @endforeach
     </section>
 @endif

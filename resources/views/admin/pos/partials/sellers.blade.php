@@ -1,4 +1,9 @@
 {{-- Who sold what today: at the counter, and on their own bills. Sent back with every sale (PosAdminController::live). --}}
+@if($goal ?? null)
+    <div class="ps-goal"><span>সবার মিলে টার্গেট ৳@bn($goal['target'])</span><b>@bn($goal['progress'])%</b>
+        <i role="progressbar" aria-valuenow="{{ $goal['progress'] }}" aria-valuemin="0" aria-valuemax="100" aria-label="টার্গেটের অগ্রগতি"><em style="width: {{ $goal['progress'] }}%"></em></i>
+        <small>{{ $goal['reached'] ? 'টার্গেট পূরণ হয়েছে' : 'বাকি ৳' . \App\Support\Bn::num($goal['left']) }}</small></div>
+@endif
 @if($people)
     <header class="ps-sales__head"><div><h2>{{ auth()->user()?->role === 'seller' ? 'আজ আমার বিক্রি' : 'আজ সেলারদের বিক্রি' }}</h2></div></header>
     <div class="table-responsive">

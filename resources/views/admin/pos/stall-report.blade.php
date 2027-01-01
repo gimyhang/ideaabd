@@ -30,7 +30,7 @@
         <select name="stall" class="form-select" style="max-width: 360px;" onchange="this.form.from.value=''; this.form.to.value=''; this.form.submit()" aria-label="স্টল">
             <option value="">সব স্টল ও কাউন্টার</option>
             @foreach($stalls as $s)
-                <option value="{{ $s->name }}" {{ $stall === $s->name ? 'selected' : '' }}>{{ $s->name }} ({{ $s->days }} বার খোলা)</option>
+                <option value="{{ $s->key }}" {{ $stall === $s->key ? 'selected' : '' }}>{{ $s->name }} ({{ \App\Support\Bn::num($s->days) }} বার খোলা)</option>
             @endforeach
         </select>
         @endunless
@@ -43,6 +43,7 @@
         <div><div class="lbl">মোট বিক্রি</div><div class="val">{{ \App\Support\Bn::text($tk($totals['net'])) }}</div><div class="cg-sub">ছাড় {{ \App\Support\Bn::text($tk($totals['discount'])) }}</div></div>
         <div><div class="lbl">বই</div><div class="val">{{ \App\Support\Bn::text(number_format($totals['copies'])) }} কপি</div><div class="cg-sub">{{ \App\Support\Bn::text(number_format($totals['bills'])) }} বিল · {{ \App\Support\Bn::text($totals['days']) }} দিন</div></div>
         <div><div class="lbl">নগদ / অনলাইন</div><div class="val" style="font-size: 18px;">{{ \App\Support\Bn::text($tk($totals['cash'])) }} <span class="cg-sub">/</span> {{ \App\Support\Bn::text($tk($totals['online'])) }}</div></div>
+        @if($team)<div><div class="lbl">সবার মিলে টার্গেট</div><div class="val">@bn($team['progress'])%</div><div class="cg-sub">{{ $tk($team['target']) }}-এর মধ্যে {{ $tk($team['sales']) }}{{ $team['reached'] ? ', পূরণ হয়েছে' : '' }}</div></div>@endif
         @if($voids['bills'])<div><div class="lbl">বাতিল</div><div class="val" style="font-size: 18px;">@bn($voids['bills'])টি</div><div class="cg-sub">{{ $tk($voids['net']) }}</div></div>@endif
         @if($best)
             <div><div class="lbl">সেরা দিন</div><div class="val" style="font-size: 18px;">{{ \App\Support\Bn::text($best['date']->format('d M')) }}</div><div class="cg-sub">{{ $tk($best['net']) }}</div></div>

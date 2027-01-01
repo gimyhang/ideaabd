@@ -596,6 +596,8 @@ async function postJson(url, body) {
     const res = await fetchWithCsrfRetry(url, { method: 'POST', body: JSON.stringify(body) });
     let data = {};
     try { data = await res.json(); } catch (e) {}
+    if (res.status === 429 && !/[\u0980-\u09FF]/.test(data.message || '')) data.message = 'অল্প সময়ে অনেকবার চেষ্টা হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।';
+    if (data.redirect && res.status === 423) window.location.href = data.redirect;
     return { ok: res.ok && data.success !== false, status: res.status, data };
 }
 
@@ -712,9 +714,10 @@ async function submitAccountStep() {
     setBusy(btn, true, 'দেখা হচ্ছে…');
     try {
         const [conflict, pass] = await Promise.all([
-            postJson('{{ route("register.check-phone") }}', { phone: phoneCheck.value, country_code: phoneCheck.code, role }),
+            postJson('{{ route("register.check-phone") }}', { phone: phoneCheck.value, country_code: phoneCheck.code, role, email }),
             postJson('{{ route("register.check-password") }}', { password: pwd, name, email, phone: phoneCheck.value }),
         ]);
+        if (conflict.data.email_taken) return fieldError('regEmailInput', conflict.data.message);
         if (conflict.data.exists && !conflict.data.can_upgrade) {
             showPhoneConflictAction(phoneCheck.value, conflict.data.message);
             return;
@@ -726,6 +729,10 @@ async function submitAccountStep() {
                 captcha_token: document.getElementById('captchaTokenInput')?.value || '',
                 captcha_code: captchaCode,
             });
+            if (cap.status === 429 || cap.status >= 500) {      // not a wrong answer: the picture still counts
+                showAlert(cap.data.message && cap.status === 429 ? cap.data.message : 'এখন যাচাই করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।');
+                return;
+            }
             if (!cap.ok || !cap.data.proof_token) {
                 if (cap.data.fresh_token) showCaptcha(cap.data.fresh_token, cap.data.fresh_image); else loadCaptchaChallenge(true);
                 fieldError('captchaCodeInput', cap.data.message || 'অক্ষর মেলেনি। নতুন ছবি দেখে আবার লিখুন।');
@@ -751,6 +758,8 @@ async function submitAccountStep() {
         if (phoneLeft) sends.push(sendPhoneCode());
         if (emailLeft) sends.push(sendEmailCode());
         await Promise.all(sends);
+        // everything was verified before (the page had been reloaded): nothing left to type
+        if ((!NEED_PHONE_CODE || regData.phoneVerified) && (!NEED_EMAIL_CODE || regData.emailVerified)) leaving = await createAccount();
     } catch (e) {
         console.error('Sign-up step 1:', e);
         showAlert('সংযোগ পাওয়া যাচ্ছে না। আবার চেষ্টা করুন।');
@@ -818,7 +827,9 @@ async function sendPhoneCode() {
         role: regData.category || 'buyer',
         purpose: regData.category || 'registration',
         allow_existing: true,
+        signup: true,
     });
+    if (r.ok && r.data.verified) { regData.phoneVerified = true; markOtpDone('phone', true); return true; }
     if (r.data.cooldown) startOtpTimer('phone', r.data.cooldown);
     if (!r.ok) { showAlert(r.data.message || 'কোড পাঠানো যায়নি।'); return false; }
     if (r.data.support_whatsapp_url) {

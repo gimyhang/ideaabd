@@ -317,14 +317,50 @@ class SellerMoney
             return;
         }
         DB::transaction(function () use ($sale) {
+            $waits = self::counterWaits($sale);
             $sold = $sale->created_at->format('Y-m');
-            $line = ['method' => 'counter', 'paid_on' => SellerLedger::closed($sold) ? now() : $sale->created_at, 'confirmed_at' => now(), 'commission_month' => self::openMonth($sold)];
+            // a pre-order is earned in the month the books are handed over
+            $earned = $sale->is_preorder && $sale->delivered_on ? max($sold, substr((string) $sale->delivered_on, 0, 7)) : $sold;
+            $line = ['method' => 'counter', 'paid_on' => SellerLedger::closed($sold) ? now() : $sale->created_at, 'confirmed_at' => $waits ? null : now(), 'commission_month' => $waits ? null : self::openMonth($earned)];
+
+            $want = $sale->seller_id && !$sale->isVoided() ? [(int) $sale->seller_id => (float) $sale->total] : [];
+            if ($sale->exchange_of && !$sale->isVoided()) {
+                // books another seller had sold come back: the money goes off that sale, not off this seller's
+                $first = (int) \App\Models\PosSale::whereKey($sale->exchange_of)->value('seller_id');
+                $credit = round(-array_sum(array_map(fn ($i) => empty($i['returned']) ? 0.0 : (float) ($i['total'] ?? 0), (array) $sale->items_json)), 2);
+                if ($credit > 0 && $first !== (int) $sale->seller_id) {
+                    $want = ($sale->seller_id ? [(int) $sale->seller_id => round((float) $sale->total + $credit, 2)] : []) + ($first ? [$first => -$credit] : []);
+                }
+            }
             $before = SellerCollection::where('pos_sale_id', $sale->id)->distinct()->pluck('seller_id')->map('intval')->all();
-            foreach (array_unique(array_merge($before, array_filter([(int) $sale->seller_id]))) as $sellerId) {
-                self::match(['pos_sale_id' => $sale->id, 'seller_id' => $sellerId, 'kind' => 'pos'],
-                    $sellerId === (int) $sale->seller_id && !$sale->isVoided() ? (float) $sale->total : 0.0, $line);
+            foreach (array_unique(array_merge($before, array_keys($want))) as $sellerId) {
+                self::match(['pos_sale_id' => $sale->id, 'seller_id' => $sellerId, 'kind' => 'pos'], $want[$sellerId] ?? 0.0, $line);
+            }
+
+            $rows = SellerCollection::where('pos_sale_id', $sale->id)->where('kind', 'pos')->where('amount', '>', 0);
+            if (!$waits) {
+                $rows->whereNull('confirmed_at')->update(['confirmed_at' => now(), 'confirmed_by' => auth()->id(), 'commission_month' => self::openMonth($earned)]);
+            } else {
+                $rows->whereNotNull('confirmed_at')->whereNotIn('commission_month', array_keys(self::closedMonths()))->update(['confirmed_at' => null, 'confirmed_by' => null, 'commission_month' => null]);
             }
         });
+        FairTeam::tell($sale->register()->value('location_id'));
+    }
+
+    /** Why a counter sale brings no commission yet: its books are still to be handed over, or its online money is not found in the account yet. */
+    public static function counterWaits(\App\Models\PosSale $sale): ?string
+    {
+        if ($sale->is_preorder && !$sale->delivered_on) {
+            return 'প্রি-অর্ডারের বই দেওয়া বাকি';
+        }
+
+        return self::onlineChecked() && (float) $sale->paid_online > 0 && !$sale->online_ok_at ? 'অনলাইন টাকা মেলানো বাকি' : null;
+    }
+
+    /** False until the database update has run: online money counts at once, as before. */
+    public static function onlineChecked(): bool
+    {
+        return SchemaCache::hasColumn('pos_sales', 'online_ok_at');
     }
 
     /** A deleted order earns nobody a commission any more. */

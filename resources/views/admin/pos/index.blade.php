@@ -233,7 +233,7 @@
         <button type="button" class="ps-mobilebar__cash" data-action="cash">ক্যাশ নিয়ে বিল করুন</button>
     </div>
 
-    <section class="ps-panel ps-sales" id="psPeople" @if(!$people) hidden @endif>
+    <section class="ps-panel ps-sales" id="psPeople" @if(!$people && !($goal ?? null)) hidden @endif>
         @include('admin.pos.partials.sellers', ['links' => auth()->user()->isAdmin()])
     </section>
 

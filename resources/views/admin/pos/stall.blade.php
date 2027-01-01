@@ -16,7 +16,8 @@
 
 @section('actions')
     <div class="d-flex flex-wrap gap-2">
-        <a href="{{ route('admin.pos.stall-report', ['stall' => $registers->first()?->name]) }}" class="s3d-btn s3d-btn--slate s3d-btn--sm">স্টলের হিসাব</a>
+        @if($canPost && $stall->open_from && $stall->open_to)<a href="{{ route('admin.pos.stalls.settlement', $stall) }}" class="s3d-btn s3d-btn--green s3d-btn--sm">মেলার চূড়ান্ত হিসাব</a>@endif
+        <a href="{{ route('admin.pos.stall-report', ['stall' => $registers->isNotEmpty() ? 'L' . $stall->id : null]) }}" class="s3d-btn s3d-btn--slate s3d-btn--sm">স্টলের হিসাব</a>
         <a href="{{ route('admin.pos.index') }}" class="s3d-btn s3d-btn--blue s3d-btn--sm">কাউন্টার</a>
     </div>
 @endsection
@@ -28,9 +29,32 @@
     @endforeach
     @if($errors->any())<div class="alert alert-danger py-2" data-keep>{{ $errors->first() }}</div>@endif
 
+    @if($team)
+        <section class="s3d-card fs-team" style="--c: #b91c1c" id="team">
+            <div class="fs-team__top"><h3>সবার মিলে টার্গেট{{ $team['place'] !== $stall->id || str_contains($team['name'], ' ও ') ? ': ' . $team['name'] : '' }}</h3><b>{{ Bn::num($team['progress']) }}%</b></div>
+            <div class="s3d-progress" role="progressbar" aria-valuenow="{{ $team['progress'] }}" aria-valuemin="0" aria-valuemax="100" aria-label="টার্গেটের অগ্রগতি"><i style="width: {{ $team['progress'] }}%"></i></div>
+            <p class="mb-2">৳{{ Bn::num($team['target']) }}-এর মধ্যে বিক্রি <b>৳{{ Bn::num($team['sales']) }}</b> · {{ $team['reached'] ? Bn::date($team['reached']) . ' তারিখে পূরণ হয়েছে' : 'বাকি ৳' . Bn::num($team['left']) }}</p>
+            @foreach($shares as $who => $sum)<div class="sb-line"><span>{{ $who ? ($names[$who] ?? '#' . $who) : 'অফিসের বিক্রি' }}</span><b>৳{{ Bn::num($sum) }} <small class="text-muted fw-normal">{{ $team['sales'] > 0 ? Bn::num(round($sum / $team['sales'] * 100)) . '%' : '' }}</small></b></div>@endforeach
+        </section>
+    @endif
+
+    @if($online->isNotEmpty())
+        <form method="POST" action="{{ route('admin.pos.stalls.match', $stall) }}" class="s3d-card fs-team" style="--c: #a84a08" id="match">
+            @csrf
+            <div class="fs-team__top"><h3>অনলাইন টাকা মেলানো</h3><b>৳{{ Bn::num($online->sum('paid_online')) }}</b></div>
+            <p class="small text-muted mb-2">বিকাশ, নগদ বা কার্ডের হিসাবে টাকা পেয়েছেন দেখে টিক দিন। মেলানোর পর কমিশন জমা হয়।</p>
+            <div class="fs-match">
+                <label class="fs-match__all"><input type="checkbox" class="form-check-input" onclick="this.closest('form').querySelectorAll('[name=\'sale_ids[]\']').forEach(c => c.checked = this.checked)"> সব বাছুন</label>
+                @foreach($online as $s)<label><input type="checkbox" class="form-check-input" name="sale_ids[]" value="{{ $s->id }}"><span><b>{{ $s->receipt_no }}</b> · {{ \App\Support\PosTerminal::methodLabel($s->payment_method) }}@if($s->trx_id) · {{ $s->trx_id }}@endif<small>{{ Bn::text($s->created_at->format('d/m h:i A')) }} · {{ $s->seller?->name ?? 'অফিস' }}</small></span><b>৳{{ Bn::num($s->paid_online) }}</b></label>@endforeach
+            </div>
+            <button class="s3d-btn s3d-btn--green mt-2">টাকা পেয়েছি</button>
+        </form>
+    @endif
+
     <div class="fs-two fs-two--even">
         <section class="s3d-card" style="--c: #6d32d6" id="postings">
             <h3>কে কবে বসবেন</h3>
+            @if($waiting->isNotEmpty())<p class="fs-wait">অনুমোদন বাকি, তাই বসানো যাচ্ছে না: @foreach($waiting as $u)<a href="{{ route('subadmin.dashboard', ['seller_id' => $u->id]) }}">{{ $u->name }}</a>@if(!$loop->last), @endif @endforeach</p>@endif
             @if($canPost)
                 <form method="POST" action="{{ route('admin.pos.stalls.postings', $stall) }}" class="mb-2">
                     @csrf
@@ -52,7 +76,8 @@
             @endif
             @forelse($postings as $p)
                 @php $now = $p->from_on->lte(today()) && $p->to_on->gte(today()); $past = $p->to_on->lt(today()); @endphp
-                <div class="sb-line{{ $past ? ' opacity-50' : '' }}"><span><b>{{ $p->user?->name }}</b>@if($now) <em class="fs-now">আজ আছেন</em>@endif<small class="d-block text-muted">{{ Bn::date($p->from_on) }}@if(!$p->from_on->isSameDay($p->to_on)) – {{ Bn::date($p->to_on) }}@endif</small></span>
+                <div class="sb-line{{ $past ? ' opacity-50' : '' }}"><span><b>{{ $p->user?->name }}</b>@if($now) <em class="fs-now">আজ আছেন</em>@elseif(!$past) <em class="fs-now is-later">{{ Bn::date($p->from_on) }} থেকে বিক্রি</em>@endif<small class="d-block text-muted">{{ Bn::date($p->from_on) }}@if(!$p->from_on->isSameDay($p->to_on)) – {{ Bn::date($p->to_on) }}@endif</small></span>
+                    @if($canPost && !$past && !$now)<form method="POST" action="{{ route('admin.pos.stalls.postings.start', $p) }}" class="ms-auto me-2" onsubmit="return confirm('আজ থেকেই বিক্রি শুরু করবেন?')">@csrf<button class="s3d-btn s3d-btn--green s3d-btn--sm">আজ থেকে</button></form>@endif
                     @if($canPost && !$past)<form method="POST" action="{{ route('admin.pos.stalls.postings.destroy', $p) }}" onsubmit="return confirm('স্টল থেকে সরাবেন?')">@csrf @method('DELETE')<button class="s3d-btn s3d-btn--rose s3d-btn--sm">সরান</button></form>@endif</div>
             @empty
                 <p class="text-muted mb-0">এখনো কাউকে বসানো হয়নি।</p>
@@ -97,6 +122,9 @@
                         <label class="fs-f">শুরু<input type="date" class="form-control" name="open_from" value="{{ old('open_from', substr((string) $stall->open_from, 0, 10)) }}"></label>
                         <label class="fs-f">শেষ<input type="date" class="form-control" name="open_to" value="{{ old('open_to', substr((string) $stall->open_to, 0, 10)) }}"></label>
                     </div>
+                    @if($teamReady)<label class="fs-f">সবার মিলে টার্গেট (৳), মেলার সব দিনের<input type="text" inputmode="decimal" autocomplete="off" class="form-control" name="team_target" value="{{ old('team_target', $stall->team_target > 0 ? Bn::num($stall->team_target) : '') }}" placeholder="না থাকলে ফাঁকা"></label>
+                        @if($others->isNotEmpty())<label class="fs-f">অথবা অন্য স্টলের সঙ্গে এক টার্গেট<select class="form-select" name="team_with"><option value="">না, এই স্টলের আলাদা</option>@foreach($others as $id => $name)<option value="{{ $id }}" @selected((string) old('team_with', $stall->team_with) === (string) $id)>{{ $name }}</option>@endforeach</select></label>@endif
+                    @endif
                     <label class="form-check mb-2"><input type="checkbox" class="form-check-input" name="is_active" value="1" @checked($stall->is_active)> স্টল চালু</label>
                     <button class="s3d-btn s3d-btn--slate s3d-btn--sm">সংরক্ষণ</button>
                 </form>
@@ -106,6 +134,7 @@
 
     <form method="POST" action="{{ route('admin.pos.stalls.books', $stall) }}" id="stallBooks">
         @csrf
+        @if($own->sum('here') + $books->sum('here') === 0)<div class="alert alert-warning py-2" data-keep>এই স্টলে এখনো কোনো কপি লেখা নেই। কপি না লিখলে সেলার শুধু প্রি-অর্ডার নিতে পারবেন।</div>@endif
         @foreach(['own' => [$own, 'আইডিয়া প্রকাশন', '#1d4fc4'], 'other' => [$books, 'অন্য প্রকাশনী', '#047857']] as $kind => [$list, $name, $tone])
             <section class="s3d-card fs-list" style="--c: {{ $tone }}" id="{{ $kind }}Books" data-fs-list>
                 <div class="fs-bar">

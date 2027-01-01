@@ -13,6 +13,7 @@
         <div class="s3d-stat s3d-stat--violet"><small>এভাবে চললে মাস শেষে</small><b>{{ $forecast === null ? 'আর কয়েক দিন পর' : Bn::tk($forecast) }}</b></div>
         <div class="s3d-stat s3d-stat--amber"><small>আমার অবস্থান</small><b>{{ $place ? Bn::num($place) . ' নম্বর' : '—' }}</b></div>
     </div>
+    @if($team)<section class="s3d-card" style="--c: #b91c1c">@include('seller.partials.team-target')</section>@endif
     @if($needPerDay > 0)<p class="mb-0">লক্ষ্যে পৌঁছাতে প্রতিদিন গড়ে <b>{{ Bn::tk($needPerDay) }}</b> বিক্রি দরকার।</p>@endif
 
     <div class="sb-two">

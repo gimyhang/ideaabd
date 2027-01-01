@@ -82,6 +82,7 @@
             'monthly_target'     => ['মাসিক টার্গেট (টাকা)', 'numeric', 'col-md-4', false, 'না থাকলে খালি রাখুন'],
             'target_rule'        => ['টার্গেটের নিয়ম', \App\Models\SellerPayPlan::TARGET_RULES, 'col-md-4', true, null],
             'target_bonus'       => ['টার্গেট বোনাস (নির্দিষ্ট টাকা)', 'numeric', 'col-md-4', false, 'শতাংশে দিলে কমিশনের ঘরে লিখুন'],
+            'team_target'        => ['সবার মিলে টার্গেট (টাকা)', 'numeric', 'col-md-4', false, 'মেলার সব দিনে স্টলের মোট বিক্রি। নিজের বা সবার, যেকোনো একটি পূরণ হলেই হবে'],
             'target'             => ['কমিশনের বাড়তি শর্ত', 'text', 'col-md-12', false, 'হিসাবে ধরা হয় না, শুধু পত্রে ছাপা হয়। না থাকলে খালি রাখুন।'],
             'allowance_daily'    => ['দৈনিক ভাতা (টাকা)', 'numeric', 'col-md-4', false, 'হাজিরা থেকে হিসাবে যোগ করা যাবে'],
             'allowance'          => ['খাবার বা অন্য সুবিধা', 'text', 'col-md-8', false, 'না থাকলে খালি রাখুন'],
@@ -91,7 +92,7 @@
             'signatory_title' => ['পদবি', 'text', 'col-md-6', false, $before],
         ],
     ];
-    $when = ['event' => 'kind=fair', 'year' => 'kind=fair', 'pay1_amount' => 'timing=two', 'pay1_date' => 'timing=two', 'pay2_date' => 'timing!=monthly'];
+    $when = ['event' => 'kind=fair', 'team_target' => 'kind=fair', 'year' => 'kind=fair', 'pay1_amount' => 'timing=two', 'pay1_date' => 'timing=two', 'pay2_date' => 'timing!=monthly'];
 @endphp
 
 @section('title', $user->name . ' — নিয়োগপত্র')

@@ -11,7 +11,7 @@
             <strong>{{ $signedBefore ? 'আপনার নিয়োগপত্র বদলেছে। নতুন পত্র পড়ে আবার স্বাক্ষর দিন; ততদিন আগেরটি কার্যকর।' : 'আপনার নিয়োগপত্র প্রস্তুত। পড়ে ডিজিটাল স্বাক্ষর দিন।' }}</strong>
             <a class="btn btn-sm btn-primary rounded-pill px-3" href="{{ route('appointment.mine') }}">নিয়োগপত্র দেখুন</a>
         </div>
-    @elseif ($appointment)
-        <p class="m-3"><a href="{{ route('appointment.mine') }}">আমার নিয়োগপত্র দেখুন</a></p>
+    @elseif ($appointment && !($inBanner ?? false))
+        <div class="my-3 mx-auto px-3 text-end" style="max-width: 1080px"><a class="btn btn-sm btn-outline-primary rounded-pill px-3" href="{{ route('appointment.mine') }}">আমার নিয়োগপত্র দেখুন</a></div>
     @endif
 @endauth

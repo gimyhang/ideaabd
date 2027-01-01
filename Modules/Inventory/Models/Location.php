@@ -28,6 +28,8 @@ class Location extends Model
         'is_active',
         'open_from',   // a book-fair stall: the days of the fair
         'open_to',
+        'team_with',   // shares the target of this other stall
+        'team_target', // what everybody at the stall should sell together during the fair
     ];
 
     protected $casts = [

@@ -116,6 +116,20 @@ class AppointmentLetterTest extends TestCase
         $this->assertStringContainsString('২% হারে কমিশন', \App\Support\Appointment::paySentence($data));
     }
 
+    public function test_the_letter_names_the_target_the_stall_shares(): void
+    {
+        [$admin, $seller] = [$this->user('admin'), $this->user('seller')];
+        $save = route('admin.registrations.appointment.save', $seller);
+        $this->actingAs($admin)->get(route('admin.registrations.appointment', $seller))->assertOk()->assertSee('name="team_target"', false);
+        $this->post($save, $this->form(['kind' => 'fair', 'team_target' => '১,০০,০০০', 'then' => 'stay']))->assertSessionHasNoErrors();
+        $data = $this->letterOf($seller)->data;
+        $this->assertSame('100000', $data['team_target']);
+        $this->assertStringContainsString('স্টলের সবার মোট ৳১০০,০০০ বিক্রি', \App\Support\Appointment::paySentence($data));
+        $this->post($save, $this->form(['kind' => 'fair', 'team_target' => '5000', 'monthly_target' => '', 'then' => 'stay']))->assertSessionHasErrors('team_target');
+        unset($data['team_target']);   // a letter written before says nothing of it
+        $this->assertStringNotContainsString('সবার মোট', \App\Support\Appointment::paySentence($data));
+    }
+
     public function test_a_changed_letter_keeps_the_signed_one_and_its_old_paper_is_known_as_old(): void
     {
         [$admin, $candidate] = [$this->user('admin'), $this->candidate()];
@@ -375,6 +389,48 @@ class AppointmentLetterTest extends TestCase
         $this->postJson(route('subadmin.bills.store'), ['type' => 'invoice', 'bill_date' => today()->toDateString(), 'customer_name' => 'রহিম', 'payment_method' => 'cash', 'payment_status' => 'paid', 'paid_amount' => 200,
             'items' => [['book_id' => $book->id, 'title' => $book->title, 'qty' => 1, 'price' => 200, 'discount_pct' => 0]]])->assertOk()->assertJsonPath('ok', true);
         $this->assertSame($seller->id, (int) \App\Models\Bill::firstOrFail()->seller_id);
+    }
+
+    public function test_the_kept_signature_and_the_appointment_are_one_step_for_the_administrator_only(): void
+    {
+        \Illuminate\Support\Facades\Mail::fake();
+        [$admin, $first, $candidate] = [$this->user('admin'), $this->candidate(), $this->candidate()];
+        $appoint = route('admin.registrations.appoint', $candidate);
+        $page = route('subadmin.dashboard', ['seller_id' => $candidate->id]);
+        $this->signedLetter($admin, $candidate);
+        $this->assertSame(1, \App\Models\AdminNotice::where('type', 'letter')->count());      // the office hears of it
+        $go = ['sign' => 'kept', 'version' => $this->letterOf($candidate)->version(), 'papers_later' => 1];
+
+        // nothing kept: the page leads to the pad, and the step is refused
+        $this->actingAs($admin)->get($page)->assertOk()->assertSee('#ap-issue', false)->assertDontSee('action="' . $appoint . '"', false);
+        $this->post($appoint, $go)->assertSessionHas('error');
+
+        // another letter of the same signatory leaves the signature for later
+        $this->signedLetter($admin, $first);
+        $this->actingAs($admin)->post(route('admin.registrations.appointment.issue', $first), ['version' => $this->letterOf($first)->version(), 'signature' => $this->signature(40), 'keep' => 1])->assertSessionHasNoErrors();
+        $this->get($page)->assertSee('স্বাক্ষর বসিয়ে নিয়োগ দিন')->assertSee('action="' . $appoint . '"', false);
+
+        $this->actingAs($candidate->fresh())->post($appoint, $go)->assertForbidden();
+        $this->actingAs($admin)->post($appoint, ['version' => 'old'] + $go)->assertSessionHas('error');
+        // refused for the papers: the signature is taken off again
+        $this->post($appoint, ['papers_later' => 0] + $go)->assertSessionHas('error');
+        $this->assertSame([null, 'pending'], [$this->letterOf($candidate)->issuer_signature, $candidate->fresh()->reg_status]);
+
+        $this->actingAs($candidate->fresh())->get(route('my-account'))->assertOk()->assertSee('অফিস নিয়োগ চূড়ান্ত করলেই বিক্রি চালু হবে');
+        $this->actingAs($admin)->post($appoint, $go)->assertSessionHas('success');
+        $this->assertSame(['seller', 'approved'], [$candidate->fresh()->role, $candidate->fresh()->reg_status]);
+        $this->assertSame($admin->id, (int) $this->letterOf($candidate)->issued_by);
+        $this->get($page)->assertOk()->assertSee('স্টলে বসানো নেই');
+    }
+
+    public function test_the_kept_signature_of_another_name_does_not_appoint(): void
+    {
+        [$admin, $first, $candidate] = [$this->user('admin'), $this->candidate(), $this->candidate()];
+        $this->signedLetter($admin, $first);
+        $this->actingAs($admin)->post(route('admin.registrations.appointment.issue', $first), ['version' => $this->letterOf($first)->version(), 'signature' => $this->signature(40), 'keep' => 1]);
+        $this->signedLetter($admin, $candidate, ['signatory' => 'অন্য একজন']);
+        $this->actingAs($admin)->post(route('admin.registrations.appoint', $candidate), ['sign' => 'kept', 'version' => $this->letterOf($candidate)->version(), 'papers_later' => 1])->assertSessionHas('error');
+        $this->assertSame([null, 'pending'], [$this->letterOf($candidate)->issuer_signature, $candidate->fresh()->reg_status]);
     }
 
     public function test_nobody_is_appointed_on_a_letter_that_does_not_stand(): void

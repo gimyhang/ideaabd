@@ -368,7 +368,7 @@ document.addEventListener('submit', function(e) {
         e.preventDefault();
         e.stopImmediatePropagation();
         var match = onsubmitAttr.match(/confirm\(\s*['"`](.*?)['"`]\s*\)/);
-        var confirmMsg = match ? match[1].replace(/\\'/g, "'").replace(/\\"/g, '"') : 'আপনি কি নিশ্চিত?';
+        var confirmMsg = match ? match[1].replace(/\\u([0-9a-f]{4})/gi, function(_, h) { return String.fromCharCode(parseInt(h, 16)); }).replace(/\\'/g, "'").replace(/\\"/g, '"') : 'আপনি কি নিশ্চিত?';
         SwalConfirm({
             title: form.dataset.confirmTitle || 'নিশ্চিতকরণ প্রয়োজন',
             text: confirmMsg,
@@ -389,7 +389,7 @@ document.addEventListener('click', function(e) {
     var confirmMsg = trigger.dataset.confirm;
     if (!confirmMsg && onclickAttr && onclickAttr.includes('confirm(')) {
         var match = onclickAttr.match(/confirm\(\s*['"`](.*?)['"`]\s*\)/);
-        confirmMsg = match ? match[1].replace(/\\'/g, "'").replace(/\\"/g, '"') : 'আপনি কি নিশ্চিত?';
+        confirmMsg = match ? match[1].replace(/\\u([0-9a-f]{4})/gi, function(_, h) { return String.fromCharCode(parseInt(h, 16)); }).replace(/\\'/g, "'").replace(/\\"/g, '"') : 'আপনি কি নিশ্চিত?';
     }
     if (confirmMsg) {
         e.preventDefault();

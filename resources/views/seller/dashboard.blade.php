@@ -19,7 +19,7 @@
     };
     $dayDelta   = $delta((float) $stats->today_sales, (float) $stats->yesterday_sales);
     $monthDelta = $delta((float) $stats->month_sales, (float) $stats->last_month_sales);
-    $collectPct = $ownSales > 0 ? min(100, max(0, round($period->paid / $ownSales * 100))) : 0;
+    $collectPct = $period->sales > 0 ? min(100, max(0, round($period->paid / $period->sales * 100))) : 0;
 
     // 30-day chart geometry (SVG units)
     $W = 600; $H = 150; $top = 14; $slot = $W / 30; $barW = $slot - 6;
@@ -82,6 +82,7 @@
             @if($atCounter->today > 0)<div class="sd-today-foot">এর মধ্যে কাউন্টারে <b>৳@bn($atCounter->today)</b></div>@endif
             <div class="sd-today-foot">আজ আদায় <b>৳@bn($stats->today_paid)</b></div>
             <div class="sd-today-foot">হাতে নগদ <b>৳@bn($cashInHand)</b></div>
+            @if($atCounter->today > 0)<div class="sd-today-foot">কাউন্টারের টাকা রেজিস্টারে, হাতে নগদে ধরা নেই</div>@endif
         </section>
 
         <section class="sd-chart-card">
@@ -263,7 +264,7 @@
             </div>
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0 sd-sellers" data-no-wrap data-rsp="off">
-                    <thead><tr><th>সেলার</th><th class="text-end">আজ</th><th class="text-end">এ মাস</th><th class="text-end">{{ $from ? 'বাছাই করা সময়' : 'মোট বিক্রি' }}</th><th class="text-end">আদায়</th><th class="text-end">বাকি</th><th class="text-end">অনলাইন</th><th class="text-end">কাউন্টার</th><th class="text-end">বিল</th></tr></thead>
+                    <thead><tr><th>সেলার</th><th class="text-end">আজ</th><th class="text-end">এ মাস</th><th class="text-end">{{ $from ? 'বাছাই করা সময়' : 'মোট বিক্রি' }}</th><th class="text-end">আদায়</th><th class="text-end">বাকি</th><th class="text-end">অনলাইন</th><th class="text-end">এর মধ্যে কাউন্টার</th><th class="text-end">বিল</th></tr></thead>
                     <tbody>
                         @foreach($leaders as $l)
                             <tr>

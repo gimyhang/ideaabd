@@ -90,10 +90,19 @@ class SellerPayPlan extends Model
         return $this->pay_type !== 'salary';
     }
 
-    /** The percent once a month has brought in this much: the highest tier reached, or the plan's own. */
-    public function percentFor(float $base): float
+    /**
+     * The percent once a month has brought in this much: the highest tier reached, or the plan's own. When the percent was
+     * changed in the middle of the month, the days before ($day) keep the earlier one.
+     */
+    public function percentFor(float $base, ?string $day = null): float
     {
         $percent = $this->commission_percent;
+        foreach ($day ? (array) ($this->rates['was'] ?? []) : [] as $old) {
+            if ($day <= $old['until']) {
+                $percent = (float) $old['percent'];
+                break;
+            }
+        }
         $reached = -1.0;
         foreach ((array) ($this->rates['tiers'] ?? []) as [$from, $rate]) {
             if ($base >= $from && $from > $reached) {
@@ -102,6 +111,54 @@ class SellerPayPlan extends Model
         }
 
         return $percent;
+    }
+
+    /** The special rates of a plan about to be saved, with the percent that held before $from when it changes inside the month. */
+    public static function keepingOldRate(int $userId, string $month, ?array $rates, float $percent, string $from): ?array
+    {
+        $old = static::forMonth($userId, $month);
+        $was = $old && $old->effective_month === $month ? (array) ($old->rates['was'] ?? []) : [];
+        if ($from <= $month . '-01') {
+            $was = [];
+        } elseif ($old?->hasCommission() && abs($old->commission_percent - $percent) > 0.0001) {
+            $until = \Illuminate\Support\Carbon::parse($from)->subDay()->toDateString();
+            $was = array_values(array_filter($was, fn ($w) => $w['until'] <= $until));
+            if (!$was || end($was)['until'] < $until) {
+                $was[] = ['until' => $until, 'percent' => $old->commission_percent];
+            }
+        }
+        unset($rates['was']);
+
+        return $was ? ($rates ?? []) + ['was' => $was] : ($rates ?: null);
+    }
+
+    /**
+     * The part of a month that was worked, from the joining day to the last day of the appointment: the target and its bonus go by it.
+     * A renewal goes on from the plan before, so its first day cuts nothing off.
+     */
+    public function shareOfMonth(string $month): float
+    {
+        $start = \Illuminate\Support\Carbon::createFromFormat('!Y-m', $month);
+        $first = $start->toDateString();
+        $last = $start->copy()->endOfMonth()->toDateString();
+        $from = $this->firstDay() ? max($first, $this->firstDay()) : $first;
+        $to = $this->end_date ? min($last, $this->end_date->toDateString()) : $last;
+
+        return $from > $to ? 1.0 : ((int) \Illuminate\Support\Carbon::parse($from)->diffInDays($to) + 1) / $start->daysInMonth;
+    }
+
+    /** The day commission starts: that of joining, when no plan came before this one. */
+    public function firstDay(): ?string
+    {
+        return $this->start_date && !($this->renewed ??= static::where('user_id', $this->user_id)->where('effective_month', '<', $this->effective_month)->exists()) ? $this->start_date->toDateString() : null;
+    }
+
+    private ?bool $renewed = null;
+
+    /** Was the seller appointed on that day? What is sold before or after brings no commission. */
+    public function covers(string $day): bool
+    {
+        return (!$this->end_date || $day <= $this->end_date->toDateString()) && (!$this->firstDay() || $day >= $this->firstDay());
     }
 
     /**
@@ -130,7 +187,7 @@ class SellerPayPlan extends Model
         }
         $pay = ['met' => (bool) $pay['met'], 'progress' => (int) $pay['progress']] + array_map('floatval', $pay);
 
-        return $pay + ['held' => 0.0, 'expected' => 0.0, 'percent' => 0.0, 'accrued' => $pay['salary']];
+        return $pay + ['released' => 0.0, 'team_bonus' => 0.0, 'team_target' => 0.0, 'team_sales' => 0.0, 'team_met' => 0.0, 'team_progress' => 0.0, 'clawback' => 0.0, 'outside' => 0.0, 'full_target' => $pay['target'], 'target_base' => $pay['base'], 'held' => 0.0, 'expected' => 0.0, 'percent' => 0.0, 'accrued' => $pay['salary']];
     }
 
     /**

@@ -158,6 +158,14 @@ class SellerLedgerController extends Controller
         if ($left->isNotEmpty() && !$request->boolean('skip_attendance')) {
             return back()->withInput()->with('attendance_left', true)->with('error', 'হাজিরার কর্তন বা ভাতা এখনও হিসাবে যোগ হয়নি: ' . $left->pluck('name')->implode(', ') . '। আয়-ব্যয় পাতা থেকে যোগ করুন, অথবা বাদ দিয়েই বন্ধ করতে ঘরে টিক দিন।');
         }
+        $held = SellerLedger::sellers()->filter(function ($seller) use ($month) {
+            $pay = \App\Models\SellerPayPlan::forMonth($seller->id, $month)?->monthSummary($month);
+
+            return $pay && ($pay['expected'] >= 1 || ($pay['held'] >= 1 && $pay['team_target'] > 0));
+        });
+        if ($held->isNotEmpty() && !$request->boolean('skip_held')) {
+            return back()->withInput()->with('held_left', true)->with('error', 'কমিশন আটকে আছে: ' . $held->pluck('name')->implode(', ') . '। টাকা মেলানো, প্রি-অর্ডার দেওয়া বা সবার মিলে টার্গেট বাকি। এখন বন্ধ করলে পরে যা পূরণ হবে তা চলতি মাসে যোগ হবে। তবু বন্ধ করতে ঘরে টিক দিন।');
+        }
         $snapshot = [];
         foreach (SellerLedger::sellers() as $seller) {
             SellerMoney::settle($seller->id);

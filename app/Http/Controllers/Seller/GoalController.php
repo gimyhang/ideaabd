@@ -7,6 +7,7 @@ use App\Models\SellerBadge;
 use App\Models\SellerContest;
 use App\Models\SellerGoal;
 use App\Models\SellerPayPlan;
+use App\Support\FairTeam;
 use App\Support\SellerScore;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -24,11 +25,15 @@ class GoalController extends Controller
         $place = array_search($seller->id, array_column($ranking, 'id'), true);
         $plan = SellerPayPlan::forMonth($seller->id, $month);
         $sales = SellerScore::sales($seller->id, now()->startOfMonth()->toDateString(), today()->toDateString());
-        $target = (float) ($plan?->monthly_target ?? 0);
-        $left = now()->daysInMonth - now()->day + 1;
+        $pay = $plan?->monthSummary($month);
+        $target = (float) ($pay['target'] ?? 0);   // of the days worked
+        $short = max(0.0, $target - (float) ($pay['target_base'] ?? 0));
+        $team = FairTeam::forPage($seller->id);
+        [$from, $to] = SellerScore::working($seller->id);
+        $left = $to >= today()->toDateString() ? (int) today()->max($from)->diffInDays($to) + 1 : 0;
 
         return view('seller.goals', ['seller' => $seller, 'goals' => SellerScore::goals($seller->id), 'ranking' => $ranking, 'place' => $place === false ? null : $place + 1,
-            'sales' => $sales, 'target' => $target, 'needPerDay' => $target > $sales ? ceil(($target - $sales) / $left) : 0, 'forecast' => SellerScore::forecast($seller->id),
+            'sales' => $sales, 'target' => $target, 'team' => $team, 'needPerDay' => !$team && $left && $short > 0 ? ceil($short / $left) : 0, 'forecast' => SellerScore::forecast($seller->id),
             'badges' => SellerBadge::where('user_id', $seller->id)->latest('id')->get(),
             'contests' => SellerContest::where('to_on', '>=', today()->subDays(30))->orderByDesc('to_on')->limit(10)->get()->map(fn ($c) => ['contest' => $c, 'table' => SellerScore::contest($c)])]);
     }

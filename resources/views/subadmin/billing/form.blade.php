@@ -596,7 +596,7 @@ function ask() {
             .then(r => { if (!r.ok) throw 0; return r.json(); }).then(a => {
                 if (mine !== askNo) return;
                 const say = (id, text, bad) => { const n = $id(id); if (!n) return; n.hidden = !text; n.textContent = text || ''; if (bad !== undefined) { n.classList.toggle('text-danger', bad); n.classList.toggle('text-success', !bad); } };
-                say('commissionSay', a.commission ? 'টাকা আদায় হলে আপনার কমিশন প্রায় ৳' + bn(a.commission.amount) + ' (' + bn(a.commission.percent) + '%)' : '');
+                say('commissionSay', a.commission ? (a.commission.waits ? 'টার্গেট পূরণ ও ' : '') + 'টাকা আদায় হলে আপনার কমিশন প্রায় ৳' + bn(a.commission.amount) + ' (' + bn(a.commission.percent) + '%)' : '');
                 const c = a.customer, over = c && c.limit !== null && c.due >= c.limit;
                 say('customerSay', c ? (c.due > 0 ? 'আগের বাকি ৳' + bn(c.due) : 'আগের কোনো বাকি নেই') + (c.limit !== null ? ' · বাকির সীমা ৳' + bn(Number(c.limit)) : '') : '', !!(over || (c && c.due > 0)));
                 if (c) { if (!form.customer_org.value && c.org) form.customer_org.value = c.org; if (!form.customer_address.value && c.address) form.customer_address.value = c.address; if (!form.customer_name.value) form.customer_name.value = c.name; }

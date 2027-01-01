@@ -17,7 +17,14 @@ final class SellerScore
     public static function sales(int $sellerId, string $from, string $to): float
     {
         return (float) Bill::sales()->where('seller_id', $sellerId)->dated($from, $to)->sum('total')
-            + (float) PosSale::ofSellers($sellerId, $from, $to)->sum('total');
+            + (float) PosSale::ofSellers($sellerId, $from, $to)->sum('total')
+            + (float) self::orders($from, $to)->where('seller_id', $sellerId)->sum('amount');
+    }
+
+    /** Online orders that came through a seller's link and were delivered and paid. */
+    private static function orders(string $from, string $to)
+    {
+        return SellerCollection::where('kind', 'order')->between($from, $to);
     }
 
     /**
@@ -30,8 +37,9 @@ final class SellerScore
     {
         [$from, $to] = [now()->startOfMonth()->toDateString(), now()->toDateString()];
         $days = [];
-        foreach ([[Bill::sales()->where('seller_id', $sellerId)->dated($from, $to), 'bill_date'], [PosSale::ofSellers($sellerId, $from, $to), 'created_at']] as [$query, $column]) {
-            foreach ($query->toBase()->selectRaw("DATE({$column}) AS d, SUM(total) AS total")->groupBy('d')->get() as $row) {
+        foreach ([[Bill::sales()->where('seller_id', $sellerId)->dated($from, $to), 'bill_date', 'total'], [PosSale::ofSellers($sellerId, $from, $to), 'created_at', 'total'],
+            [self::orders($from, $to)->where('seller_id', $sellerId), 'paid_on', 'amount']] as [$query, $column, $money]) {
+            foreach ($query->toBase()->selectRaw("DATE({$column}) AS d, SUM({$money}) AS total")->groupBy('d')->get() as $row) {
                 $days[(string) $row->d]['sales'] = ($days[(string) $row->d]['sales'] ?? 0.0) + (float) $row->total;
             }
         }
@@ -61,7 +69,33 @@ final class SellerScore
             $sums[$id] = (float) ($sums[$id] ?? 0) + (float) $total;
         }
 
+        foreach (self::orders($from, $to)->toBase()->selectRaw('seller_id, SUM(amount) AS total')->groupBy('seller_id')->pluck('total', 'seller_id') as $id => $total) {
+            $sums[$id] = (float) ($sums[$id] ?? 0) + (float) $total;
+        }
+
         return $sums;
+    }
+
+    /** Best sellers of the bills together with the counter's. @param list<array{id: ?int, title: string, qty: int, amount: float}> $books */
+    public static function withCounter(array $books, $counter): array
+    {
+        $out = [];
+        foreach ($books as $b) {
+            $out[$b['id'] ? 'b' . $b['id'] : 't' . mb_strtolower($b['title'])] = $b;
+        }
+        foreach ($counter->toBase()->select('items_json')->cursor() as $row) {
+            foreach ((array) json_decode((string) $row->items_json, true) as $i) {
+                $title = trim((string) ($i['title'] ?? 'বই'));
+                $key = !empty($i['id']) ? 'b' . $i['id'] : 't' . mb_strtolower($title);
+                $out[$key] ??= ['id' => (int) ($i['id'] ?? 0) ?: null, 'title' => $title, 'qty' => 0, 'amount' => 0.0];
+                $out[$key]['qty'] += (int) ($i['quantity'] ?? 1);
+                $out[$key]['amount'] += (float) ($i['total'] ?? 0);
+            }
+        }
+        $out = array_filter($out, fn ($b) => $b['qty'] > 0);
+        uasort($out, fn ($a, $b) => [$b['qty'], $b['amount']] <=> [$a['qty'], $a['amount']]);
+
+        return array_values($out);
     }
 
     /** Copies sold per book over some days. @return array<int, array{title:string, qty:int, money:float}> book id (or title) => … */
@@ -126,7 +160,7 @@ final class SellerScore
     {
         [$from, $to] = [$c->from_on->toDateString(), $c->to_on->toDateString()];
         $score = match (true) {
-            $c->metric === 'collected' => SellerCollection::payments()->between($from, $to)->toBase()->selectRaw('seller_id, SUM(amount) AS total')->groupBy('seller_id')->pluck('total', 'seller_id')->all(),
+            $c->metric === 'collected' => SellerCollection::whereIn('kind', ['payment', 'pos'])->between($from, $to)->toBase()->selectRaw('seller_id, SUM(amount) AS total')->groupBy('seller_id')->pluck('total', 'seller_id')->all(),
             $c->metric === 'sales' && !$c->book_id => self::salesOfAll($from, $to),
             default => null,
         };
@@ -141,27 +175,46 @@ final class SellerScore
         })->sortByDesc('score')->values()->all();
     }
 
+    /** The first and the last day of this month the seller works: from joining to the end of the appointment. @return array{0: string, 1: string} */
+    public static function working(int $userId): array
+    {
+        $plan = \App\Models\SellerPayPlan::forMonth($userId, now()->format('Y-m'));
+        [$first, $last] = [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()];
+        $from = max($first, $plan?->firstDay() ?? $first);
+        $to = min($last, $plan?->end_date?->toDateString() ?? $last);
+
+        return $from <= $to ? [$from, $to] : [$first, $last];
+    }
+
+    /** Bills made without a connection can still come for so many days: the races are decided after that. */
+    private const LATE_BILLS = 7;
+
     /** Where this month will end if it goes on as it has. Null in the first two days. */
     public static function forecast(int $userId): ?float
     {
-        $day = now()->day;
-        if ($day < 3) {
+        [$from, $to] = self::working($userId);
+        $gone = $from <= today()->toDateString() ? (int) Carbon::parse($from)->diffInDays(min($to, today()->toDateString())) + 1 : 0;
+        if ($gone < 3) {
             return null;
         }
+        $all = (int) Carbon::parse($from)->diffInDays($to) + 1;
 
-        return round(self::sales($userId, now()->startOfMonth()->toDateString(), today()->toDateString()) / $day * now()->daysInMonth);
+        return round(self::sales($userId, $from, today()->toDateString()) / $gone * $all);
     }
 
     /** Ends the races that are over and names the best seller of last month. Run once a day; doing it twice changes nothing. */
     public static function honours(): void
     {
-        foreach (SellerContest::whereNull('closed_at')->where('to_on', '<', today()->toDateString())->get() as $c) {
+        foreach (SellerContest::whereNull('closed_at')->where('to_on', '<', today()->subDays(self::LATE_BILLS)->toDateString())->get() as $c) {
             $top = self::contest($c)[0] ?? null;
             $won = $top && $top['score'] > 0 ? $top : null;
             if (SellerContest::whereKey($c->id)->whereNull('closed_at')->update(['closed_at' => now(), 'winner_id' => $won['id'] ?? null]) && $won) {
                 SellerBadge::create(['user_id' => $won['id'], 'kind' => 'contest', 'title' => 'বিজয়ী: ' . $c->title, 'period' => $c->to_on->format('Y-m'), 'reason' => $c->prize]);
                 \App\Models\SellerNotice::tell($won['id'], "অভিনন্দন! “{$c->title}” প্রতিযোগিতায় আপনি জিতেছেন।", '/seller/goals');
             }
+        }
+        if (now()->day <= self::LATE_BILLS) {
+            return;
         }
         $month = now()->subMonthNoOverflow()->format('Y-m');
         $top = self::ranking($month)[0] ?? null;

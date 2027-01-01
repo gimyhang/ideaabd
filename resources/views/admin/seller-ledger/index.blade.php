@@ -157,6 +157,7 @@
                 <div><label class="form-label small fw-semibold mb-1" for="close_month">মাস</label>
                     <input type="month" class="form-control" id="close_month" name="month" value="{{ now()->subMonthNoOverflow()->format('Y-m') }}" max="{{ now()->subMonthNoOverflow()->format('Y-m') }}" required></div>
                 @if(session('attendance_left'))<label class="small fw-semibold"><input type="checkbox" class="form-check-input" name="skip_attendance" value="1"> হাজিরার কর্তন/ভাতা বাদ দিয়ে বন্ধ করুন</label>@endif
+                @if(session('held_left'))<label class="small fw-semibold"><input type="checkbox" class="form-check-input" name="skip_held" value="1"> আটকে থাকা কমিশনসহ বন্ধ করুন</label>@if(old('skip_attendance'))<input type="hidden" name="skip_attendance" value="1">@endif @endif
                 <button class="s3d-btn s3d-btn--slate" type="submit">হিসাব বন্ধ করুন</button>
             </form>
             @foreach($closes as $close)

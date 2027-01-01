@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\AdminAccessService;
 use App\Support\Bn;
 use App\Support\FairStall;
+use App\Support\FairTeam;
 use App\Support\PosTerminal;
 use App\Support\SellerMoney;
 use Illuminate\Http\RedirectResponse;
@@ -41,12 +42,13 @@ class FairStallController extends Controller
         $open = PosRegister::where('status', 'open')->whereIn('location_id', $stalls->modelKeys())->with('user:id,name')->get()->keyBy('location_id');
 
         return view('admin.pos.stalls', [
-            'stalls' => $stalls, 'open' => $open,
+            'stalls' => $stalls, 'open' => $open, 'teams' => $stalls->mapWithKeys(fn ($s) => [$s->id => FairTeam::of($s)])->filter(),
             'sales' => PosSale::query()->toBase()->join('pos_registers', 'pos_registers.id', '=', 'pos_sales.register_id')->whereDate('pos_sales.created_at', today())->where('pos_sales.status', '<>', 'voided')
                 ->groupBy('pos_registers.location_id')->selectRaw('pos_registers.location_id AS place, COUNT(*) AS bills, SUM(pos_sales.total) AS net')->get()->keyBy('place'),
             'people' => PosPosting::onDay(today())->with('user:id,name')->get()->groupBy('location_id'),
             'unsent' => PosDevice::with('user:id,name')->where('unsent', '>', 0)->orderByDesc('seen_at')->get(),
             'notices' => auth()->user()->isAdmin() ? AdminNotice::latest('id')->limit(15)->get() : collect(),
+            'waiting' => $this->waiting(),
             'homeless' => $this->sellers()->whereNotIn('id', PosPosting::whereDate('to_on', '>=', today())->pluck('user_id')),
         ]);
     }
@@ -70,7 +72,11 @@ class FairStallController extends Controller
             return back()->with('error', 'স্টলের রেজিস্টার খোলা আছে। আগে সেটি বন্ধ করুন।');
         }
         $place->forceFill($this->stallData($request) + ['is_active' => $active])->save();
-        $this->log->log('fair_stall', "Stall '{$place->name}' changed");
+        $this->log->log('fair_stall', "Stall '{$place->name}' changed" . ($place->wasChanged('team_target') ? ', target ' . ($place->team_target ?: 'none') : ''));
+
+        if ($place->wasChanged(['team_target', 'team_with', 'open_from', 'open_to']) && ($place->wasChanged(['team_target', 'team_with']) || FairTeam::of($place))) {
+            $place->wasChanged(['team_target', 'team_with']) ? FairTeam::changed($place) : FairTeam::tell($place->id);
+        }
 
         return back()->with('success', 'স্টলের তথ্য সংরক্ষণ হয়েছে।');
     }
@@ -92,10 +98,16 @@ class FairStallController extends Controller
 
         $register = PosRegister::where('status', 'open')->where('location_id', $place->id)->with('user:id,name')->latest('id')->first();
 
+        $team = FairTeam::of($place);
+        $shares = $team ? FairTeam::people($team) : [];
+
         return view('admin.pos.stall', [
+            'team' => $team, 'teamReady' => FairTeam::ready(), 'shares' => $shares, 'names' => $shares ? User::withTrashed()->whereIn('id', array_keys($shares))->pluck('name', 'id') : collect(),
             'stall' => $place, 'own' => $books->where('own', true)->values(), 'books' => $books->where('own', false)->values(), 'register' => $register, 'canPost' => auth()->user()->isAdmin(),
             'postings' => PosPosting::where('location_id', $place->id)->with('user:id,name,phone')->orderByDesc('to_on')->orderBy('from_on')->limit(100)->get(),
-            'sellers' => $this->sellers(),
+            'sellers' => $this->sellers(), 'waiting' => $this->waiting(),
+            'others' => FairTeam::shares() ? FairStall::stalls()->whereKeyNot($place->id)->whereNull('team_with')->orderBy('name')->pluck('name', 'id') : collect(),
+            'online' => SellerMoney::onlineChecked() && auth()->user()->isAdmin() ? FairStall::salesAt(PosSale::query(), $place->id)->where('status', '<>', 'voided')->where('paid_online', '>', 0)->whereNull('online_ok_at')->with('seller:id,name')->oldest('id')->limit(300)->get() : collect(),
             'registers' => PosRegister::where('location_id', $place->id)->with(['user:id,name', 'closedByUser:id,name'])->latest('id')->limit(40)->get(),
             'devices' => $register ? PosDevice::where('register_id', $register->id)->with('user:id,name')->orderByDesc('seen_at')->limit(100)->get()
                 // a device of the same person that holds nothing says nothing new
@@ -173,6 +185,48 @@ class FairStallController extends Controller
         }
     }
 
+    /** The bKash, Nagad or card money of these bills was found in the account: now they bring their commission. */
+    public function match(Request $request, int $stall): RedirectResponse
+    {
+        $this->adminOnly();
+        $place = $this->stall($stall);
+        abort_unless(SellerMoney::onlineChecked(), 503, 'ডাটাবেস আপডেট চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
+        $ids = $request->validate(['sale_ids' => 'required|array|min:1|max:500', 'sale_ids.*' => 'integer'], ['sale_ids.required' => 'যে বিলের টাকা পেয়েছেন সেগুলো বাছুন।'])['sale_ids'];
+        $n = 0;
+        $sum = 0.0;
+        DB::transaction(function () use ($ids, $place, &$n, &$sum) {
+            foreach (FairStall::salesAt(PosSale::query(), $place->id)->whereIn('id', $ids)->where('status', '<>', 'voided')->where('paid_online', '>', 0)->whereNull('online_ok_at')->lockForUpdate()->get() as $sale) {
+                $sale->update(['online_ok_at' => now(), 'online_ok_by' => auth()->id()]);
+                SellerMoney::syncPos($sale);
+                $n++;
+                $sum += (float) $sale->paid_online;
+            }
+        });
+        if ($n) {
+            $this->log->log('pos_online_matched', "{$n} counter bills matched at '{$place->name}': ৳{$sum}");
+        }
+
+        return back()->with($n ? 'success' : 'error', $n ? Bn::num($n) . 'টি বিলের ' . Bn::tk($sum) . ' মেলানো হলো।' : 'মেলানোর মতো কোনো বিল পাওয়া যায়নি।');
+    }
+
+    /** The whole fair on one page, for print or Excel: who sold what, what each is paid, the drawers and the books. */
+    public function settlement(Request $request, int $stall)
+    {
+        $this->adminOnly();
+        $place = $this->stall($stall);
+        $all = FairTeam::settlement($place);
+        if (! $all) {
+            return redirect()->route('admin.pos.stalls.show', $place)->with('error', 'আগে মেলার শুরু ও শেষ তারিখ লিখুন।');
+        }
+        $columns = ['bills' => 'বিল', 'copies' => 'কপি', 'sales' => 'বিক্রি', 'cash' => 'নগদ', 'online' => 'অনলাইন', 'unmatched' => 'মেলানো বাকি', 'salary' => 'সম্মানী', 'commission' => 'কমিশন', 'held' => 'টার্গেটের অপেক্ষায়', 'bonus' => 'বোনাস', 'adjust' => 'সমন্বয়', 'paid' => 'পরিশোধ', 'due' => 'বাকি'];
+        if ($request->input('export') === 'csv') {
+            return \App\Support\Csv::download('fair-' . $all['from'] . '-' . $all['to'] . '.csv', array_merge(['সেলার'], array_values($columns)),
+                array_map(fn ($p) => array_merge([$p['name']], array_map(fn ($k) => is_int($p[$k]) ? $p[$k] : \App\Support\Csv::n($p[$k]), array_keys($columns))), $all['people']));
+        }
+
+        return view('admin.pos.settlement', $all + ['stall' => $place, 'team' => FairTeam::of($place), 'columns' => $columns]);
+    }
+
     /** Sellers stand at this stall from one day to another. */
     public function post(Request $request, int $stall): RedirectResponse
     {
@@ -210,6 +264,36 @@ class FairStallController extends Controller
         }
 
         return back()->with($done ? 'success' : 'error', trim(($done ? implode(', ', $done) . ' স্টলে বসলেন। ' : '') . ($no ? implode('। ', $no) . '।' : '')));
+    }
+
+    /** The seller starts today instead of on the day written before. */
+    public function startNow(int $posting): RedirectResponse
+    {
+        $this->ready();
+        $this->adminOnly();
+        $row = PosPosting::with(['user', 'stall'])->findOrFail($posting);
+        if ($row->from_on->lte(today())) {
+            return back()->with('error', 'এই দায়িত্ব আগেই শুরু হয়েছে।');
+        }
+        if (! $row->user || ! SellerMoney::maySell($row->user)) {
+            return back()->with('error', ($row->user?->name ?? 'সেলার') . ' অনুমোদিত ও চালু সেলার নন।');
+        }
+        $clash = DB::transaction(function () use ($row) {
+            User::whereKey($row->user_id)->lockForUpdate()->value('id');
+            if ($clash = FairStall::clash($row->user_id, today()->toDateString(), $row->to_on->toDateString(), $row->id)) {
+                return $clash;
+            }
+            $row->update(['from_on' => today()]);
+
+            return null;
+        });
+        if ($clash) {
+            return back()->with('error', "{$row->user->name} ওই সময়ে “{$clash->stall?->name}” স্টলে আছেন।");
+        }
+        $this->log->log('fair_posting', "{$row->user->name} starts today at '{$row->stall?->name}'");
+        SellerNotice::tell($row->user_id, "“{$row->stall?->name}” স্টলে আপনার দায়িত্ব আজ থেকে শুরু।", '/admin/pos');
+
+        return back()->with('success', "{$row->user->name} আজ থেকেই বিক্রি করতে পারবেন।");
     }
 
     public function unpost(int $posting): RedirectResponse
@@ -255,8 +339,32 @@ class FairStallController extends Controller
 
     private function stallData(Request $request): array
     {
-        return $request->validate(['name' => 'required|string|max:150', 'address' => 'nullable|string|max:255', 'open_from' => 'nullable|date', 'open_to' => 'nullable|date|after_or_equal:open_from'],
-            ['name.required' => 'স্টলের নাম দিন।', 'open_to.after_or_equal' => 'মেলার শেষ তারিখ শুরুর আগে হবে না।']);
+        $team = FairTeam::ready() && $request->has('team_target');
+        $request->merge(['team_target' => is_string($request->input('team_target')) ? str_replace([',', ' ', '৳'], '', Bn::latin($request->input('team_target'))) : null]);
+        $days = (float) $request->input('team_target') > 0 ? 'required' : 'nullable';   // the target runs over the days of the fair
+        $data = $request->validate(['name' => 'required|string|max:150', 'address' => 'nullable|string|max:255', 'open_from' => $days . '|date', 'open_to' => $days . '|date|after_or_equal:open_from'] + ($team ? ['team_target' => 'nullable|numeric|min:0|max:999999999', 'team_with' => 'nullable|integer'] : []),
+            ['name.required' => 'স্টলের নাম দিন।', 'open_from.required' => 'টার্গেট দিলে মেলা শুরুর তারিখও দিন।', 'open_to.required' => 'টার্গেট দিলে মেলা শেষের তারিখও দিন।', 'open_to.after_or_equal' => 'মেলার শেষ তারিখ শুরুর আগে হবে না।', 'team_target.*' => 'টার্গেটের ঘরে টাকার অঙ্ক লিখুন।']);
+        if ($team) {
+            $data['team_target'] = (float) ($data['team_target'] ?? 0) > 0 ? (float) $data['team_target'] : null;
+            // joined to another stall: that one's target and days count for both
+            $with = FairTeam::shares() ? FairStall::stalls()->whereKeyNot((int) $request->route('stall'))->whereNull('team_with')->find((int) ($data['team_with'] ?? 0)) : null;
+            unset($data['team_with']);
+            if (FairTeam::shares()) {
+                if ($with && Location::where('team_with', (int) $request->route('stall'))->exists()) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['team_with' => 'এই স্টলের টার্গেটে আরেকটি স্টল যুক্ত আছে। আগে সেটি আলাদা করুন।']);
+                }
+                $data['team_with'] = $with?->id;
+                $data['team_target'] = $with ? null : $data['team_target'];
+            }
+        }
+
+        return $data;
+    }
+
+    /** Seller applicants the office has not decided on: they cannot be put at a stall yet. */
+    private function waiting()
+    {
+        return auth()->user()->isAdmin() ? User::where('reg_type', 'seller')->where('reg_status', User::STATUS_PENDING)->where('is_active', true)->latest('id')->limit(20)->get(['id', 'name']) : collect();
     }
 
     private function sellers()

@@ -35,6 +35,8 @@ class PosSale extends Model
         'expected_on',
         'delivered_on',
         'exchange_of',
+        'online_ok_at',   // the bKash, Nagad or card money was found in the account
+        'online_ok_by',
     ];
 
     protected $casts = [
@@ -48,6 +50,7 @@ class PosSale extends Model
         'change_amount'    => 'decimal:2',
         'items_json'       => 'array',
         'voided_at'        => 'datetime',
+        'online_ok_at'     => 'datetime',
         'is_preorder'      => 'boolean',
     ];
 

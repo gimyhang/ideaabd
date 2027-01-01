@@ -158,6 +158,37 @@ class FairStallTest extends TestCase
         $this->get(route('admin.pos.index'))->assertDontSee('id="posApp"', false);
     }
 
+    public function test_a_later_posting_can_start_today_and_applicants_are_named(): void
+    {
+        $c = $this->user('seller', 'পরে শুরু');
+        $wait = User::create(['name' => 'অপেক্ষার আবেদনকারী', 'email' => 'wait@example.test', 'phone' => '01730007777', 'password' => 'Zx9#Tq!mW4$vLr7', 'role' => 'customer', 'reg_type' => 'seller', 'reg_status' => 'pending', 'is_active' => true]);
+        $this->postTo($this->one, $c, '2027-02-10', '2027-02-12');
+        $row = PosPosting::where('user_id', $c->id)->firstOrFail();
+        $start = route('admin.pos.stalls.postings.start', $row->id);
+        $page = route('admin.pos.stalls.show', $this->one->id);
+
+        $this->actingAs($this->admin)->get($page)->assertOk()->assertSee($start, false)->assertSee('অপেক্ষার আবেদনকারী');
+        $this->get(route('admin.pos.stalls.index'))->assertOk()->assertSee('অপেক্ষার আবেদনকারী');
+        $this->postTo($this->one, $wait)->assertSessionHas('error');      // named, never posted
+        $this->assertSame(0, PosPosting::where('user_id', $wait->id)->count());
+
+        $this->actingAs($c->fresh())->post($start)->assertForbidden();
+        $c->update(['is_active' => false]);
+        $this->actingAs($this->admin)->post($start)->assertSessionHas('error');
+        $c->update(['is_active' => true]);
+        $this->post($start)->assertSessionHas('success');
+        $this->assertTrue($row->fresh()->from_on->isToday());
+        $this->post($start)->assertSessionHas('error');
+        $this->actingAs($c->fresh())->get(route('admin.pos.index'))->assertOk()->assertSee('id="posApp"', false);
+
+        // two stalls on one day stay impossible
+        $this->postTo($this->two, $c, '2027-02-20', '2027-02-25');
+        $this->postTo($this->one, $c, '2027-02-26', '2027-02-27');
+        $last = PosPosting::where('user_id', $c->id)->orderByDesc('from_on')->first();
+        $this->actingAs($this->admin)->post(route('admin.pos.stalls.postings.start', $last->id))->assertSessionHas('error');
+        $this->assertSame('2027-02-26', $last->fresh()->from_on->toDateString());
+    }
+
     public function test_postings_cannot_overlap_and_only_the_administrator_makes_them(): void
     {
         $this->postTo($this->two, $this->a, '2027-02-20', '2027-02-25')->assertSessionHas('error');

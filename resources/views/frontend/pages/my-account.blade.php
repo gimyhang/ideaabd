@@ -9,7 +9,7 @@
 @endpush
 
 @section('content')
-    @include('partials.appointment-notice')
+    @include('partials.appointment-notice', ['inBanner' => auth()->user()?->reg_status === 'pending'])
 @php
     $activeTab = request('tab');
     $isAuthor = \App\Support\AccountRole::has($user, 'author') || !empty($author);
@@ -72,11 +72,15 @@
             <div class="acc-flash is-wait">
                 <div>
                     <strong class="d-block">{{ $isAuthor ? 'লেখক' : ($isPublisher ? 'প্রকাশক' : 'সেলার') }} অ্যাকাউন্ট অনুমোদনের অপেক্ষায়</strong>
-                    <span>অনুমোদনের পর পোর্টাল চালু হবে।</span>
+                    @php $myLetter = $isSeller && \App\Support\Appointment::appliesTo($user) ? \App\Models\AppointmentLetter::where('user_id', $user->id)->first() : null; @endphp
+                    <span>{{ $myLetter?->consented_at ? 'আপনার স্বাক্ষর জমা হয়েছে। অফিস নিয়োগ চূড়ান্ত করলেই বিক্রি চালু হবে।' : 'অনুমোদনের পর পোর্টাল চালু হবে।' }}</span>
                 </div>
-                @if($kycPercent < 100)
-                    <button type="button" class="amz-btn-silver acc-btn-sm" onclick="openSectionPanel('kyc')">তথ্য দিন</button>
-                @endif
+                <div class="d-flex flex-wrap gap-2">
+                    @if($myLetter?->consented_at)<a class="amz-btn-silver acc-btn-sm text-decoration-none" href="{{ route('appointment.mine') }}">নিয়োগপত্র</a>@endif
+                    @if($kycPercent < 100)
+                        <button type="button" class="amz-btn-silver acc-btn-sm" onclick="openSectionPanel('kyc')">তথ্য দিন</button>
+                    @endif
+                </div>
             </div>
         @endif
 

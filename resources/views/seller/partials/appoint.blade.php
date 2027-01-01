@@ -16,6 +16,11 @@
             <a class="ms-2" href="{{ route('admin.registrations.appointment', $seller) }}">নিয়োগপত্র {{ $appointment ? 'দেখুন / সম্পাদনা' : 'তৈরি করুন' }}</a>
         </p>
         @include('seller.partials.appoint-form')
+        @if ($seller->reg_status === 'approved' && \App\Support\FairStall::ready())
+            @php $at = \App\Support\FairStall::posting($seller->id); $soon = $at ? null : \App\Support\FairStall::next($seller->id); @endphp
+            <p class="mb-0 mt-3">বইমেলার কাউন্টার: @if ($at)<strong>{{ $at->stall?->name }}</strong>, আজ খোলা @elseif ($soon)<strong>{{ $soon->stall?->name }}</strong>, {{ \App\Support\Bn::date($soon->from_on) }} থেকে খুলবে @else<strong>স্টলে বসানো নেই</strong>@endif
+                · <a href="{{ ($at ?? $soon) ? route('admin.pos.stalls.show', ($at ?? $soon)->location_id) : route('admin.pos.stalls.index') }}">স্টল দেখুন</a></p>
+        @endif
         @if ($seller->reg_status === 'approved')
             <p class="mb-0 mt-3"><a href="{{ route('admin.registrations.pay', $seller) }}">বেতন, কমিশন ও বিক্রয় টার্গেটের হিসাব</a></p>
         @endif

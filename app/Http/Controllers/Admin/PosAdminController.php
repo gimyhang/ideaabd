@@ -70,6 +70,7 @@ class PosAdminController extends Controller
             'self'       => $me ? auth()->user()->name : null,
             'limit'      => $me ? SellerMoney::maxDiscount($me) : null,
             'people'     => $this->people(),
+            'goal'       => $this->goal(),
             'posConfig'  => [
                 'books'    => PosTerminal::books(160),
                 'user'     => ['id' => auth()->id(), 'name' => auth()->user()->name],
@@ -840,6 +841,15 @@ class PosAdminController extends Controller
         return $id;
     }
 
+    /** The shared target of the stall this counter stands at. */
+    private function goal(): ?array
+    {
+        $place = PosTerminal::openRegister()?->location_id ?? FairStall::mine()?->location_id;
+        $stall = $place ? \Modules\Inventory\Models\Location::find($place) : null;
+
+        return $stall && !$stall->is_central ? \App\Support\FairTeam::of($stall) : null;
+    }
+
     /** A seller at the counter sees only their own figures. */
     private function people(): array
     {
@@ -853,7 +863,7 @@ class PosAdminController extends Controller
 
         return [
             'today' => PosTerminal::today($me),
-            'people' => view('admin.pos.partials.sellers', ['people' => $this->people(), 'links' => auth()->user()->isAdmin()])->render(),
+            'people' => view('admin.pos.partials.sellers', ['goal' => $this->goal(), 'people' => $this->people(), 'links' => auth()->user()->isAdmin()])->render(),
             'register' => $this->registerCard(PosTerminal::openRegister()),
         ] + $this->billsView(today()->toDateString());
     }
