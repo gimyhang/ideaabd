@@ -28,6 +28,7 @@ class PosSellerTest extends TestCase
     private User $other;
     private Book $book;
     private PosRegister $register;
+    private \Modules\Inventory\Models\Location $stall;
 
     protected function setUp(): void
     {
@@ -37,7 +38,12 @@ class PosSellerTest extends TestCase
         $this->seller = $this->user('seller', 'সেলার এক');
         $this->other = $this->user('seller', 'সেলার দুই');
         $this->book = Book::create(['title' => 'নদী', 'slug' => 'pos-seller-book', 'price' => 300, 'cost_price' => 100, 'is_active' => true, 'stock_quantity' => 50, 'format' => 'printed', 'author_name' => 'লেখক']);
-        $this->register = PosRegister::create(['name' => 'স্টল', 'opening_cash' => 0, 'current_cash' => 0, 'status' => 'open']);
+        $this->stall = \Modules\Inventory\Models\Location::create(['name' => 'মেলার স্টল', 'code' => 'ST-77', 'type' => 'showroom', 'is_central' => false, 'is_active' => true]);
+        \Modules\Inventory\Models\Inventory::create(['book_id' => $this->book->id, 'location_id' => $this->stall->id, 'quantity' => 50, 'min_alert_quantity' => 0]);
+        $this->register = PosRegister::create(['name' => 'স্টল', 'location_id' => $this->stall->id, 'opening_cash' => 0, 'current_cash' => 0, 'status' => 'open']);
+        foreach ([$this->seller, $this->other] as $s) {
+            \App\Models\PosPosting::create(['location_id' => $this->stall->id, 'user_id' => $s->id, 'from_on' => '2026-11-01', 'to_on' => '2026-12-31']);
+        }
         foreach ([$this->seller, $this->other] as $s) {
             SellerPayPlan::create(['user_id' => $s->id, 'effective_month' => '2026-11', 'pay_type' => 'commission', 'monthly_salary' => 0, 'commission_percent' => 10, 'commission_base' => 'collected']);
         }
@@ -182,13 +188,22 @@ class PosSellerTest extends TestCase
         $this->get(route('admin.pos.receipt', $id))->assertOk();
         $this->postJson(route('admin.pos.void', $theirs->id))->assertNotFound();
         $this->assertFalse($theirs->fresh()->isVoided());
-        $this->postJson(route('admin.pos.void', $id))->assertOk();
+        // a seller asks, the administrator cancels
+        $this->postJson(route('admin.pos.void', $id))->assertStatus(422);
+        $this->postJson(route('admin.pos.void', $id), ['reason' => 'গ্রাহক ফেরত দিয়েছেন'])->assertOk();
+        $this->postJson(route('admin.pos.void', $id), ['reason' => 'গ্রাহক ফেরত দিয়েছেন'])->assertStatus(422);
+        $this->assertFalse(PosSale::find($id)->isVoided());
+        $ask = \App\Models\SellerRequest::where('type', 'pos_void')->sole();
+        $this->actingAs($this->seller)->post(route('admin.seller-ledger.requests.answer', $ask), ['status' => 'done']);
+        $this->assertFalse(PosSale::find($id)->isVoided());
+        $stock = (int) $this->book->fresh()->stock_quantity;
+        $this->actingAs($this->admin)->get(route('admin.seller-control.index'))->assertOk()->assertSee('কাউন্টারের বিল');
+        $this->post(route('admin.seller-ledger.requests.answer', $ask), ['status' => 'done'])->assertSessionHas('success');
         $this->assertTrue(PosSale::find($id)->isVoided());
+        $this->assertSame($stock + 1, (int) $this->book->fresh()->stock_quantity);
+        $this->actingAs($this->seller);
         $this->get(route('subadmin.dashboard'))->assertOk()->assertSee(route('admin.pos.index'), false);
 
-        $old = $this->own()->json('sale.id');
-        $this->travel(1)->days();
-        $this->postJson(route('admin.pos.void', $old))->assertStatus(422);
     }
 
     public function test_a_seller_cannot_go_past_their_discount_limit_at_the_counter(): void

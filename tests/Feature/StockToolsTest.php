@@ -149,8 +149,7 @@ class StockToolsTest extends TestCase
         $this->post(route('admin.pos.stall-report.return'), ['stall' => 'মেলা ২০২৭'])->assertSessionHas('error');
 
         // a register without a stall keeps selling from the shop's whole stock
-        $this->postJson(route('admin.pos.register.open'), ['name' => 'শোরুম', 'opening_cash' => 0])->assertStatus(422);   // the fair's drawer is not counted yet
-        $this->postJson(route('admin.pos.register.close'), ['closing_cash' => 0])->assertOk();
+        $this->postJson(route('admin.pos.register.open'), ['name' => 'মেলা আবার', 'opening_cash' => 0, 'location_id' => $stall->id])->assertStatus(422);   // the fair's drawer is not counted yet
         $this->postJson(route('admin.pos.register.open'), ['name' => 'শোরুম', 'opening_cash' => 0])->assertOk()->assertJsonPath('register.stall', null);
         $this->postJson(route('admin.pos.checkout'), ['items' => [['id' => $book->id, 'qty' => 1]], 'payment_method' => 'cash'])->assertOk();
         $this->assertSame([0, 40, 40], [$at($stall), $at($central), $book->fresh()->stock_quantity]);

@@ -205,6 +205,7 @@
 </main>
 
 <script>
+if (window.caches) caches.delete('idea-pos-1');   // the counter's page kept for working without internet belongs to who was signed in
 window.isEmailVerificationEnabled = {{ $needEmail ? 'true' : 'false' }};
 window.isPhoneVerificationEnabled = {{ $needPhone ? 'true' : 'false' }};
 const SITE_NAME = @json($siteName);

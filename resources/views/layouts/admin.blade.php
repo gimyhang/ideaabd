@@ -245,6 +245,7 @@
 {{-- Live new-order alert (sound + desktop notification + bell count) for staff who can see orders --}}
 @php $orderAlertUser = auth()->user(); @endphp
 @if ($orderAlertUser && \Illuminate\Support\Facades\Route::has('admin.ecommerce-orders.pulse')
+    && $orderAlertUser->role !== \App\Models\User::ROLE_SELLER
     && ($orderAlertUser->isAdmin() || (method_exists($orderAlertUser, 'hasPermission') && $orderAlertUser->hasPermission('orders.view'))))
     <div id="orderAlertCfg" hidden
          data-pulse="{{ route('admin.ecommerce-orders.pulse') }}"

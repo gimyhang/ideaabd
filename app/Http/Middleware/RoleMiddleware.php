@@ -389,6 +389,7 @@ class RoleMiddleware
         'admin.purchases.'                 => 'purchases.manage',
         'admin.production.'                => ['catalog.view', 'catalog.stock_update'],
         'admin.pos.'                       => 'pos.operate',
+        'admin.pos.stalls.'                => 'catalog.stock_update',
         'admin.consignments.'              => ['catalog.view', 'catalog.stock_update'],
         'admin.price-tiers.'               => ['accounting.view', 'accounting.ledger_manage'],
         'admin.stock-alerts.'              => ['catalog.view', 'catalog.stock_update'],
@@ -414,6 +415,14 @@ class RoleMiddleware
 
         'admin.profile'                    => self::STAFF_SELF,
     ];
+
+    /** The shop's online orders and payments are the office's, whatever the seller role was given before. */
+    private const NOT_FOR_SELLERS = ['admin.ecommerce-orders', 'admin.ecommerce-orders.*', 'admin.orders', 'admin.orders.*', 'admin.gateway-reports', 'admin.gateway-reports.*', 'admin.payments.*', 'admin.dashboard.*'];
+
+    public static function shutToSeller(User $user, ?string $routeName): bool
+    {
+        return $user->role === User::ROLE_SELLER && $routeName && \Illuminate\Support\Str::is(self::NOT_FOR_SELLERS, $routeName);
+    }
 
     /** Permission a route needs: exact map, then prefix map, otherwise ADMIN_ONLY. */
     public static function permissionFor(?string $routeName, string $method): string
@@ -479,6 +488,9 @@ class RoleMiddleware
         }
         if ($user->isAdmin()) {
             return true;
+        }
+        if (self::shutToSeller($user, $routeName)) {
+            return false;
         }
         if ($content = self::contentPermission($routeName, $params['type'] ?? null)) {
             return $user->hasPermission($content);
@@ -590,6 +602,13 @@ class RoleMiddleware
         //    Deny by default: on admin route groups every route needs an explicit permission (exact map,
         //    then prefix map). A route nobody mapped is reserved for the administrator.
         $routeName = $request->route()?->getName();
+        // the office's dashboard shows every sale and order of the site; a seller has a dashboard of their own
+        if ($routeName === 'admin.dashboard' && $user->role === User::ROLE_SELLER && !$request->expectsJson()) {
+            return redirect()->route('subadmin.dashboard');
+        }
+        if (self::shutToSeller($user, $routeName)) {
+            abort(403, 'সাইটের অর্ডার ও পেমেন্ট শুধু অফিস দেখে।');
+        }
         $isInventoryRoute = $routeName && (str_starts_with($routeName, 'admin.inventory.') || str_starts_with($routeName, 'inventory.'));
 
         // "Strict" = a group reserved for administrators (role:admin alone). Shared groups such as the seller

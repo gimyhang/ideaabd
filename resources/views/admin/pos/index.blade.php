@@ -22,6 +22,11 @@
         <button type="button" class="ps-btn" data-action="shift" title="শিফটের হিসাব">
             <i class="fa-solid fa-file-invoice"></i> হিসাব
         </button>
+        @if($mine)
+            <a class="ps-btn" href="{{ route('admin.pos.my-stall') }}"><i class="fa-solid fa-chart-simple"></i> আমার স্টল</a>
+        @elseif(!$self && \App\Support\FairStall::ready() && \App\Http\Middleware\RoleMiddleware::canOpen(auth()->user(), 'admin.pos.stalls.index'))
+            <a class="ps-btn" href="{{ route('admin.pos.stalls.index') }}"><i class="fa-solid fa-store"></i> স্টল</a>
+        @endif
         @unless($self)
         <button type="button" class="ps-btn ps-btn--icon" data-bs-toggle="modal" data-bs-target="#psSettingsModal" title="POS সেটিংস">
             <i class="fa-solid fa-gear"></i>
@@ -45,9 +50,12 @@
             <div class="ps-register__dot"></div>
             <div class="ps-register__text">
                 <div class="ps-register__name" data-f="reg-name">{{ $register->name ?? 'রেজিস্টার খোলা নেই' }}</div>
-                <div class="ps-register__sub" data-f="reg-sub">{{ \App\Support\Bn::text($register ? (($register->stallLocationId() ? 'স্টক: ' . $register->stockPlace?->name : null) ?: ($register->location ?: 'খোলা হয়েছে ' . $register->created_at->format('h:i A'))) : 'বিক্রি শুরু করতে রেজিস্টার খুলুন') }}</div>
+                <div class="ps-register__sub" data-f="reg-sub">{{ $counter ? 'খুলেছেন ' . ($counter['by'] ?? '—') . ', ' . $counter['at'] : ($mine ? $mine->stall->name . ' · ' : '') . 'বিক্রি শুরু করতে রেজিস্টার খুলুন' }}</div>
+                <select class="ps-register__pick" id="psCounters" aria-label="কোন রেজিস্টারে বিল হবে" @if(empty($counter['others'])) hidden @endif>
+                    @foreach($counter['others'] ?? [] as $o)<option value="{{ $o['id'] }}" @selected($o['id'] === $counter['id'])>{{ $o['name'] }}</option>@endforeach
+                </select>
             </div>
-            <button type="button" class="ps-link" data-action="open-register" data-f="reg-btn" @if($register) hidden @endif>খুলুন</button>
+            <button type="button" class="ps-link" data-action="open-register" data-f="reg-btn" @if($register && $self) hidden @endif>{{ $register ? 'আরেকটি' : 'খুলুন' }}</button>
         </div>
 
         <div class="ps-stats" id="psStats">
@@ -63,6 +71,8 @@
         <i class="fa-solid fa-wifi"></i>
         ইন্টারনেট নেই। বিল এই ডিভাইসে জমা থাকবে, সংযোগ ফিরলে নিজে থেকে সার্ভারে যাবে।
     </div>
+
+    <div class="ps-offline" id="psOthers" hidden></div>
 
     <div class="ps-tabs" role="tablist">
         <button type="button" class="is-active" data-view="books"><i class="fa-solid fa-book"></i> বই</button>
@@ -113,12 +123,17 @@
             </header>
 
             <form class="ps-manual" id="psManual" hidden novalidate autocomplete="off">
-                <input type="text" name="title" placeholder="বই বা আইটেমের নাম" maxlength="200" required>
+                <input type="text" name="title" placeholder="বই বা আইটেমের নাম" maxlength="200" required list="psTitles">
+                <datalist id="psTitles"></datalist>
                 <input type="number" name="price" placeholder="দাম" min="0" step="any" inputmode="decimal" required>
                 <input type="number" name="qty" value="1" min="1" max="999" inputmode="numeric" aria-label="কপি">
                 <button type="submit" class="ps-btn ps-btn--primary">যোগ</button>
             </form>
 
+            <div class="ps-exchange" id="psExchange" hidden>
+                <span data-f="exchange"></span>
+                <button type="button" class="ps-link" data-action="exchange-off">বাদ দিন</button>
+            </div>
             <ul class="ps-lines" id="psLines"></ul>
             <div class="ps-lines-empty" id="psLinesEmpty">
                 <i class="fa-solid fa-barcode"></i>
@@ -139,6 +154,8 @@
                     <input type="tel" id="psPhone" inputmode="tel" placeholder="ফোন (ঐচ্ছিক)" autocomplete="off" maxlength="20">
                     <input type="text" id="psName" placeholder="গ্রাহকের নাম" autocomplete="off" maxlength="150">
                     <button type="button" class="ps-customer__hint" id="psCustomerHint" hidden></button>
+                    <input type="text" id="psNote" class="ps-customer__wide" placeholder="নোট (ঐচ্ছিক)" autocomplete="off" maxlength="300">
+                    <label class="ps-customer__wide ps-expected" id="psExpectedBox" hidden><span class="ps-label">প্রি-অর্ডারের বই দেবেন</span><input type="date" id="psExpected" min="{{ today()->toDateString() }}"></label>
                 </div>
 
                 <div class="ps-discount">
@@ -161,7 +178,8 @@
                 <dl class="ps-sum">
                     <div><dt>মোট</dt><dd data-f="subtotal">৳০</dd></div>
                     <div class="ps-sum__disc" hidden><dt>ছাড়</dt><dd data-f="discount">−৳০</dd></div>
-                    <div class="ps-sum__total"><dt>দিতে হবে</dt><dd data-f="total">৳০</dd></div>
+                    <div class="ps-sum__back" hidden><dt>ফেরত বইয়ের দাম</dt><dd data-f="credit">−৳০</dd></div>
+                    <div class="ps-sum__total"><dt data-f="total-word">দিতে হবে</dt><dd data-f="total">৳০</dd></div>
                 </dl>
 
                 <div class="ps-methods" id="psMethods" role="radiogroup" aria-label="পেমেন্ট">
@@ -223,10 +241,14 @@
     <section class="ps-panel ps-sales">
         <header class="ps-sales__head">
             <div>
-                <h2>আজকের বিল</h2>
-                <span>বাতিল <span data-stat="voided">@bn($today['voided'])</span></span>
+                <h2 data-f="bills-title">আজকের বিল</h2>
+                <span>আজ বাতিল <span data-stat="voided">@bn($today['voided'])</span></span>
             </div>
-            <input type="search" id="psSalesSearch" placeholder="রসিদ, ফোন, বই খুঁজুন" autocomplete="off">
+            <div class="ps-sales__find">
+                <input type="search" id="psSalesSearch" placeholder="রসিদ, ফোন, বই খুঁজুন" autocomplete="off">
+                <input type="date" id="psSalesDay" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" aria-label="কোন দিনের বিল">
+                <button type="button" class="ps-btn ps-btn--sm" data-action="all-days">সব দিন</button>
+            </div>
         </header>
         <div class="table-responsive">
             <table class="ps-table">
@@ -234,11 +256,28 @@
                     <tr><th>রসিদ</th><th>গ্রাহক</th><th>সেলার</th><th>বই</th><th>মাধ্যম</th><th class="text-end">টাকা</th><th></th></tr>
                 </thead>
                 <tbody id="psSalesRows">
-                    @include('admin.pos.partials.sales-rows', ['sales' => $sales])
+                    {!! $bills['rows'] !!}
                 </tbody>
             </table>
         </div>
+        <button type="button" class="ps-more" id="psMore" data-action="more-bills" @if($bills['rows_total'] <= $bills['rows_shown']) hidden @endif>আরও <span data-f="bills-left">@bn($bills['rows_total'] - $bills['rows_shown'])</span>টি বিল দেখুন</button>
     </section>
+</div>
+
+{{-- books of an older bill come back --}}
+<div class="modal fade ps-modal" id="psExchangeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form class="modal-content" id="psExchangeForm" novalidate>
+            <div class="modal-header">
+                <h5 class="modal-title">কোন বই ফেরত নিলেন</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ"></button>
+            </div>
+            <div class="modal-body" id="psExchangeLines"></div>
+            <div class="modal-footer">
+                <button type="submit" class="ps-btn ps-btn--primary w-100">নতুন বই বাছুন</button>
+            </div>
+        </form>
+    </div>
 </div>
 
 {{-- find a book from a photo of its cover (admin/books/scan in a frame; it posts back the book to add) --}}
@@ -302,6 +341,7 @@
             </div>
             <div class="modal-body">
                 <div id="psShiftBody"><div class="ps-loading"><i class="fa-solid fa-spinner fa-spin"></i></div></div>
+                <div class="ps-form-error" id="psUnsentWarn" hidden></div>
                 <form id="psCloseForm" class="ps-close" hidden novalidate>
                     <label class="ps-label" for="psClosingCash">ড্রয়ারে গুনে পেলাম</label>
                     <div class="ps-close__row">
@@ -330,19 +370,23 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="বন্ধ"></button>
             </div>
             <div class="modal-body ps-form">
+                @if($mine)
+                    <p class="ps-hint mb-2">স্টল: <b>{{ $mine->stall->name }}</b></p>
+                @else
                 <label class="ps-label" for="psRegName">নাম</label>
-                <input id="psRegName" name="name" maxlength="150" required value="{{ $register->name ?? 'বইমেলা স্টল' }}">
+                <input id="psRegName" name="name" maxlength="150" required value="{{ $register ? '' : 'দোকানের কাউন্টার' }}" placeholder="দোকানের কাউন্টার">
                 <label class="ps-label" for="psRegLoc">জায়গা</label>
-                <input id="psRegLoc" name="location" maxlength="150" value="{{ $register->location ?? '' }}">
+                <input id="psRegLoc" name="location" maxlength="150">
                 <label class="ps-label" for="psRegPlace">কোন স্টক থেকে বিক্রি</label>
                 @if($places->count() > 1)
                     <select id="psRegPlace" name="location_id">
                         @foreach($places as $p)
-                            <option value="{{ $p->is_central ? '' : $p->id }}" @selected($register && (int) $register->location_id === (int) $p->id)>{{ $p->name }} · {{ \App\Support\Bn::num((int) $p->units) }} কপি</option>
+                            <option value="{{ $p->is_central ? '' : $p->id }}" data-name="{{ $p->is_central ? '' : $p->name }}">{{ $p->name }} · {{ \App\Support\Bn::num((int) $p->units) }} কপি</option>
                         @endforeach
                     </select>
                 @else
-                    <div class="ps-hint">মূল গুদাম@unless($self) · <a href="{{ route('admin.inventory.locations') }}">স্টল যোগ করুন</a>@endunless</div>
+                    <div class="ps-hint">মূল গুদাম@unless($self) · <a href="{{ route(\App\Support\FairStall::ready() ? 'admin.pos.stalls.index' : 'admin.inventory.locations') }}">স্টল যোগ করুন</a>@endunless</div>
+                @endif
                 @endif
                 <label class="ps-label" for="psRegCash">ড্রয়ারে শুরুর ক্যাশ</label>
                 <input id="psRegCash" name="opening_cash" type="number" min="0" step="any" inputmode="decimal" required value="0">
@@ -375,6 +419,8 @@
                 </label>
                 <label class="ps-label" for="psPresetInput">ছাড়ের বোতাম (%)</label>
                 <input id="psPresetInput" name="presets" value="{{ implode(', ', $settings['presets']) }}" placeholder="0, 10, 15, 20, 25" maxlength="100">
+                <label class="ps-label" for="psAlertOff">এর বেশি ছাড় দিলে অ্যাডমিন খবর পাবেন (%)</label>
+                <input id="psAlertOff" name="alert_discount" type="number" min="0" max="100" inputmode="numeric" value="{{ $settings['alert_discount'] }}">
                 <div class="ps-form-error" data-f="error" hidden></div>
             </div>
             <div class="modal-footer">

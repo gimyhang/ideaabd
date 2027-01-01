@@ -30,6 +30,11 @@ class PosSale extends Model
         'voided_by',
         'voided_at',
         'void_reason',
+        'client_uid',
+        'is_preorder',
+        'expected_on',
+        'delivered_on',
+        'exchange_of',
     ];
 
     protected $casts = [
@@ -43,7 +48,11 @@ class PosSale extends Model
         'change_amount'    => 'decimal:2',
         'items_json'       => 'array',
         'voided_at'        => 'datetime',
+        'is_preorder'      => 'boolean',
     ];
+
+    /** Separates what the cashier wrote from what the system noted beside it. */
+    public const SYSTEM_NOTE = "\n[";
 
     public function register(): BelongsTo
     {
@@ -83,6 +92,22 @@ class PosSale extends Model
     public function voidedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    /** The customer's name when one was given, else null. */
+    public function customer(): ?string
+    {
+        $name = trim((string) $this->customer_name);
+
+        return $name === '' || preg_match('/^(Walk-in|ও(\x{09DF}|\x{09AF}\x{09BC})াক-ইন)/iu', $name) ? null : $name;
+    }
+
+    /** The cashier's own note, without what the system added. */
+    public function note(): ?string
+    {
+        $note = trim(explode(self::SYSTEM_NOTE, "\n" . $this->notes, 2)[0]);
+
+        return $note === '' || str_starts_with($note, 'অফলাইন বিল, পাঠানো') ? null : $note;
     }
 
     public function isVoided(): bool

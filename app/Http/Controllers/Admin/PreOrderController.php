@@ -81,12 +81,12 @@ class PreOrderController extends Controller
     public function mark(Request $request)
     {
         abort_unless(PreOrders::ready(), 409, 'আগে ডেটাবেজ আপডেট দিন।');
-        $data = $request->validate(['keys' => 'required|array|min:1|max:200', 'keys.*' => ['string', 'regex:/^(order|invoice|bill)-\d+$/'],
+        $data = $request->validate(['keys' => 'required|array|min:1|max:200', 'keys.*' => ['string', 'regex:/^(order|invoice|bill|pos)-\d+$/'],
             'answer' => 'required|in:yes,no', 'expected_on' => 'nullable|date|after:2020-01-01|before:2100-01-01'], ['keys.required' => 'অন্তত একটি অর্ডার বা বিল বাছুন।', 'expected_on.*' => 'সঠিক তারিখ দিন।']);
         $yes = $data['answer'] === 'yes';
         $done = 0;
         foreach (array_unique($data['keys']) as $key) {
-            if ($sale = PreOrders::find($key)) {
+            if (($sale = PreOrders::find($key)) && ($yes || !$sale instanceof \App\Models\PosSale)) {   // a counter pre-order is only ended by delivery or cancelling
                 $this->note($sale, ['is_preorder' => $yes] + ($yes ? array_filter(['expected_on' => $data['expected_on'] ?? null]) : ['expected_on' => null]));
                 $done++;
             }
@@ -106,7 +106,13 @@ class PreOrderController extends Controller
         $undo = $request->boolean('undo');
         $day = $undo ? null : ($data['delivered_on'] ?? today()->toDateString());
 
-        if (!$sale instanceof Order) {
+        if ($sale instanceof \App\Models\PosSale) {
+            try {
+                \App\Support\PosCounter::deliver($sale->id, $undo, null, false, $day);
+            } catch (\DomainException $e) {
+                return back()->with('error', $e->getMessage());
+            }
+        } elseif (!$sale instanceof Order) {
             $this->note($sale, ['delivered_on' => $day]);
         } elseif ($no = DB::transaction(function () use ($sale, $undo, $day) {
             $order = Order::whereKey($sale->id)->lockForUpdate()->firstOrFail();
@@ -130,6 +136,9 @@ class PreOrderController extends Controller
     public function paper(Request $request, string $source, int $id)
     {
         $class = PreOrders::SOURCES[$source] ?? abort(404);
+        if ($source === 'pos') {
+            return redirect()->route('admin.pos.receipt', $id);
+        }
         /** @var Model $sale */
         $sale = $class::findOrFail($id);
         $paper = Paper::of($sale);

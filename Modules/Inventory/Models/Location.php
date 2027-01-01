@@ -26,6 +26,8 @@ class Location extends Model
         'email',
         'address',
         'is_active',
+        'open_from',   // a book-fair stall: the days of the fair
+        'open_to',
     ];
 
     protected $casts = [

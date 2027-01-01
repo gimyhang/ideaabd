@@ -10,7 +10,7 @@ class SellerRequest extends Model
 {
     public const TYPES = ['payout' => 'টাকা চাওয়া', 'objection' => 'হিসাবে আপত্তি', 'advance' => 'অগ্রিম চাওয়া', 'account' => 'পেমেন্ট অ্যাকাউন্ট যাচাই', 'leave' => 'ছুটির আবেদন',
         'discount' => 'বেশি ছাড়ের অনুমতি', 'coupon' => 'কুপন চালু', 'stock_need' => 'বইয়ের চাহিদা', 'stock_return' => 'অফিসে বই ফেরত', 'stock_lost' => 'নষ্ট / হারানো বই',
-        'stock_transfer' => 'আরেক সেলারকে বই', 'stock_count' => 'স্টক গোনা'];
+        'stock_transfer' => 'আরেক সেলারকে বই', 'stock_count' => 'স্টক গোনা', 'pos_void' => 'কাউন্টারের বিল বাতিল'];
 
     /** Shown on the pay page; the others have pages of their own. */
     public const PAY = ['payout', 'objection'];

@@ -30,6 +30,7 @@ class PosTerminal
         'sell_without_stock' => true,   // book fairs often sell copies the system never counted in
         'edit_price'         => true,   // the cashier may change a line's price
         'presets'            => [0, 10, 15, 20, 25, 30],
+        'alert_discount'     => 30,     // the administrator is told of a bill with more off than this (%); 0 = never
     ];
 
     public static function settings(): array
@@ -39,6 +40,7 @@ class PosTerminal
         $s['sell_without_stock'] = (bool) $s['sell_without_stock'];
         $s['edit_price'] = (bool) $s['edit_price'];
         $s['presets'] = self::presets($s['presets']);
+        $s['alert_discount'] = max(0, min(100, (int) $s['alert_discount']));
 
         return $s;
     }
@@ -49,6 +51,7 @@ class PosTerminal
             'sell_without_stock' => (bool) ($data['sell_without_stock'] ?? false),
             'edit_price'         => (bool) ($data['edit_price'] ?? false),
             'presets'            => self::presets($data['presets'] ?? self::DEFAULTS['presets']),
+            'alert_discount'     => max(0, min(100, (int) ($data['alert_discount'] ?? self::settings()['alert_discount']))),
         ];
         AdminDashboardSetting::updateOrCreate(['key' => 'pos_settings'], ['value' => $value, 'updated_by' => $userId]);
 
@@ -273,24 +276,25 @@ class PosTerminal
     /** book id => copies on the open register's stall shelf, or null when the counter sells from the warehouse. Once per request. */
     public static function stallStock(): ?array
     {
-        static $memo = [];
-        $key = spl_object_id(request());
-        if (! array_key_exists($key, $memo)) {
-            $memo = [$key => ($stall = self::openRegister()?->stallLocationId()) ? BookStock::at($stall) : null];
+        $bag = request()->attributes;
+        if (! $bag->has('pos.shelf')) {
+            $stall = self::openRegister()?->stallLocationId() ?? FairStall::mine()?->location_id;
+            $bag->set('pos.shelf', $stall ? BookStock::at($stall) : null);
         }
 
-        return $memo[$key];
+        return $bag->get('pos.shelf');
     }
 
+    /** The register the person at the counter works with (several can be open at once). */
     public static function openRegister(): ?PosRegister
     {
-        return PosRegister::where('status', 'open')->latest('id')->first();
+        return FairStall::register();
     }
 
     /** Today's figures for the strip at the top of the terminal; $only: of one seller (the drawer is always the whole drawer). */
     public static function today(?int $only = null): array
     {
-        $all = PosSale::whereDate('created_at', today())->when($only, fn ($q) => $q->mine($only));
+        $all = PosSale::whereDate('created_at', today())->when($only, fn ($q) => FairStall::visible($q));
         $done = (clone $all)->where('status', '!=', 'voided');
         $register = self::openRegister();
 
@@ -345,20 +349,35 @@ class PosTerminal
             'own' => (float) ($own[$id]->total ?? 0), 'own_bills' => (int) ($own[$id]->n ?? 0)])->sortByDesc(fn ($p) => $p['counter'] + $p['own'])->values()->all();
     }
 
-    /** Today's bills; $only: those of one seller. */
-    public static function recentSales(int $limit = 60, ?int $only = null): Collection
+    /**
+     * The bills the person at the counter may see, newest first: of one day, or of every day without one. $q looks in the receipt,
+     * the customer, the seller, the TrxID and the books. As many as are asked for; 'total' says how many there are.
+     *
+     * @return array{rows: Collection, total: int}
+     */
+    public static function bills(?string $day, string $q = '', int $take = 60): array
     {
-        return PosSale::with(self::sellersReady() ? ['cashier:id,name', 'seller:id,name'] : ['cashier:id,name'])
-            ->whereDate('created_at', today())
-            ->when($only, fn ($q) => $q->mine($only))
-            ->latest('id')
-            ->take($limit)
-            ->get();
+        $query = FairStall::visible(PosSale::query())->when($day, fn ($w) => $w->whereDate('created_at', $day));
+        if (($q = trim($q)) !== '') {
+            $query->where(function ($w) use ($q) {
+                foreach (array_unique([...BanglaText::spellings($q), Bn::latin($q)]) as $v) {
+                    $like = '%' . addcslashes($v, '%_\\') . '%';
+                    foreach (['receipt_no', 'customer_name', 'customer_phone', 'trx_id'] as $column) {
+                        $w->orWhere($column, 'like', $like);
+                    }
+                    // the lines are kept as JSON, with Bangla written as it is or as \u codes
+                    $w->orWhereRaw('INSTR(items_json, ?) > 0', [$v])->orWhereRaw('INSTR(items_json, ?) > 0', [substr(json_encode($v), 1, -1)]);
+                    if (self::sellersReady()) {
+                        $w->orWhereHas('seller', fn ($s) => $s->where('name', 'like', $like));
+                    }
+                }
+            });
+        }
+
+        return ['total' => (clone $query)->count(), 'rows' => $query->with(array_merge(['cashier:id,name', 'register:id,name,location_id'], self::sellersReady() ? ['seller:id,name'] : []))
+            ->latest('created_at')->latest('id')->take($take)->get()];
     }
 
-    /**
-     * The open register's shift: money by method, what the drawer should hold, and today's totals.
-     */
     /** The shift's sales by seller; the office's own come last. Empty when no sale has a seller. */
     private static function shiftSellers($sales): array
     {
@@ -372,6 +391,7 @@ class PosTerminal
             ->sortBy(fn ($r) => [$r['office'], -$r['amount']])->values()->all();
     }
 
+    /** The register's shift: money by method, what the drawer should hold, and its totals. */
     public static function shift(): array
     {
         $register = self::openRegister();
@@ -390,7 +410,7 @@ class PosTerminal
         $opening = (float) ($register?->opening_cash ?? 0);
 
         return [
-            'register'  => $register ? ['name' => $register->name, 'location' => $register->location, 'stall' => $register->stallLocationId() ? $register->stockPlace?->name : null, 'opened' => $register->created_at?->format('d/m/Y h:i A')] : null,
+            'register'  => $register ? ['name' => $register->name, 'location' => $register->location, 'stall' => $register->stallLocationId() ? $register->stockPlace?->name : null, 'opened' => $register->created_at?->format('d/m/Y h:i A'), 'by' => $register->user?->name] : null,
             'gross'     => (float) (clone $sales)->sum('subtotal'),
             'discount'  => (float) (clone $sales)->sum('discount'),
             'net'       => (float) (clone $sales)->sum('total'),

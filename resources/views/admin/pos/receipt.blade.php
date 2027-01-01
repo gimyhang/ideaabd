@@ -116,7 +116,9 @@
             প্রিন্ট
         </button>
         @php
-            $waMsg = urlencode("আইডিয়া প্রকাশন — ক্যাশ মেমো #{$sale->receipt_no}\nমোট টাকা: ৳" . number_format($sale->total, 2) . "\nবিস্তারিত দেখুন: " . route('admin.pos.receipt', $sale->id));
+            // the customer cannot open our pages: the message itself says what was bought
+            $waMsg = urlencode("আইডিয়া প্রকাশন\nরসিদ: {$sale->receipt_no}, " . $sale->created_at->format('d/m/Y') . "\n"
+                . collect((array) $sale->items_json)->map(fn ($i) => ($i['title'] ?? '') . ' × ' . ($i['quantity'] ?? 1))->implode("\n") . "\nমোট: ৳" . number_format($sale->total, 2) . "\nwww.ideaabd.com");
             $waPhone = preg_replace('/[^0-9]/', '', (string)$sale->customer_phone);
             if ($waPhone && !str_starts_with($waPhone, '88')) {
                 $waPhone = '88' . $waPhone;
@@ -165,10 +167,10 @@
                 <td class="text-right">{{ $sale->seller?->name }}</td>
             </tr>
         @endif
-        @if($sale->customer_name && $sale->customer_name !== 'ওয়াক-ইন ক্রেতা (Walk-in)')
+        @if($sale->customer())
             <tr>
                 <td>গ্রাহক:</td>
-                <td class="text-right fw-semibold">{{ $sale->customer_name }}</td>
+                <td class="text-right fw-semibold">{{ $sale->customer() }}</td>
             </tr>
         @endif
         @if($sale->customer_phone)
@@ -194,7 +196,7 @@
             @foreach($sale->items_json ?? [] as $item)
                 <tr>
                     <td class="text-left" style="padding-right: 4px;">
-                        <div class="fw-semibold" style="line-height: 1.25;">{{ $item['title'] }}</div>
+                        <div class="fw-semibold" style="line-height: 1.25;">{{ $item['title'] }}@if(!empty($item['returned'])) (ফেরত)@elseif(!empty($item['preorder'])) (প্রি-অর্ডার)@endif</div>
                         <small style="font-size: 10px; color: #64748b;" class="font-mono">৳{{ number_format($item['price'], 0) }}@if(!empty($item['list_price'])) <s>৳{{ number_format($item['list_price'], 0) }}</s>@endif × {{ $item['quantity'] }}</small>
                     </td>
                     <td class="text-center font-mono">{{ $item['quantity'] }}</td>
@@ -210,7 +212,7 @@
     <table style="font-size: 12.5px;">
         <tr>
             <td>মোট সংখ্যা:</td>
-            <td class="text-right font-mono fw-bold">{{ $sale->totalItemCount() }} pcs</td>
+            <td class="text-right font-mono fw-bold">{{ $sale->totalItemCount() }} কপি</td>
         </tr>
         <tr>
             <td>উপমোট:</td>
@@ -231,9 +233,9 @@
             <td class="py-1">পরিশোধ:</td>
             <td class="text-right font-mono fw-semibold text-uppercase py-1">
                 @if($sale->payment_method === 'split')
-                    Split (Cash ৳{{ number_format($sale->paid_cash, 0) }} + Online ৳{{ number_format($sale->paid_online, 0) }})
+                    ক্যাশ ৳{{ number_format($sale->paid_cash, 0) }} + অনলাইন ৳{{ number_format($sale->paid_online, 0) }}
                 @else
-                    {{ $sale->payment_method }}
+                    {{ \App\Support\PosTerminal::methodLabel($sale->payment_method) }}
                 @endif
             </td>
         </tr>
@@ -259,6 +261,13 @@
         @endif
     </table>
 
+    @if($sale->is_preorder)
+        <div class="my-1 fw-semibold text-center" style="font-size: 12px;">{{ $sale->delivered_on ? 'প্রি-অর্ডারের বই দেওয়া হয়েছে' : 'প্রি-অর্ডার' . ($sale->expected_on ? ', বই পাবেন ' . \Illuminate\Support\Carbon::parse($sale->expected_on)->format('d/m/Y') : '') }}</div>
+    @endif
+    @if($sale->note())
+        <div class="my-1" style="font-size: 11.5px;">নোট: {{ $sale->note() }}</div>
+    @endif
+
     <div class="border-top-dash my-2"></div>
 
     {{-- Footer & Notes --}}
@@ -266,7 +275,6 @@
         <div class="fw-bold" style="font-size: 12px; margin-bottom: 2px;">বইমেলায় আইডিয়ার সাথে থাকার জন্য ধন্যবাদ!</div>
         <div>বই কিনুন, বই পড়ুন, প্রিয়জনকে বই উপহার দিন।</div>
         <div class="font-mono" style="margin-top: 4px; font-weight: 600;">www.ideaabd.com</div>
-        <div style="font-size: 9px; color: #94a3b8; margin-top: 3px;">Software by Antigravity POS</div>
     </div>
 
     <script>

@@ -84,9 +84,12 @@
             ];
             // books nobody can order count as work; blanks in the text are only listed, or they would drown the orders
             $bookGaps = $can('admin.books') ? ($adminBookGaps ?? []) : [];
-            $totalAlertCount = ($alerts['total_count'] ?? 0) + ($bookGaps['price'] ?? 0);
+            // news from the counters: a register opened, a bill to be cancelled, a big discount, bills still on a device
+            $posNews = $me?->isAdmin() && \App\Models\AdminNotice::ready() ? once(fn () => \App\Models\AdminNotice::unread()->limit(50)->get()) : collect();
+            $totalAlertCount = ($alerts['total_count'] ?? 0) + ($bookGaps['price'] ?? 0) + $posNews->count();
         @endphp
 
+        @if ($me?->role !== \App\Models\User::ROLE_SELLER){{-- the office's work, not a seller's --}}
         <div class="dropdown">
             <button class="adm-iconbtn text-decoration-none border-0 bg-transparent position-relative" 
                     type="button" data-bs-toggle="dropdown" aria-expanded="false" 
@@ -109,7 +112,16 @@
                     @endif
                 </div>
 
-                <div class="p-2">
+                <div class="p-2" style="max-height: 70vh; overflow-y: auto">
+                    {{-- 0. The counters --}}
+                    @foreach($posNews->take(5) as $news)
+                        <a href="{{ route('admin.pos.stalls.notice', $news) }}" class="dropdown-item d-flex align-items-start gap-2 p-2.5 rounded-3 mb-1 bg-light" data-pos-news>
+                            <i class="fa-solid {{ \App\Models\AdminNotice::ICONS[$news->type] ?? 'fa-bell' }} text-primary mt-1" aria-hidden="true"></i>
+                            <span class="text-wrap small"><span class="d-block fw-bold text-dark">{{ $news->message }}</span><span class="text-muted">{{ \App\Support\Bn::text($news->created_at->format('d/m h:i A')) }}</span></span>
+                        </a>
+                    @endforeach
+                    @if($posNews->count() > 5)<a href="{{ route('admin.pos.stalls.index') }}#notices" class="dropdown-item text-center small fw-bold">কাউন্টারের সব খবর</a>@endif
+
                     {{-- 1. Pending Ecommerce Orders --}}
                     @if(($alerts['orders'] ?? 0) > 0 && $can('admin.ecommerce-orders'))
                         <a href="{{ route('admin.ecommerce-orders', ['status' => 'pending']) }}" class="dropdown-item d-flex align-items-center justify-content-between p-2.5 rounded-3 mb-1 bg-light">
@@ -207,6 +219,7 @@
                 <div id="orderAlertSlot" class="adm-newsrow"></div>
             </div>
         </div>
+        @endif
 
         {{-- Dynamic Theme Customizer Trigger --}}
         <button class="adm-iconbtn text-decoration-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#admThemeCustomizerDrawer" aria-controls="admThemeCustomizerDrawer" title="রঙ ও সাজ" aria-label="রঙ ও সাজ">

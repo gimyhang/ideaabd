@@ -291,7 +291,7 @@
             @foreach($counterSales as $c)
                 <div class="sp-book">
                     <div class="min-w-0">
-                        <div class="fw-semibold font-monospace">@if($isAdmin)<a href="{{ route('admin.pos.receipt', $c->id) }}">{{ $c->receipt_no }}</a>@else{{ $c->receipt_no }}@endif</div>
+                        <div class="fw-semibold font-monospace"><a href="{{ route('admin.pos.receipt', $c->id) }}">{{ $c->receipt_no }}</a></div>
                         <small class="text-muted">{{ $bd($c->created_at) }}@if($isAdmin && !$sellerId) · {{ $sellersList[$c->seller_id] ?? '—' }}@endif</small>
                     </div>
                     <div class="text-end flex-shrink-0"><b>৳@bn($c->total)</b><small class="d-block">@bn($c->totalItemCount()) কপি</small></div>

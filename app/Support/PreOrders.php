@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Models\Bill;
 use App\Models\IdeaInvoice;
 use App\Models\Order;
+use App\Models\PosSale;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -14,16 +15,16 @@ use Illuminate\Support\Collection;
 use Modules\Book\Models\Book;
 
 /**
- * Everybody who ordered before the goods had come, from the three places a sale is written: online orders, the office's
- * own bills, and the sellers' bills. An order and the bill made from it are one pre-order.
+ * Everybody who ordered before the goods had come, from the places a sale is written: online orders, the office's
+ * own bills, the sellers' bills and the counter. An order and the bill made from it are one pre-order.
  *
  * Money on goods not yet handed over is an advance: it has come in, but the shop still owes the goods for it.
  */
 final class PreOrders
 {
-    public const SOURCES = ['order' => Order::class, 'invoice' => IdeaInvoice::class, 'bill' => Bill::class];
+    public const SOURCES = ['order' => Order::class, 'invoice' => IdeaInvoice::class, 'bill' => Bill::class, 'pos' => PosSale::class];
 
-    public const SOURCE_WORDS = ['order' => 'অনলাইন অর্ডার', 'invoice' => 'অফিসের বিল', 'bill' => 'সেলার বিল'];
+    public const SOURCE_WORDS = ['order' => 'অনলাইন অর্ডার', 'invoice' => 'অফিসের বিল', 'bill' => 'সেলার বিল', 'pos' => 'কাউন্টার'];
 
     /** state => the word on the page */
     public const STATES = ['late' => 'দেরি হয়েছে', 'noday' => 'তারিখ দেওয়া নেই', 'waiting' => 'অপেক্ষায়', 'sent' => 'পাঠানো হয়েছে', 'delivered' => 'ডেলিভারি হয়েছে', 'cancelled' => 'বাতিল'];
@@ -72,6 +73,9 @@ final class PreOrders
     {
         [$source, $id] = array_pad(explode('-', $key, 2), 2, '');
         $class = self::SOURCES[$source] ?? null;
+        if ($class === PosSale::class) {
+            return FairStall::ready() && ctype_digit($id) ? PosSale::where('is_preorder', true)->find((int) $id) : null;
+        }
         $model = $class && ctype_digit($id) ? $class::find((int) $id) : null;
         // the bill of an online order: the order is the one that is kept
         if ($model instanceof IdeaInvoice && $model->reference_no && $order = Order::where('order_number', $model->reference_no)->first()) {
@@ -93,6 +97,7 @@ final class PreOrders
         return $orders->map(fn ($o) => self::row('order', $o))
             ->concat(self::notOrders(IdeaInvoice::whereIn('type', ['invoice', 'challan']))->where('is_preorder', true)->get()->map(fn ($i) => self::row('invoice', $i)))
             ->concat(Bill::once()->where('is_preorder', true)->with('seller')->get()->map(fn ($b) => self::row('bill', $b)))
+            ->concat(FairStall::ready() ? PosSale::where('is_preorder', true)->with('seller')->get()->map(fn ($s) => self::row('pos', $s)) : [])
             ->sort(fn ($a, $b) => [$rank[$a->state], $a->expected ?? '9999', $a->date] <=> [$rank[$b->state], $b->expected ?? '9999', $b->date])->values();
     }
 
@@ -103,22 +108,23 @@ final class PreOrders
             ->orWhereNotIn('reference_no', Order::whereNotNull('order_number')->select('order_number')));
     }
 
-    public static function row(string $source, Order|IdeaInvoice|Bill $m): object
+    public static function row(string $source, Order|IdeaInvoice|Bill|PosSale $m): object
     {
+        $pos = $source === 'pos';
         $order = $source === 'order';
-        $dead = $order && !OrderEffects::isLive($m);
-        $total = (float) match ($source) { 'order' => $m->total_amount, 'invoice' => $m->grand_total, 'bill' => $m->total };
-        $paid = $order ? $m->amountPaid() : (float) $m->paid_amount;
+        $dead = ($order && !OrderEffects::isLive($m)) || ($pos && $m->isVoided());
+        $total = (float) match ($source) { 'order' => $m->total_amount, 'invoice' => $m->grand_total, 'bill', 'pos' => $m->total };
+        $paid = $order ? $m->amountPaid() : ($pos ? ($dead ? 0.0 : $total) : (float) $m->paid_amount);   // the counter takes the whole price at once
         $expected = $m->expected_on ? Carbon::parse($m->expected_on)->toDateString() : null;
         $gone = $m->delivered_on || ($order && $m->status === 'delivered');
-        $day = match ($source) { 'order' => $m->created_at, 'invoice' => $m->invoice_date, 'bill' => $m->bill_date };
+        $day = match ($source) { 'order', 'pos' => $m->created_at, 'invoice' => $m->invoice_date, 'bill' => $m->bill_date };
         $lines = self::lines($m);
 
         return (object) [
             'key' => "{$source}-{$m->id}", 'source' => $source, 'id' => $m->id,
-            'no' => (string) match ($source) { 'order' => $m->order_number ?: $m->id, 'invoice' => $m->invoice_no, 'bill' => $m->bill_no },
+            'no' => (string) match ($source) { 'order' => $m->order_number ?: $m->id, 'invoice' => $m->invoice_no, 'bill' => $m->bill_no, 'pos' => $m->receipt_no },
             'date' => $day ? Carbon::parse($day)->toDateString() : '', 'name' => (string) $m->customer_name, 'phone' => (string) $m->customer_phone,
-            'address' => (string) $m->customer_address, 'seller' => $source === 'bill' ? $m->seller?->name : null,
+            'address' => (string) $m->customer_address, 'seller' => $source === 'bill' || $pos ? $m->seller?->name : null,
             'lines' => $lines, 'copies' => array_sum(array_column($lines, 'qty')), 'total' => $total, 'paid' => $paid,
             'due' => $dead ? 0.0 : ($order ? $m->amountDue() : max(0.0, (float) $m->due_amount)),
             'expected' => $expected, 'delivered' => $m->delivered_on ? Carbon::parse($m->delivered_on)->toDateString() : null,
@@ -131,14 +137,23 @@ final class PreOrders
                 $expected < today()->toDateString()   => 'late',
                 default                               => 'waiting',
             },
-            'url' => match ($source) { 'order' => route('admin.ecommerce-orders.show', $m->id), 'invoice' => route('admin.accounting.invoices.show', $m->id), 'bill' => route('subadmin.bills.show', $m->id) },
+            'url' => match ($source) { 'order' => route('admin.ecommerce-orders.show', $m->id), 'invoice' => route('admin.accounting.invoices.show', $m->id), 'bill' => route('subadmin.bills.show', $m->id), 'pos' => route('admin.pos.receipt', $m->id) },
         ];
     }
 
     /** The goods, one row each: delivery fees and wrapping are not goods. @return list<array{id: ?int, type: string, title: string, qty: float}> */
-    public static function lines(Order|IdeaInvoice|Bill $m): array
+    public static function lines(Order|IdeaInvoice|Bill|PosSale $m): array
     {
         $out = [];
+        if ($m instanceof PosSale) {   // a counter bill can hold other books too, handed over at once
+            foreach ((array) $m->items_json as $i) {
+                if (!empty($i['preorder'])) {
+                    $out[] = ['id' => $i['id'] ?? null, 'type' => 'book', 'title' => (string) $i['title'], 'qty' => (float) $i['quantity']];
+                }
+            }
+
+            return $out;
+        }
         if ($m instanceof Order) {
             foreach ($m->lineItems() as $l) {
                 if ($l['type'] !== 'ebook') {

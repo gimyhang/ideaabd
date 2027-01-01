@@ -24,7 +24,7 @@ final class SellerAsk
 
     /** Where the seller reads the answer. */
     private const PAGES = ['payout' => '/seller/pay', 'objection' => '/seller/pay', 'advance' => '/seller/money', 'account' => '/seller/money',
-        'leave' => '/seller/field', 'discount' => '/seller/bills/create', 'coupon' => '/seller/shop'];
+        'leave' => '/seller/field', 'discount' => '/seller/bills/create', 'coupon' => '/seller/shop', 'pos_void' => '/admin/pos'];
 
     public static function open(User $seller, string $type, array $data, ?float $amount = null, ?string $message = null): SellerRequest
     {
@@ -56,6 +56,7 @@ final class SellerAsk
             'stock_transfer' => $items . ' → ' . ($d['to_name'] ?? ''),
             'stock_count'    => implode(', ', array_map(fn ($i) => "{$i['title']}: থাকার কথা " . Bn::num($i['expected']) . ', গুনে ' . Bn::num($i['counted']), $d['items'] ?? [])),
             'coupon'         => ($d['code'] ?? '') . ' · ' . Bn::num($d['percent'] ?? 0, 1) . '%' . (!empty($d['ends_on']) ? ' · ' . Bn::date($d['ends_on']) . ' পর্যন্ত' : ''),
+            'pos_void'       => 'কাউন্টারের বিল ' . ($d['receipt_no'] ?? ''),
             default          => $items,
         };
 
@@ -69,7 +70,7 @@ final class SellerAsk
         $user = User::findOrFail($ask->user_id);
         $stop = fn (string $why) => throw ValidationException::withMessages(['status' => $why]);
         $month = now()->format('Y-m');
-        if (SellerLedger::closed($month) && $ask->type !== 'account') {
+        if (SellerLedger::closed($month) && !in_array($ask->type, ['account', 'pos_void'], true)) {
             $stop('চলতি মাসের হিসাব বন্ধ।');
         }
 
@@ -77,6 +78,14 @@ final class SellerAsk
             case 'advance':
                 SellerEntry::create(['user_id' => $user->id, 'kind' => 'advance', 'month' => $month, 'entry_date' => today(), 'amount' => $ask->amount, 'method' => $d['method'] ?? 'cash',
                     'note' => $ask->message, 'status' => 'approved', 'reviewed_by' => auth()->id(), 'reviewed_at' => now(), 'created_by' => auth()->id()]);
+                break;
+
+            case 'pos_void':
+                try {
+                    PosCounter::void((int) ($d['sale_id'] ?? 0), $user->name . ': ' . $ask->message);
+                } catch (\DomainException $e) {
+                    $stop($e->getMessage());
+                }
                 break;
 
             case 'account':

@@ -247,7 +247,7 @@ class MoneyAndOrdersTest extends TestCase
         $this->assertSame(0, PosSale::count());
 
         $this->postJson(route('admin.pos.register.open'), ['name' => 'ক', 'opening_cash' => 0])->assertOk();
-        $this->postJson(route('admin.pos.register.open'), ['name' => 'খ', 'opening_cash' => 0])->assertStatus(422);
+        $this->postJson(route('admin.pos.register.open'), ['name' => 'ক', 'opening_cash' => 0])->assertStatus(422);
         $this->assertSame(1, PosRegister::count());
 
         $this->postJson(route('admin.pos.offline-sync'), ['sales' => [$bill]])->assertOk();

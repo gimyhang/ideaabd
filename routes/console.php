@@ -53,6 +53,9 @@ Illuminate\Support\Facades\Schedule::command('carts:remind')->hourly()->between(
 Illuminate\Support\Facades\Schedule::command('stock:notify')->everyFifteenMinutes()->between('9:00', '21:00')->withoutOverlapping()->name('stock-notify');
 
 // Sellers: last month's best, contests that ended, papers running out, reminders to customers, reports by e-mail
+// a counter register nobody closed yesterday closes itself, and the administrator is told
+Illuminate\Support\Facades\Schedule::call(fn () => App\Support\FairStall::closeStale())->hourlyAt(5)->name('pos-close-stale')->withoutOverlapping();
+
 Illuminate\Support\Facades\Schedule::command('sellers:daily')->dailyAt('10:10')->withoutOverlapping()->name('sellers-daily');
 
 // Monthly shopping lists: one e-mail on the day the buyer chose (App\Http\Controllers\ShoppingListController)

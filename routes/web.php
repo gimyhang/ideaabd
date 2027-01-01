@@ -658,8 +658,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
             Route::get('/pre-orders', 'index')->name('pre-orders.index');
             Route::get('/pre-orders/export', 'export')->middleware('throttle:20,1,pre-order-export')->name('pre-orders.export');
             Route::post('/pre-orders/mark', 'mark')->middleware('throttle:60,1,pre-order-mark')->name('pre-orders.mark');
-            Route::post('/pre-orders/{key}/deliver', 'deliver')->where('key', '(order|invoice|bill)-[0-9]+')->middleware('throttle:60,1,pre-order-deliver')->name('pre-orders.deliver');
-            Route::get('/paper/{source}/{id}', 'paper')->whereIn('source', ['order', 'invoice', 'bill'])->whereNumber('id')->name('paper');
+            Route::post('/pre-orders/{key}/deliver', 'deliver')->where('key', '(order|invoice|bill|pos)-[0-9]+')->middleware('throttle:60,1,pre-order-deliver')->name('pre-orders.deliver');
+            Route::get('/paper/{source}/{id}', 'paper')->whereIn('source', ['order', 'invoice', 'bill', 'pos'])->whereNumber('id')->name('paper');
         });
 
         // Financial & P&L Reports (Daily, Weekly, Monthly, Yearly)
@@ -1099,6 +1099,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::post('/void/{id}', 'voidSale')->name('void');
         Route::post('/seller/{id}', 'setSeller')->name('seller');
         Route::get('/today', 'today')->name('today');
+        Route::get('/bills', 'bills')->name('bills');
+        Route::post('/beat', 'beat')->name('beat');
+        Route::get('/exchange/{id}', 'exchange')->whereNumber('id')->name('exchange');
+        Route::post('/deliver/{id}', 'deliver')->whereNumber('id')->name('deliver');
+        Route::post('/register/use', 'useRegister')->name('register.use');
         Route::get('/shift-report', 'shiftReport')->name('shift-report');
         Route::post('/register/close', 'closeRegister')->name('register.close');
         Route::post('/register/open', 'openRegister')->name('register.open');
@@ -1107,6 +1112,21 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::get('/stall-report', [\App\Http\Controllers\Admin\StallReportController::class, 'index'])->name('stall-report');
         // what is left at a stall's stock place goes back to the warehouse in one transfer
         Route::post('/stall-report/return', [\App\Http\Controllers\Admin\StallReportController::class, 'returnStock'])->name('stall-report.return');
+        // the seller's own stall: what it sold and what still lies there
+        Route::get('/my-stall', [\App\Http\Controllers\Admin\StallReportController::class, 'mine'])->name('my-stall');
+        // book-fair stalls: their books, and which seller stands where and when
+        Route::controller(\App\Http\Controllers\Admin\FairStallController::class)->prefix('stalls')->name('stalls.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{stall}', 'show')->whereNumber('stall')->name('show');
+            Route::post('/{stall}', 'update')->whereNumber('stall')->name('update');
+            Route::post('/{stall}/books', 'books')->whereNumber('stall')->name('books');
+            Route::post('/{stall}/postings', 'post')->whereNumber('stall')->name('postings');
+            Route::delete('/postings/{posting}', 'unpost')->whereNumber('posting')->name('postings.destroy');
+            Route::post('/registers/{register}/count', 'count')->whereNumber('register')->name('count');
+            Route::get('/notice/{notice}', 'notice')->whereNumber('notice')->name('notice');
+            Route::post('/notices/read', 'readAll')->name('notices.read');
+        });
     });
 
     // Wholesale / library / agent prices

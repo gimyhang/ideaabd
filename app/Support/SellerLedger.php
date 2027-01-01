@@ -111,8 +111,12 @@ class SellerLedger
                 }
             }
         }
-        if ((float) ($money['pos'] ?? 0) > 0) {
-            $counter = SellerCollection::where('seller_id', $userId)->where('kind', 'pos')->where('amount', '>', 0)->between(...$days)->pluck('pos_sale_id');
+        $counter = SellerCollection::where('seller_id', $userId)->where('kind', 'pos')->where('amount', '>', 0)->between(...$days)->pluck('pos_sale_id');
+        if (\App\Support\SchemaCache::hasColumn('pos_sales', 'exchange_of')) {
+            // an exchange can bring no money and still move copies
+            $counter = $counter->merge(\App\Models\PosSale::ofSellers($userId, ...$days)->whereNotNull('exchange_of')->pluck('id'))->unique()->values();
+        }
+        if ($counter->isNotEmpty()) {
             foreach ($counter->chunk(500) as $chunk) {
                 foreach (\App\Models\PosSale::whereIn('id', $chunk)->pluck('items_json') as $items) {
                     foreach ((array) $items as $item) {
@@ -142,7 +146,7 @@ class SellerLedger
             'collected'  => round((float) ($money['payment'] ?? 0), 2),
             'due'        => (float) $sums->due,
             'cost'       => round($cost, 2),
-            'uncosted'   => $uncosted,
+            'uncosted'   => max(0, $uncosted),
             'expense'    => round((float) $entries->where('kind', 'expense')->sum('amount'), 2),
             'handover'   => round((float) $entries->where('kind', 'handover')->sum('amount'), 2),
             'salary'     => (float) ($pay['salary'] ?? 0),

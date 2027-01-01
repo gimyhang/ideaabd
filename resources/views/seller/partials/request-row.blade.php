@@ -4,7 +4,7 @@
     <div class="flex-grow-1">
         @if($admin && $ask->relationLoaded('user'))<a class="fw-bold" href="{{ route('admin.registrations.pay', [$ask->user_id, 'month' => $ask->month]) }}">{{ $ask->user?->name ?? '#' . $ask->user_id }}</a> · @endif
         <b>{{ SellerRequest::TYPES[$ask->type] }}</b> · {{ Bn::digits(\Illuminate\Support\Carbon::createFromFormat('!Y-m', $ask->month)->locale('bn')->translatedFormat('F Y')) }}@if($ask->amount) · ৳{{ Bn::num($ask->amount, 2) }}@endif
-        @if($detail = \App\Support\SellerAsk::detail($ask))<span class="d-block">{{ $detail }}</span>@endif
+        @if($detail = \App\Support\SellerAsk::detail($ask))<span class="d-block">{{ $detail }}@if($admin && $ask->type === 'pos_void' && !empty($ask->data['sale_id'])) · <a href="{{ route('admin.pos.receipt', $ask->data['sale_id']) }}" target="_blank" rel="noopener">রসিদ দেখুন</a>@endif</span>@endif
         @if($ask->message)<span class="d-block small">{{ $ask->message }}</span>@endif
         @if($ask->reply)<span class="d-block small text-muted">উত্তর: {{ $ask->reply }}</span>@endif
     </div>

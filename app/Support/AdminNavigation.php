@@ -20,7 +20,7 @@ final class AdminNavigation
         'Accounting' => 'হিসাব', 'Transactions' => 'লেনদেন', 'Invoices' => 'বিল ও চালান', 'Quotations' => 'কোটেশন', 'Calculator' => 'ক্যালকুলেটর',
         'Pre-orders' => 'প্রি-অর্ডার', 'Customer ledger' => 'গ্রাহক খতিয়ান', 'Finance reports' => 'আয়-ব্যয় প্রতিবেদন', 'Seller bills' => 'বিক্রেতার বিল', 'Receipts' => 'মানি রসিদ', 'Tax' => 'উৎসে কর ও ভ্যাট', 'Payroll' => 'বেতন ও মজুরি', 'Employees' => 'কর্মী ও কারিগর',
         'Content' => 'কনটেন্ট', 'Blog' => 'ব্লগ', 'Honorariums' => 'লেখক সম্মানী', 'Webzines' => 'ওয়েবজিন',
-        'Sales' => 'বিক্রয়', 'POS' => 'কাউন্টার (POS)', 'Book fair' => 'বইমেলা ও স্টলের হিসাব', 'Consignment' => 'কনসাইনমেন্ট', 'Find by cover' => 'বই চিনুন', 'Stock alerts' => 'স্টক সতর্কতা', 'Price tiers' => 'দামের স্তর', 'Orders' => 'অনলাইন অর্ডার', 'Bills' => 'হাতে লেখা অর্ডার', 'Affiliates' => 'অ্যাফিলিয়েট', 'Online payments' => 'কোন পথে কত টাকা',
+        'Sales' => 'বিক্রয়', 'POS' => 'কাউন্টার (POS)', 'Book fair' => 'বইমেলা ও স্টলের হিসাব', 'Fair stalls' => 'বইমেলার স্টল ও সেলার', 'Consignment' => 'কনসাইনমেন্ট', 'Find by cover' => 'বই চিনুন', 'Stock alerts' => 'স্টক সতর্কতা', 'Price tiers' => 'দামের স্তর', 'Orders' => 'অনলাইন অর্ডার', 'Bills' => 'হাতে লেখা অর্ডার', 'Affiliates' => 'অ্যাফিলিয়েট', 'Online payments' => 'কোন পথে কত টাকা',
         'Gateways' => 'পেমেন্ট গেটওয়ে', 'SMS' => 'এসএমএস ও ই-মেইল', 'Requests' => 'বইয়ের অনুরোধ',
         'Users' => 'ব্যবহারকারী', 'Sellers' => 'সেলার', 'Customers' => 'ক্রেতা', 'Approvals' => 'অনুমোদন',
         'Security' => 'নিরাপত্তা', 'Staff' => 'কর্মকর্তা', 'Campaigns' => 'ক্যাম্পেইন', 'Libraries' => 'পাঠাগার', 'Tickets' => 'টিকিট', 'Registrations' => 'নিবন্ধন', 'Inquiries' => 'যোগাযোগ বার্তা',
@@ -36,7 +36,7 @@ final class AdminNavigation
         'Stock' => 'মজুদ ইনভেন্টরি গুদাম', 'Locations' => 'অবস্থান জায়গা তাক', 'Transfers' => 'স্থানান্তর', 'Wastage' => 'অপচয় ক্ষতি', 'Movements' => 'চলাচল লগ', 'Production' => 'ছাপা বাঁধাই',
         'Pre-orders' => 'অগ্রিম প্রিঅর্ডার দেরি ডেলিভারি', 'Transactions' => 'আয় ব্যয় খরচ', 'Invoices' => 'ইনভয়েস চালান', 'Quotations' => 'দরপত্র কোট', 'Receipts' => 'টাকা পাওয়ার রসিদ', 'Customer ledger' => 'কাস্টমার লেজার বাকি পাওনা', 'Tax' => 'ট্যাক্স ভ্যাট',
         'Finance reports' => 'লাভ ক্ষতি রিপোর্ট', 'Payroll' => 'স্যালারি', 'Employees' => 'স্টাফ', 'Review queue' => 'পর্যালোচনা', 'Honorariums' => 'পাঠকের সম্মানী আইডিয়াপত্র', 'Reviews' => 'রিভিউ রেটিং',
-        'Orders' => 'সাইটের অর্ডার ওয়েব', 'Bills' => 'বিল হাতে লেখা', 'Online payments' => 'অনলাইন পেমেন্ট বিকাশ নগদ', 'Gateways' => 'বিকাশ নগদ রকেট', 'POS' => 'পস দোকান', 'Book fair' => 'মেলা', 'Coupons' => 'ছাড় ডিসকাউন্ট',
+        'Orders' => 'সাইটের অর্ডার ওয়েব', 'Bills' => 'বিল হাতে লেখা', 'Online payments' => 'অনলাইন পেমেন্ট বিকাশ নগদ', 'Gateways' => 'বিকাশ নগদ রকেট', 'POS' => 'পস দোকান', 'Book fair' => 'মেলা', 'Fair stalls' => 'মেলা স্টল সেলার দায়িত্ব', 'Coupons' => 'ছাড় ডিসকাউন্ট',
         'Libraries' => 'গ্রন্থাগার লাইব্রেরি', 'Subscribers' => 'খবরের গ্রাহক নিউজলেটার', 'Visitors' => 'দর্শক বট', 'Find by cover' => 'প্রচ্ছদে খুঁজুন স্ক্যান', 'SMS' => 'মেসেজ ইমেইল', 'Inquiries' => 'মেসেজ কন্টাক্ট',
         'Campaigns' => 'অনুষ্ঠান বৃত্তি ইভেন্ট', 'Staff' => 'সাব অ্যাডমিন কর্মচারী', 'Settings' => 'সেটিং লোগো', 'Media' => 'ছবি গ্যালারি', 'Audit' => 'লগ ইতিহাস', 'All purchases' => 'কেনা সরবরাহ', 'Raw stock' => 'কাগজ কালি',
         'All users' => 'ইউজার গ্রাহক', 'Security' => 'পাসওয়ার্ড', 'Backup' => 'কপি', 'Grocery' => 'মুদি মাছ', 'Appliances' => 'এপ্লায়েন্স',
@@ -184,6 +184,7 @@ final class AdminNavigation
             ],
             'Sales' => [
                 ['route' => 'admin.pos.index',        'icon' => 'cash-register', 'label' => 'POS'],
+                ['route' => 'admin.pos.stalls.index', 'icon' => 'person-booth', 'label' => 'Fair stalls', 'active' => ['admin.pos.stalls.*']],
                 ['route' => 'admin.pos.stall-report', 'icon' => 'tent',          'label' => 'Book fair'],
                 ['route' => 'admin.consignments.index', 'icon' => 'handshake',   'label' => 'Consignment', 'active' => ['admin.consignments.*']],
                 ['route' => 'admin.price-tiers.index', 'icon' => 'layer-group',         'label' => 'Price tiers'],
@@ -256,6 +257,7 @@ final class AdminNavigation
                 }
 
                 return ! in_array($route, self::ADMIN_ONLY, true)
+                    && ! ($route === 'admin.dashboard' && $user->role === \App\Models\User::ROLE_SELLER)   // sent on to their own
                     && ! \App\Http\Middleware\SellerAtCounter::shut($user, $route)
                     && ($route === 'home' || RoleMiddleware::canOpen($user, $route, $item['params'] ?? []));
             });

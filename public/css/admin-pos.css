@@ -27,7 +27,7 @@ body.dark-mode .ps {
     display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
     height: 34px; padding: 0 .8rem; border-radius: 9px;
     border: 1px solid var(--ps-line, #e5e7eb); background: var(--ps-card, #fff); color: inherit;
-    font-size: .85rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    font-size: .85rem; font-weight: 600; cursor: pointer; white-space: nowrap; text-decoration: none !important;
     transition: background .15s, border-color .15s;
 }
 /*dm*/ :where(.dark-mode body, body.dark-mode) .ps-btn { background: var(--ps-card, #1c2738); border: 1px solid var(--ps-line, #565a62); }
@@ -500,3 +500,27 @@ body.dark-mode .ps {
 .ps-sale__seller { width: auto; max-width: 170px; min-height: 34px; font-size: .85rem; }
 :where(.dark-mode body, body.dark-mode) .ps-seller select, :where(.dark-mode body, body.dark-mode) .ps-sale__seller { background: #1c2738; color: #dae2ec; border-color: #565a62; }
 :where(.dark-mode body, body.dark-mode) .ps-seller select.is-set { background: #14382d; border-color: #2f7d62; color: #a7f3d0; }
+
+/* several registers, exchange, pre-order lines, older bills */
+.ps-register__pick { width: 100%; margin-top: .35rem; height: 34px; padding: 0 .5rem; border: 1px solid var(--ps-line); border-radius: 9px; background: var(--ps-card); color: inherit; font-size: .82rem; font-weight: 600; }
+.ps-register__pick[hidden], .ps-exchange[hidden], .ps-more[hidden], .ps-expected[hidden], .ps-sum__back[hidden] { display: none !important; }
+.ps-customer__wide { grid-column: 1 / -1; }
+.ps-expected { display: flex; align-items: center; gap: .6rem; }
+.ps .ps-expected input, .ps .ps-sales__find input[type=date] { height: 40px; padding: 0 .6rem; border: 1px solid var(--ps-line); border-radius: 10px; background: var(--ps-card); color: inherit; }
+.ps-expected input { flex: 1; }
+.ps-exchange { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin: 0 .9rem .5rem; padding: .55rem .8rem; border-radius: 10px; background: #e0ecff; color: #1e3a8a; font-size: .85rem; font-weight: 600; }
+.ps-sum__back dd { color: var(--ps-ok); }
+.ps-line.is-pre { border-left: 3px solid #7c3aed; padding-left: .55rem; }
+.ps-line__pre { font-size: .76rem; margin-left: .35rem; }
+.ps-tag { white-space: nowrap; }
+.ps-book__stock.is-pre { color: #6d28d9; font-weight: 700; }
+.ps-sales__find { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.ps .ps-sales__find input[type=search] { width: 230px; }
+.ps-more { display: block; width: 100%; padding: .7rem; border: 0; border-top: 1px solid var(--ps-line); background: transparent; color: var(--ps-accent); font-weight: 700; cursor: pointer; }
+.ps-back { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: .6rem; align-items: center; padding: .5rem 0; border-bottom: 1px solid var(--ps-line, #e5e7eb); }
+.ps-back small { display: block; color: #55637a; }
+body.dark-mode .ps-exchange { background: #1e3353; color: #cfe0ff; }
+body.dark-mode .ps-book__stock.is-pre { color: #c4b5fd; }
+body.dark-mode .ps-more { color: #93c5fd; }
+body.dark-mode .ps-back small { color: #b6c6da; }
+@media (max-width: 575.98px) { .ps-sales__find, .ps .ps-sales__find input[type=search] { width: 100%; } .ps .ps-sales__find input[type=date] { flex: 1; } }

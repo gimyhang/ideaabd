@@ -20,6 +20,7 @@ class PosRegister extends Model
         'closed_at',
         'status',
         'notes',
+        'auto_closed',
     ];
 
     protected $casts = [
@@ -27,6 +28,7 @@ class PosRegister extends Model
         'current_cash' => 'decimal:2',
         'closing_cash' => 'decimal:2',
         'closed_at'    => 'datetime',
+        'auto_closed'  => 'boolean',
     ];
 
     public function user(): BelongsTo
