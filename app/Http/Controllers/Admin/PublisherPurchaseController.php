@@ -571,7 +571,7 @@ class PublisherPurchaseController extends Controller
 
                 if (!$publisherId || !Publisher::where('id', $publisherId)->exists()) {
                     if (!empty($publisherName)) {
-                        $pub = Publisher::where('name', $publisherName)->first();
+                        $pub = \App\Support\SameNames::find('publisher', $publisherName);
                         if (!$pub) {
                             $slugBase = $this->bengaliToEnglish($publisherName) ?: 'pub-' . uniqid();
                             $slug = $slugBase;
@@ -644,7 +644,7 @@ class PublisherPurchaseController extends Controller
                 if ($purchaseCategory === 'books') {
                     // Auto resolve or create Category if new name is entered
                     if (!$categoryId && !empty($categoryName)) {
-                        $cat = Category::where('name', $categoryName)->first();
+                        $cat = \App\Support\SameNames::find('category', $categoryName);
                         if (!$cat) {
                             $catSlugBase = $this->bengaliToEnglish($categoryName) ?: 'cat-' . uniqid();
                             $catSlug = $catSlugBase;
@@ -849,11 +849,20 @@ class PublisherPurchaseController extends Controller
         });
     }
 
+    /** The bill of copies sold at the fair follows the stall's own sales; its copies came in with the stall's receipt. */
+    private function fairBill(PublisherPurchase $purchase): RedirectResponse
+    {
+        return redirect()->route('admin.purchases.show', $purchase->id)->with('info', 'মেলায় বিক্রি হওয়া কপির বিল সংশোধন করা যায় না। ভুল হলে মুছে স্টলের চালান থেকে আবার বিল করুন।');
+    }
+
     /**
      * Show form to edit an existing publisher purchase.
      */
     public function edit(PublisherPurchase $purchase): View|RedirectResponse
     {
+        if ($purchase->fair_receipt_id) {
+            return $this->fairBill($purchase);
+        }
         if (in_array($purchase->purchase_category, ['stationery', 'electronics', 'appliance', 'grocery'], true)) {
             return redirect()->route('admin.purchases.show', $purchase->id)->with('info', 'দোকানের পণ্যের বিল সংশোধন করা যায় না। ভুল হলে মুছে আবার লিখুন।');
         }
@@ -948,6 +957,9 @@ class PublisherPurchaseController extends Controller
      */
     public function update(Request $request, PublisherPurchase $purchase): RedirectResponse
     {
+        if ($purchase->fair_receipt_id) {
+            return $this->fairBill($purchase);
+        }
         \App\Support\RawMaterialStock::ensureSchema(); // DDL before the transaction
         $validated = $request->validate([
             'purchase_category'           => 'nullable|in:books,raw_materials,other',
@@ -1013,7 +1025,7 @@ class PublisherPurchaseController extends Controller
 
                 if (!$publisherId || !Publisher::where('id', $publisherId)->exists()) {
                     if (!empty($publisherName)) {
-                        $pub = Publisher::where('name', $publisherName)->first();
+                        $pub = \App\Support\SameNames::find('publisher', $publisherName);
                         if (!$pub) {
                             $slugBase = $this->bengaliToEnglish($publisherName) ?: 'pub-' . uniqid();
                             $slug = $slugBase;
@@ -1086,7 +1098,7 @@ class PublisherPurchaseController extends Controller
                     // Auto resolve or create Category
                     $categoryId = !empty($itemData['category_id']) ? (int)$itemData['category_id'] : null;
                     if (!$categoryId && !empty($categoryName)) {
-                        $cat = Category::where('name', $categoryName)->first();
+                        $cat = \App\Support\SameNames::find('category', $categoryName);
                         if (!$cat) {
                             $catSlugBase = $this->bengaliToEnglish($categoryName) ?: 'cat-' . uniqid();
                             $catSlug = $catSlugBase;
@@ -1398,7 +1410,7 @@ class PublisherPurchaseController extends Controller
         $kept = 0.0;
         DB::transaction(function () use ($purchase, $no, &$kept) {
         foreach ($purchase->items as $item) {
-            if ($item->book_id) {
+            if ($item->book_id && ! $purchase->fair_receipt_id) {
                 $this->moveCopies((int) $item->book_id, -(int) round($item->quantity), $purchase, "Purchase #{$no} deleted");
             }
         }
@@ -1421,7 +1433,7 @@ class PublisherPurchaseController extends Controller
         app(\App\Services\AdminAccessService::class)->log('purchase_delete', "ক্রয় বিল {$no} (৳{$purchase->grand_total}) মোছা হয়েছে", PublisherPurchase::class, $purchase->id);
 
         return redirect()->route('admin.purchases.index')
-            ->with('success', "ক্রয় ইনভয়েস #{$no} সফলভাবে মুছে ফেলা হয়েছে এবং ইনভেন্টরি স্টক সমন্বয় করা হয়েছে।"
+            ->with('success', "ক্রয় ইনভয়েস #{$no} সফলভাবে মুছে ফেলা হয়েছে" . ($purchase->fair_receipt_id ? "।" : " এবং ইনভেন্টরি স্টক সমন্বয় করা হয়েছে।")
                 . ($kept > 0 ? ' এই বিলে দেওয়া ' . \App\Support\Bn::tk($kept) . ' সরবরাহকারীর অগ্রিম হিসেবে রাখা হয়েছে; টাকা আসলে দেওয়া না হয়ে থাকলে খতিয়ান থেকে পরিশোধটি মুছুন।' : ''));
     }
 

@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 /** News from the counters for the administrator, shown in the bell until it has been read. */
 class AdminNotice extends Model
 {
-    public const ICONS = ['register' => 'fa-cash-register', 'void' => 'fa-rotate-left', 'discount' => 'fa-tag', 'unsent' => 'fa-cloud-arrow-up', 'posting' => 'fa-user-clock', 'letter' => 'fa-file-signature', 'target' => 'fa-bullseye'];
+    public const ICONS = ['register' => 'fa-cash-register', 'void' => 'fa-rotate-left', 'discount' => 'fa-tag', 'unsent' => 'fa-cloud-arrow-up', 'posting' => 'fa-user-clock', 'letter' => 'fa-file-signature', 'target' => 'fa-bullseye', 'delivery' => 'fa-box-open'];
 
     protected $fillable = ['type', 'message', 'link', 'mark', 'read_at'];
 

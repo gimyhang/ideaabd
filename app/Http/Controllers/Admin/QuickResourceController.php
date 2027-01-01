@@ -32,7 +32,7 @@ class QuickResourceController extends Controller
         $name = trim($validated['name']);
         $slug = $this->uniqueSlug('categories', $name);
 
-        $category = Category::create([
+        $category = \App\Support\SameNames::find('category', $name) ?? Category::create([
             'name'        => $name,
             'slug'        => $slug,
             'parent_id'   => $validated['parent_id'] ?? null,
@@ -116,7 +116,7 @@ class QuickResourceController extends Controller
         $name = trim($validated['name']);
         $slug = $this->uniqueSlug('publishers', $name);
 
-        $publisher = Publisher::create([
+        $publisher = \App\Support\SameNames::find('publisher', $name) ?? Publisher::create([
             'name'      => $name,
             'slug'      => $slug,
             'phone'     => $validated['phone'] ?? null,

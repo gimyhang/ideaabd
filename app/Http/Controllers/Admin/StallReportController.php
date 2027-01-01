@@ -10,6 +10,7 @@ use App\Models\PosSale;
 use App\Support\Csv;
 use App\Support\FairStall;
 use App\Support\PosTerminal;
+use App\Support\StallHandover;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -80,6 +81,23 @@ class StallReportController extends Controller
 
         return $this->page($request, PosRegister::where('location_id', $posting->location_id), $first ? Carbon::parse($first)->startOfDay() : now()->startOfMonth(), $posting->stall,
             ['stalls' => collect(), 'stall' => $posting->stall->name, 'mine' => true, 'filtered' => true]);
+    }
+
+    /** The seller has counted what came to their stall. */
+    public function take(Request $request): RedirectResponse
+    {
+        $posting = FairStall::mine();
+        abort_unless($posting && StallHandover::ready(), 403, 'আজ আপনাকে কোনো স্টলে বসানো নেই। অ্যাডমিনকে জানান।');
+        $request->merge(['got' => array_map(fn ($v) => is_scalar($v) ? trim(\App\Support\Bn::latin((string) $v)) : $v, (array) $request->input('got'))]);
+        $data = $request->validate(['delivery' => 'required|integer', 'got' => 'required|array', 'got.*' => 'required|integer|min:0|max:100000', 'seen' => 'required|array', 'seen.*' => 'integer', 'note' => 'nullable|string|max:250'], ['got.*.*' => 'প্রতিটি বইয়ে কত কপি পেলেন লিখুন।']);
+        $row = \App\Models\StallDelivery::where('location_id', $posting->location_id)->find($data['delivery']);
+        try {
+            $ok = $row ? StallHandover::take($row, $data['got'], $data['seen'], $data['note'] ?? null, (int) auth()->id()) : throw new \DomainException('এর মধ্যে তালিকা বদলেছে। আবার দেখুন।');
+        } catch (\DomainException $e) {
+            return redirect()->route('admin.pos.my-stall')->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('admin.pos.my-stall')->with('success', $ok ? 'সব কপি বুঝে নিয়েছেন।' : 'লেখা হয়েছে। অ্যাডমিন মিলিয়ে দেবেন।');
     }
 
     /** The accounts of the chosen registers between two days, on the page or as a file for Excel. */
@@ -157,7 +175,7 @@ class StallReportController extends Controller
             'days' => array_values($days), 'books' => array_slice(array_values($books), 0, 20),
             'totals' => ['bills' => $sum('bills'), 'copies' => $sum('copies'), 'net' => $sum('net'), 'discount' => $sum('discount'), 'cash' => $sum('cash'), 'online' => $sum('online'), 'days' => count($days)],
             'voids' => ['bills' => (clone $voids)->count(), 'net' => (float) (clone $voids)->sum('total')],
-            'best' => $days ? collect($days)->sortByDesc('net')->first() : null, 'place' => $place, 'shelf' => $shelf, 'sent' => $place && Inventory::where('location_id', $place->id)->where('quantity', '>', 0)->exists(),
+            'best' => $days ? collect($days)->sortByDesc('net')->first() : null, 'place' => $place, 'arrived' => $view['mine'] && $place ? StallHandover::waiting($place->id) : null, 'copies' => $place && FairStall::ready() && $place->type !== 'warehouse' ? FairStall::copies($place) : null, 'shelf' => $shelf, 'sent' => $place && Inventory::where('location_id', $place->id)->where('quantity', '>', 0)->exists(),
             'drawers' => $this->drawers((clone $registers)->whereBetween('created_at', $span)),
         ]);
     }

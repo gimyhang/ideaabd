@@ -314,6 +314,7 @@ class PosTerminal
             'discount' => (float) (clone $done)->sum('discount'),
             'voided'   => (int) (clone $all)->where('status', 'voided')->count(),
             'drawer'   => $register ? (float) $register->current_cash : null,
+            'here'     => ($place = $register?->stallLocationId() ?? FairStall::mine()?->location_id) ? array_sum(FairStall::shelf($place)) : null,
         ];
     }
 

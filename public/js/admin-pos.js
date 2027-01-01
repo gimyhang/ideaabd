@@ -837,7 +837,7 @@
     }
 
     function paintToday(t) {
-        const words = { sales: tk(t.sales), bills: bn(t.bills), copies: bn(t.copies), online: tk(t.online), voided: bn(t.voided), drawer: t.drawer === null ? '—' : tk(t.drawer) };
+        const words = { sales: tk(t.sales), bills: bn(t.bills), copies: bn(t.copies), online: tk(t.online), voided: bn(t.voided), here: bn(t.here || 0), drawer: t.drawer === null ? '—' : tk(t.drawer) };
         Object.entries(words).forEach(([key, text]) => {
             $$('[data-stat="' + key + '"]').forEach(el => {
                 if (el.textContent !== text) {

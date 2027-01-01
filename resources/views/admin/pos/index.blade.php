@@ -63,9 +63,12 @@
             <div class="ps-stat"><span>বিল</span><strong data-stat="bills">@bn($today['bills'])</strong></div>
             <div class="ps-stat"><span>বই</span><strong data-stat="copies">@bn($today['copies'])</strong></div>
             <div class="ps-stat"><span>অনলাইনে</span><strong data-stat="online">৳@bn($today['online'])</strong></div>
+            @if($today['here'] !== null)<div class="ps-stat"><span>স্টলে আছে</span><strong data-stat="here">@bn($today['here'])</strong></div>@endif
             <div class="ps-stat ps-stat--cash"><span>ড্রয়ারে</span><strong data-stat="drawer">{{ $today['drawer'] === null ? '—' : '৳' . \App\Support\Bn::num($today['drawer']) }}</strong></div>
         </div>
     </section>
+
+    @if($mine && $arrived = \App\Support\StallHandover::waiting($mine->location_id))<a class="ps-arrived" href="{{ route('admin.pos.my-stall') }}#handover">স্টলে নতুন @bn($arrived->items->sum('sent')) কপি এসেছে। গুনে বুঝে নিন</a>@endif
 
     <div class="ps-offline" id="psOffline" hidden>
         <i class="fa-solid fa-wifi"></i>

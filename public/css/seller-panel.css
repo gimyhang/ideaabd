@@ -380,17 +380,6 @@
 .sd-mini b { display: block; font-size: 1.05rem; color: var(--bs-body-color); font-variant-numeric: tabular-nums; }
 .sd-mini small { display: block; font-size: .74rem; }
 
-.sd-features { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .6rem; }
-.sd-feature { flex-direction: column; align-items: center; justify-content: flex-start; gap: .45rem; padding: .9rem .4rem; text-align: center; }
-.sd-feature::after { display: none; }
-.sd-feature-text b { font-size: .88rem; }
-@media (min-width: 992px) { .sd-features { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
-@media (max-width: 767.98px) {
-    .sd-features { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; }
-    .sd-feature { align-items: center; gap: .35rem; padding: .7rem .15rem; }
-    .sd-feature-icon { width: 40px; height: 40px; font-size: 1rem; }
-    .sd-feature-text b { font-size: .78rem; font-weight: 600; }
-}
 :is(.dark-mode, [data-bs-theme="dark"]) .sp-kin { border-color: #33415a; background: #111827; }
 :is(.dark-mode, [data-bs-theme="dark"]) .sp-kin a { color: #cbd5e1; }
 :is(.dark-mode, [data-bs-theme="dark"]) .sp-kin a:hover { color: #fff; background: #1a2436; }
@@ -409,3 +398,12 @@ form:has(.bill-checkbox:checked) .sb-bulk { visibility: visible; }
     .sd-profile-body h2 { font-size: 1rem; }
 }
 .sb-act .btn { white-space: nowrap; }
+.sd-top.sd-top--one { grid-template-columns: 1fr; }
+.sd-top--one .sd-mini { grid-template-columns: repeat(auto-fit, minmax(105px, 190px)); }
+.sd-notices small { margin-left: .4rem; white-space: nowrap; }
+@media (min-width: 768px) {   /* one row: the red key first, then the shop, then the menu */
+    .sp-head:has(.sp-fair) { display: flex; align-items: center; }
+    .sp-head:has(.sp-fair) .sp-head-top { flex: 1; min-width: 0; }
+    .sp-head:has(.sp-fair) .sp-bar { order: -1; flex: none; padding: 1rem 0 1.2rem 1.25rem; border: 0; background: none; }
+    .sp-head:has(.sp-fair) .sp-logo { display: none; }
+}

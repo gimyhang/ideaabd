@@ -48,5 +48,6 @@
     <p class="mb-0 mt-3 d-flex flex-wrap gap-2">
         <a class="s3d-btn s3d-btn--green" href="{{ $mine || !auth()->user()->isAdmin() ? route('subadmin.pay') : route('admin.registrations.pay', $profile) }}">সব মাস ও রসিদ</a>
         <a class="s3d-btn s3d-btn--blue" href="{{ $mine ? route('subadmin.ledger') : route('admin.seller-ledger.show', $profile) }}">নগদ জমা</a>
+        @if($mine && ($letter = \App\Models\AppointmentLetter::where('user_id', $profile->id)->first()) && ($letter->visibleTo(auth()->user()) || $letter->inForce()))<a class="s3d-btn s3d-btn--slate" href="{{ route('appointment.mine') }}">নিয়োগপত্র</a>@endif
     </p>
 </section>

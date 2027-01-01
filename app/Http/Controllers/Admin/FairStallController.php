@@ -11,13 +11,16 @@ use App\Models\PosPosting;
 use App\Models\PosRegister;
 use App\Models\PosSale;
 use App\Models\SellerNotice;
+use App\Models\StallDelivery;
 use App\Models\User;
 use App\Services\AdminAccessService;
 use App\Support\Bn;
+use App\Support\FairReceipts;
 use App\Support\FairStall;
 use App\Support\FairTeam;
 use App\Support\PosTerminal;
 use App\Support\SellerMoney;
+use App\Support\StallHandover;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -103,6 +106,8 @@ class FairStallController extends Controller
 
         return view('admin.pos.stall', [
             'team' => $team, 'teamReady' => FairTeam::ready(), 'shares' => $shares, 'names' => $shares ? User::withTrashed()->whereIn('id', array_keys($shares))->pluck('name', 'id') : collect(),
+            'handovers' => StallHandover::recent($place->id), 'unlisted' => $this->unlisted(),
+            'copies' => FairStall::copies($place), 'receives' => FairReceipts::ready() && auth()->user()->isAdmin(),
             'stall' => $place, 'own' => $books->where('own', true)->values(), 'books' => $books->where('own', false)->values(), 'register' => $register, 'canPost' => auth()->user()->isAdmin(),
             'postings' => PosPosting::where('location_id', $place->id)->with('user:id,name,phone')->orderByDesc('to_on')->orderBy('from_on')->limit(100)->get(),
             'sellers' => $this->sellers(), 'waiting' => $this->waiting(),
@@ -120,69 +125,37 @@ class FairStallController extends Controller
      * Only the difference moves, so a copy sold in the meantime stays sold. It comes from the online stock or goes back to it:
      * the shop's count does not change.
      */
-    public function books(Request $request, int $stall, InventoryService $service): RedirectResponse
+    public function books(Request $request, int $stall): RedirectResponse
     {
         $place = $this->stall($stall);
         $plain = fn ($list) => array_map(fn ($v) => is_scalar($v) ? trim(Bn::latin((string) $v)) : $v, (array) $list);
         $request->merge(['set' => $plain($request->input('set')), 'was' => $plain($request->input('was'))]);
         $data = $request->validate(['set' => 'required|array|max:5000', 'set.*' => 'nullable|integer|min:0|max:100000', 'was' => 'array|max:5000', 'was.*' => 'nullable|integer|min:0'],
             ['set.required' => 'কোনো বইয়ের সংখ্যা বদলানো হয়নি।', 'set.*.*' => 'কপির ঘরে পূর্ণ সংখ্যা লিখুন।']);
-        $central = $service->ensureCentralWarehouse();
         try {
-            [$sent, $back] = DB::transaction(function () use ($data, $central, $place, $service) {
-                $ids = array_keys(array_filter($data['set'], fn ($n) => $n !== null));
-                $books = Book::whereIn('id', $ids)->lockForUpdate()->get(['id', 'title', 'stock_quantity'])->keyBy('id');
-                $here = Inventory::where('location_id', $place->id)->whereIn('book_id', $ids)->lockForUpdate()->pluck('quantity', 'book_id');
-                $away = Inventory::where('location_id', '<>', $central->id)->whereIn('book_id', $ids)->groupBy('book_id')->selectRaw('book_id, SUM(quantity) AS n')->pluck('n', 'book_id');
-                $send = $return = $short = [];
-                foreach ($books as $id => $book) {
-                    $now = (int) ($here[$id] ?? 0);
-                    $move = (int) $data['set'][$id] - (int) ($data['was'][$id] ?? $now);
-                    $free = max(0, (int) $book->stock_quantity - (int) ($away[$id] ?? 0));
-                    if ($move > $free) {
-                        $short[] = "‘{$book->title}’ আর " . Bn::num($free) . ' কপি পাঠানো যায়';
-                    } elseif ($move > 0) {
-                        $send[] = ['book_id' => $id, 'quantity' => $move];
-                    } elseif ($move < 0 && $now > 0) {
-                        $return[] = ['book_id' => $id, 'quantity' => min(-$move, $now)];
-                    }
-                }
-                if ($short) {
-                    throw new \DomainException('অনলাইন স্টকে এত কপি নেই: ' . implode(', ', array_slice($short, 0, 5)) . (count($short) > 5 ? ' …' : '') . '। আগে বইয়ের মোট স্টক বাড়ান।');
-                }
-                if ($send) {
-                    $this->fillWarehouse(array_column($send, 'book_id'), $central);
-                    $service->receiveTransfer($service->createTransfer($central->id, $place->id, $send, 'স্টলে পাঠানো: ' . $place->name, auth()->id())->id, null, auth()->id());
-                }
-                if ($return) {
-                    $service->receiveTransfer($service->createTransfer($place->id, $central->id, $return, 'স্টল থেকে ফেরত: ' . $place->name, auth()->id())->id, null, auth()->id());
+            [$send, $return] = DB::transaction(function () use ($data, $place) {
+                $here = Inventory::where('location_id', $place->id)->lockForUpdate()->pluck('quantity', 'book_id');
+                $moves = [];
+                foreach (array_filter($data['set'], fn ($n) => $n !== null) as $id => $n) {
+                    $moves[(int) $id] = (int) $n - (int) ($data['was'][$id] ?? $here[$id] ?? 0);
                 }
 
-                return [array_sum(array_column($send, 'quantity')), array_sum(array_column($return, 'quantity'))];
-            });
-        } catch (\DomainException $e) {
+                return StallHandover::move($place, array_filter($moves));
+            });        } catch (\DomainException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         } catch (\Throwable $e) {
             return back()->withInput()->with('error', \App\Support\SafeError::text($e));
         }
+        [$sent, $back] = [array_sum($send), array_sum($return)];
         if (! $sent && ! $back) {
             return back()->with('error', 'কোনো বইয়ের সংখ্যা বদলানো হয়নি।');
         }
 
-        return redirect()->to(route('admin.pos.stalls.show', $place->id) . '#stallBooks')->with('success', 'সংরক্ষণ হয়েছে: '
-            . implode(', ', array_filter([$sent ? 'বইমেলায় গেল ' . Bn::num($sent) . ' কপি' : '', $back ? 'ফিরল ' . Bn::num($back) . ' কপি' : ''])) . '। সেলার এখন এই সংখ্যাই দেখবেন।');
-    }
+        StallHandover::takenBack($place->id, $return);
+        StallHandover::sent($place, $send);
 
-    /** The warehouse row of a book is what the shop has and no other place holds; older books may lack a row or lag behind. */
-    private function fillWarehouse(array $ids, Location $central): void
-    {
-        foreach (Book::whereIn('id', $ids)->lockForUpdate()->get(['id', 'stock_quantity']) as $book) {
-            $rows = Inventory::where('book_id', $book->id)->lockForUpdate()->get();
-            $missing = (int) $book->stock_quantity - (int) $rows->sum('quantity');
-            if ($missing > 0) {
-                app(InventoryService::class)->mirrorBookStock($book->id, $missing, 'adjustment_in', 'OpeningBalance', null, 'মোট স্টকের সঙ্গে মেলানো', auth()->id(), $central->id);
-            }
-        }
+        return redirect()->to(route('admin.pos.stalls.show', $place->id) . '#stallBooks')->with('success', 'সংরক্ষণ হয়েছে: '
+            . implode(', ', array_filter([$sent ? 'বইমেলায় গেল ' . Bn::num($sent) . ' কপি' : '', $back ? 'ফিরল ' . Bn::num($back) . ' কপি' : ''])) . '। স্টলে এখন মোট ' . Bn::num(array_sum(FairStall::shelf($place->id))) . ' কপি, সেলারও এই সংখ্যাই দেখবেন।');
     }
 
     /** The bKash, Nagad or card money of these bills was found in the account: now they bring their commission. */
@@ -224,7 +197,9 @@ class FairStallController extends Controller
                 array_map(fn ($p) => array_merge([$p['name']], array_map(fn ($k) => is_int($p[$k]) ? $p[$k] : \App\Support\Csv::n($p[$k]), array_keys($columns))), $all['people']));
         }
 
-        return view('admin.pos.settlement', $all + ['stall' => $place, 'team' => FairTeam::of($place), 'columns' => $columns]);
+        $given = collect($all['places'])->flatMap(fn ($id) => FairReceipts::of($id));
+
+        return view('admin.pos.settlement', $all + ['given' => $given, 'stall' => $place, 'team' => FairTeam::of($place), 'columns' => $columns]);
     }
 
     /** Sellers stand at this stall from one day to another. */
@@ -306,6 +281,30 @@ class FairStallController extends Controller
         $this->log->log('fair_posting', "{$row->user?->name} taken off '{$row->stall?->name}'");
 
         return back()->with('success', ($row->user?->name ?? 'সেলার') . '-কে স্টল থেকে সরানো হলো।');
+    }
+
+    /** The seller counted something else than was sent: the administrator ends it. */
+    public function handover(Request $request, int $delivery): RedirectResponse
+    {
+        $this->adminOnly();
+        abort_unless(StallHandover::ready(), 503, 'ডাটাবেস আপডেট চলছে। কিছুক্ষণ পর আবার চেষ্টা করুন।');
+        $row = StallDelivery::findOrFail($delivery);
+        $follow = (bool) $request->validate(['follow' => 'required|boolean'])['follow'];
+        try {
+            StallHandover::settle($row, $follow);
+        } catch (\DomainException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        $this->log->log('fair_handover', "Delivery #{$row->id}: " . ($follow ? 'stock set to the count of the seller' : 'stock left as sent'));
+
+        return back()->with('success', $follow ? 'স্টলের স্টক সেলারের গোনা সংখ্যায় ঠিক হয়েছে।' : 'আগের সংখ্যাই থাকল।');
+    }
+
+    /** Idea's own books the stall list leaves out, with the reason. */
+    private function unlisted()
+    {
+        return PosTerminal::whereOwn(Book::query())->where(fn ($q) => $q->where('is_active', false)->orWhere('format', 'ebook'))->orderBy('title')->limit(300)->get(['id', 'title', 'is_active', 'format'])
+            ->map(fn ($b) => (object) ['id' => $b->id, 'title' => $b->title, 'why' => $b->format === 'ebook' ? 'শুধু ই-বুক লেখা' : 'বই বন্ধ করা']);
     }
 
     /** The cash of a register that closed itself is counted afterwards. */

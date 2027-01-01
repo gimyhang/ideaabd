@@ -79,7 +79,7 @@ body.dark-mode .ps {
 .ps-register__text { min-width: 0; flex: 1; }
 .ps-register__name { font-weight: 700; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ps-register__sub { font-size: .76rem; color: var(--ps-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ps-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: .75rem; }
+.ps-stats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .75rem; }
 .ps-stat {
     padding: .7rem .9rem; background: var(--ps-card); border: 1px solid var(--ps-line); border-radius: var(--ps-radius);
     display: flex; flex-direction: column; gap: .15rem; min-width: 0;
@@ -419,9 +419,9 @@ body.dark-mode .ps {
     .ps { padding-bottom: 4.5rem; }
 }
 @media (max-width: 767.98px) {
-    .ps-stats { grid-template-columns: repeat(6, 1fr); gap: .45rem; }
+    .ps-stats { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(6, 1fr); gap: .45rem; }
     .ps-stat { grid-column: span 2; padding: .5rem .65rem; border-radius: 11px; }
-    .ps-stat:nth-child(n+4) { grid-column: span 3; }
+    .ps-stats:not(:has(> :nth-child(6))) .ps-stat:nth-child(n+4) { grid-column: span 3; }
     .ps-stat span { font-size: .75rem; }
     .ps-stat strong { font-size: .98rem; }
     .ps-register { padding: .6rem .8rem; }
@@ -563,3 +563,7 @@ body.dark-mode .ps-back small { color: #b6c6da; }
 }
 @media (max-width: 767.98px) and (min-width: 560px) { .ps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 767.98px) { .ps-step button { min-width: 46px; min-height: 44px; } }
+
+/* copies that wait to be counted */
+.ps-arrived { display: block; margin-bottom: .75rem; padding: .7rem 1rem; border-radius: var(--ps-radius); font-weight: 700; color: #fff; background: #047857; text-decoration: none; }
+.ps-arrived:hover, .ps-arrived:focus { color: #fff; background: #065f46; }

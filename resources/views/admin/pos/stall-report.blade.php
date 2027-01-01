@@ -39,6 +39,9 @@
         <button class="btn btn-dark btn-sm px-3">দেখুন</button>
     </form>
 
+    @if($errors->any())<div class="alert alert-danger py-2 no-print" data-keep>{{ $errors->first() }}</div>@endif
+    @if($copies)@include('admin.pos.partials.stall-copies')@endif
+    @if($arrived)@include('admin.pos.partials.handover-seller')@endif
     <section class="cg-card cg-summary">
         <div><div class="lbl">মোট বিক্রি</div><div class="val">{{ \App\Support\Bn::text($tk($totals['net'])) }}</div><div class="cg-sub">ছাড় {{ \App\Support\Bn::text($tk($totals['discount'])) }}</div></div>
         <div><div class="lbl">বই</div><div class="val">{{ \App\Support\Bn::text(number_format($totals['copies'])) }} কপি</div><div class="cg-sub">{{ \App\Support\Bn::text(number_format($totals['bills'])) }} বিল · {{ \App\Support\Bn::text($totals['days']) }} দিন</div></div>

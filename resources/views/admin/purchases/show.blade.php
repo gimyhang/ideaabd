@@ -65,9 +65,13 @@
         </button>
 
         {{-- Edit Document Button --}}
+        @if($purchase->fair_receipt_id)
+        <a href="{{ route('admin.pos.stalls.receipts.show', $purchase->fair_receipt_id) }}" class="btn btn-warning text-dark btn-sm rounded-pill px-3 fw-semibold shadow-sm">স্টলের চালান</a>
+        @else
         <a href="{{ route('admin.purchases.edit', $purchase->id) }}" class="btn btn-warning text-dark btn-sm rounded-pill px-3 fw-semibold shadow-sm">
             বিল সম্পাদনা
         </a>
+        @endif
 
         {{-- Customize Memo Header Settings Button --}}
         <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#invoiceSettingsModal" title="ক্রয় ও মেমোর উপরের অংশ সাজান">

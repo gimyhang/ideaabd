@@ -14,7 +14,7 @@
     .sp-on .sp-head-top .sp-menu[open] { display: block; }
     .sp-on .sp-menu[open] > summary { display: none; }
     .sp-on .sp-shop { font-size: 1.05rem; }
-    .sp-on:not(.sp-home) .sp-bar { display: none; }   /* the red key is in the row below on every page */
+    .sp-on .sp-bar { display: none; }   /* the key to sell is in the row below, always in sight; once is enough */
 
     /* row of keys at the bottom */
     .sp-tabs {

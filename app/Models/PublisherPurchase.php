@@ -34,6 +34,7 @@ class PublisherPurchase extends Model
         'payment_status',
         'notes',
         'created_by',
+        'fair_receipt_id',   // sold copies of books taken at a fair stall: they never came through this bill
     ];
 
     protected $casts = [

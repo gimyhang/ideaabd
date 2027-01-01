@@ -206,7 +206,7 @@ final class FairTeam
         }
         $here = \Modules\Inventory\Models\Inventory::whereIn('location_id', $places)->where('quantity', '>', 0)->selectRaw('book_id, SUM(quantity) AS n')->groupBy('book_id')->pluck('n', 'book_id');
 
-        return ['from' => $from, 'to' => $to, 'months' => $months, 'people' => array_values($people),
+        return ['places' => $places, 'from' => $from, 'to' => $to, 'months' => $months, 'people' => array_values($people),
             'drawers' => ['count' => $registers->count(), 'checked' => $counted->count(), 'open' => $registers->where('status', 'open')->count(), 'uncounted' => $registers->where('status', 'closed')->whereNull('closing_cash')->count(),
                 'expected' => round((float) $counted->sum('current_cash'), 2), 'counted' => round((float) $counted->sum('closing_cash'), 2)],
             'books' => ['sold' => array_sum($sold), 'here' => (int) $here->sum(), 'preorders' => self::sales($lead->id, $from, $to)->where('is_preorder', true)->whereNull('delivered_on')->count()]];

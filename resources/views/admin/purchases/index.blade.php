@@ -127,12 +127,12 @@
                                     <button class="btn btn-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" aria-label="বিল {{ $p->purchase_no }}: আরও কাজ">আরও</button>
                                     <ul class="dropdown-menu dropdown-menu-end">
                                         <li><a class="dropdown-item" href="{{ route('admin.purchases.show', $p->id) }}">পুরো বিল ও প্রিন্ট</a></li>
-                                        @unless(isset(\App\Http\Controllers\Admin\ItemPurchaseController::TYPES[$p->purchase_category]))<li><a class="dropdown-item" href="{{ route('admin.purchases.edit', $p->id) }}">সংশোধন</a></li>@endunless
+                                        @unless($p->fair_receipt_id || isset(\App\Http\Controllers\Admin\ItemPurchaseController::TYPES[$p->purchase_category]))<li><a class="dropdown-item" href="{{ route('admin.purchases.edit', $p->id) }}">সংশোধন</a></li>@endunless
                                         <li><a class="dropdown-item" href="{{ route('admin.purchases.ledger', ['party' => $key]) }}">সরবরাহকারীর খতিয়ান</a></li>
                                         <li><button type="button" class="dropdown-item" data-sl-copy="{{ $p->purchase_no }}">বিল নম্বর কপি</button></li>
                                         @if($canDelete)
                                             <li><hr class="dropdown-divider"></li>
-                                            <li><form method="POST" action="{{ route('admin.purchases.destroy', $p->id) }}" data-confirm="বিল {{ $p->purchase_no }} ({{ Bn::tk($p->grand_total) }}) মুছলে এই বিলে আসা মাল স্টক থেকে বাদ যাবে। দেওয়া টাকা থাকলে সরবরাহকারীর অগ্রিম হবে।" data-confirm-title="বিলটি মুছবেন?" data-confirm-btn="হ্যাঁ, মুছুন">@csrf @method('DELETE')<button type="submit" class="dropdown-item text-danger">মুছুন</button></form></li>
+                                            <li><form method="POST" action="{{ route('admin.purchases.destroy', $p->id) }}" data-confirm="বিল {{ $p->purchase_no }} ({{ Bn::tk($p->grand_total) }}) মুছলে {{ $p->fair_receipt_id ? 'স্টক বদলাবে না।' : 'এই বিলে আসা মাল স্টক থেকে বাদ যাবে।' }} দেওয়া টাকা থাকলে সরবরাহকারীর অগ্রিম হবে।" data-confirm-title="বিলটি মুছবেন?" data-confirm-btn="হ্যাঁ, মুছুন">@csrf @method('DELETE')<button type="submit" class="dropdown-item text-danger">মুছুন</button></form></li>
                                         @endif
                                     </ul>
                                 </span>

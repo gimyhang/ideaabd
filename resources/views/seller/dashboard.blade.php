@@ -57,7 +57,7 @@
     @endif
 
     @if(!$isAdmin)
-        @include('partials.appointment-notice')
+        @include('partials.appointment-notice', ['inBanner' => true])
     @endif
 
     @if($isAdmin && $profile && !$profile->isAdmin() && \App\Support\Appointment::appliesTo($profile))
@@ -65,7 +65,7 @@
     @endif
 
     {{-- Today + the last 30 days --}}
-    <div class="sd-top">
+    <div @class(['sd-top', 'sd-top--one' => $sum30 <= 0])>
         <section class="sd-today">
             <div class="sd-greet">{{ $greet }}{{ $who ? ', ' . $who : '' }} <span>· {{ $bd(now()) }}, {{ $wd[now()->dayOfWeek] }}</span></div>
             <span class="sp-label">আজ</span>
@@ -84,6 +84,7 @@
             </div>
         </section>
 
+        @if($sum30 > 0)
         <details class="sd-chart-card sp-fold" data-fold open>
             <summary><h2>গত ৩০ দিন</h2><b>৳@bn($sum30)</b></summary>
             <div class="sd-chart-head">
@@ -116,62 +117,19 @@
                 <div class="sd-tip" hidden></div>
             </div>
         </details>
+        @endif
     </div>
 
     @if($daily)
         @include('seller.partials.daily')
     @endif
 
-    {{-- Feature keys: everything a seller does, one click away --}}
-    @php
-        $billScope = $sellerId ? ['seller_id' => $sellerId] : [];
-        $ready = \App\Support\SellerRules::ready() && (!$isAdmin || $sellerId);   // an administrator picks a seller first
-        $features = array_merge([
-            ['green',  'fa-plus',                 'নতুন বিল',        route('subadmin.bills.create', $billScope)],
-        ], !$ready ? [] : [
-            ['rose',   'fa-bolt',                 'দ্রুত বিক্রি',      route('subadmin.quick', $billScope)],
-        ], [
-            ['indigo', 'fa-file-invoice-dollar',  'সব বিল',          route('subadmin.bills.index', $billScope)],
-            ['rose',   'fa-hand-holding-dollar',  'বকেয়া আদায়',     route('subadmin.bills.index', $billScope + ['payment_status' => 'due'])],
-            ['cyan',   'fa-users',                'ক্রেতার তালিকা',   route('subadmin.customers', $billScope)],
-        ], !$ready ? [] : [
-            ['blue',   'fa-book',                 'বইয়ের তালিকা',    route('subadmin.books', $billScope)],
-            ['teal',   'fa-boxes-stacked',        'স্টক',            route('subadmin.stock', $billScope)],
-            ['violet', 'fa-store',                'অনলাইন দোকান',   route('subadmin.shop', $billScope)],
-            ['amber',  'fa-sack-dollar',          'আমার টাকা',       route('subadmin.money', $billScope)],
-        ], $isAdmin ? [] : [
-            ['green',  'fa-money-check-dollar',   'বেতন',            route('subadmin.pay')],
-        ], !$isSeller || $isAdmin ? [] : [
-            ['indigo', 'fa-scale-balanced',       'আয়-ব্যয়',         route('subadmin.ledger')],
-        ], [
-            ['amber',  'fa-wallet',               'হিসাব',           route('subadmin.accounts', $billScope)],
-        ], !$ready ? [] : [
-            ['cyan',   'fa-chart-column',         'রিপোর্ট',          route('subadmin.reports', $billScope)],
-            ['rose',   'fa-trophy',               'লক্ষ্য',           route('subadmin.goals', $billScope)],
-            ['teal',   'fa-location-dot',         'মাঠের কাজ',       route('subadmin.field', $billScope)],
-            ['slate',  'fa-comments',             'অফিস',            route('subadmin.office', $billScope)],
-        ], [
-            ['blue',   'fa-file-arrow-down',      'বিল ডাউনলোড',     route('subadmin.bills.export', $billScope)],
-            ['teal',   'fa-id-card',              'প্রোফাইল',        $isAdmin ? ($sellerId ? route('admin.registrations.show', $sellerId) : route('admin.registrations.sellers')) : route('my-account', ['tab' => 'kyc'])],
-            $isAdmin
-                ? ['slate', 'fa-scale-balanced', 'সবার আয়-ব্যয়', route('admin.seller-ledger.index')]
-                : ['slate', 'fa-headset', 'সহায়তা', $ready ? route('subadmin.office') . '#tickets' : route('contact')],
-        ]);
-    @endphp
-    <nav class="sd-features" aria-label="দ্রুত কাজ">
-        @foreach($features as [$tone, $icon, $title, $href])
-            <a href="{{ $href }}" class="sd-feature sd-feature--{{ $tone }}">
-                <span class="sd-feature-icon"><i class="fas {{ $icon }}"></i></span>
-                <span class="sd-feature-text"><b>{{ $title }}</b></span>
-            </a>
-        @endforeach
-    </nav>
-
     {{-- Numbers --}}
     @php
         $ranges = ['সব' => [null, null], 'আজ' => [now(), now()], '৭ দিন' => [now()->subDays(6), now()], 'এ মাস' => [now()->startOfMonth(), now()], 'গত মাস' => [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()]];
         $keep = $sellerId ? ['seller_id' => $sellerId] : [];
     @endphp
+    @if($stats->bills > 0 || $from || $atCounter->total > 0)
     <details class="sp-fold sd-numbers" id="numbers" data-fold="{{ $from ? 'keep' : '' }}" open>
     <summary><h2>{{ $from ? 'বাছাই করা সময়' : 'মোট হিসাব' }}</h2><b>৳@bn($period->sales)</b></summary>
     <div class="sd-range">
@@ -221,6 +179,7 @@
         </div>
     </div>
     </details>
+    @endif
 
     {{-- Salary / commission: the seller reads it, only the admin sets it --}}
     @if($isSeller)

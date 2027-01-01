@@ -3045,6 +3045,9 @@ class AdminController extends Controller
     public function quickStorePublisher(Request $request): \Illuminate\Http\JsonResponse
     {
         $validated = $request->validate(...\App\Http\Requests\Admin\AdminRequestRules::for('quickStorePublisher'));
+        if ($same = \App\Support\SameNames::find('publisher', $validated['name'])) {
+            return response()->json(['success' => false, 'message' => "‘{$same->name}’ নামে আগেই একটি প্রকাশনী আছে।", 'errors' => ['name' => ["‘{$same->name}’ নামে আগেই একটি প্রকাশনী আছে।"]]], 422);
+        }
 
         $slug = !empty($validated['slug']) 
             ? \Illuminate\Support\Str::slug($validated['slug'])
@@ -3609,7 +3612,7 @@ class AdminController extends Controller
             $categoryId = $request->filled('category_id') && is_numeric($request->input('category_id')) ? (int) $request->input('category_id') : null;
             if (!$categoryId && $request->filled('category_name')) {
                 $catName = trim($request->input('category_name'));
-                $cat = \Modules\Book\Models\Category::firstOrCreate(
+                $cat = \App\Support\SameNames::find('category', $catName) ?? \Modules\Book\Models\Category::firstOrCreate(
                     ['name' => $catName],
                     ['slug' => \Illuminate\Support\Str::slug($catName) ?: 'cat-' . time(), 'is_active' => true]
                 );
@@ -3618,7 +3621,7 @@ class AdminController extends Controller
             $publisherId = $request->filled('publisher_id') && is_numeric($request->input('publisher_id')) ? (int) $request->input('publisher_id') : null;
             if (!$publisherId && $request->filled('publisher_name')) {
                 $pubName = trim($request->input('publisher_name'));
-                $pub = \Modules\Publisher\Models\Publisher::firstOrCreate(['name' => $pubName], ['slug' => \Illuminate\Support\Str::slug($pubName) ?: 'pub-' . time()]);
+                $pub = \App\Support\SameNames::find('publisher', $pubName) ?? \Modules\Publisher\Models\Publisher::firstOrCreate(['name' => $pubName], ['slug' => \Illuminate\Support\Str::slug($pubName) ?: 'pub-' . time()]);
                 $publisherId = $pub->id;
             }
 

@@ -32,6 +32,11 @@
             <p class="mb-0">@if($drawers['checked'])থাকার কথা {{ Bn::tk($drawers['expected']) }}, গোনা হয়েছে {{ Bn::tk($drawers['counted']) }}<br><b class="{{ $gap == 0 ? 'text-success' : 'text-danger' }}">{{ $gap == 0 ? 'মিলেছে' : Bn::tk(abs($gap)) . ($gap > 0 ? ' বেশি' : ' কম') }}</b>@else এখনো গোনা হয়নি @endif @if($drawers['open']) · {{ Bn::num($drawers['open']) }}টি খোলা @endif @if($drawers['uncounted']) · {{ Bn::num($drawers['uncounted']) }}টি গোনা বাকি @endif</p></section>
         <section class="s3d-card" style="--c: #047857"><h3>বই</h3>
             <p class="mb-0">স্টক থেকে বিক্রি <b>{{ Bn::num($books['sold']) }}</b> কপি<br>স্টলে আছে {{ Bn::num($books['here']) }} কপি@if($books['preorders']) · {{ Bn::num($books['preorders']) }}টি প্রি-অর্ডার দেওয়া বাকি @endif</p></section>
+        @if($given->isNotEmpty())
+            <section class="s3d-card" style="--c: #a84a08"><h3>অন্য প্রকাশনীর জমা বই</h3>
+                <p class="mb-0">নিয়েছি {{ Bn::num($given->sum('sum.copies')) }}, বিক্রি {{ Bn::num($given->sum('sum.sold')) }}, ফেরত {{ Bn::num($given->sum('sum.returned')) }}, বাকি {{ Bn::num($given->sum('sum.left')) }} কপি<br>
+                    তাঁদের পাওনা <b>{{ Bn::tk($given->sum('sum.owed') + $given->sum('sum.due')) }}</b> · <a href="{{ route('admin.pos.stalls.receipts', $stall) }}">চালান দেখুন</a></p></section>
+        @endif
     </div>
     <section class="s3d-card" style="--c: #6d32d6">
         <h3>সেলারদের হিসাব</h3>

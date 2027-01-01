@@ -102,15 +102,15 @@ class SellerMobileTest extends TestCase
             preg_match('~<nav class="sp-drop.*?</nav>~s', $html, $menu);
             preg_match('~<nav class="sp-kin".*?</nav>~s', $html, $tabs);
 
-            return [$menu[0], $tabs[0] ?? '', $html];
+            return [$menu[0], $tabs[0] ?? ''];
         };
-        [$menu, $tabs, $home] = $open('subadmin.dashboard');
+        [$menu, $tabs] = $open('subadmin.dashboard');
         $this->assertSame(8, substr_count($menu, '<a '));
         $this->assertSame('', $tabs);
         $families = [['bills.index', 'customers'], ['books', 'stock', 'shop'], ['money', 'accounts', 'pay', 'ledger'], ['goals', 'reports', 'field', 'office']];
         foreach ($families as $family) {
+            $this->assertStringContainsString('"' . route("subadmin.{$family[0]}") . '"', $menu, $family[0]);
             foreach ($family as $page) {
-                $this->assertStringContainsString('"' . route("subadmin.{$page}") . '"', $home, "the dashboard opens {$page}");
                 [, $tabs] = $open("subadmin.{$page}");
                 $this->assertSame(1, substr_count($tabs, 'aria-current="page"'), $page);
                 foreach ($family as $beside) {

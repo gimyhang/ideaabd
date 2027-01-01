@@ -144,7 +144,7 @@
         <div class="sp-bar">
             @if($fair)
                 <a href="{{ route('admin.pos.index') }}" class="sp-fair"><i class="fas fa-cash-register" aria-hidden="true"></i>বইমেলার বিল</a>
-                @if($here && !$tabs)<span class="sp-here"><i class="fas {{ $here[2] }}" aria-hidden="true"></i>{{ $here[3] }}</span>@endif
+                @if($here && !$tabs && $here[0] !== 'subadmin.dashboard')<span class="sp-here"><i class="fas {{ $here[2] }}" aria-hidden="true"></i>{{ $here[3] }}</span>@endif
             @else
                 <nav class="sp-nav sp-nav-3d" aria-label="বেশি লাগে">
                     @foreach($quick as [$route, $params, $icon, $label, $tone, $active])

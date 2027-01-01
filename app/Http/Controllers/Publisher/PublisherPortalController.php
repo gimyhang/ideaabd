@@ -812,7 +812,7 @@ class PublisherPortalController extends Controller
             $slug .= '-' . rand(100, 999);
         }
 
-        $category = Category::create([
+        $category = \App\Support\SameNames::find('category', $name) ?? Category::create([
             'name'      => $name,
             'slug'      => $slug,
             'is_active' => true,

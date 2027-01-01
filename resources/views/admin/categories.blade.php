@@ -7,7 +7,8 @@
 @endsection
 
 @section('actions')
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        @if(auth()->user()->isAdmin())<a href="{{ route('admin.same-names') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">একই নাম মার্জ</a>@endif
         <a href="{{ route('admin.books') }}" class="btn btn-outline-secondary rounded-pill px-3 py-2 shadow-xs fw-semibold d-inline-flex align-items-center gap-1.5">
             <i class="fa-solid fa-book text-muted"></i>
             <span>সকল বই দেখুন</span>

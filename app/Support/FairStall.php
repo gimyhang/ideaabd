@@ -160,6 +160,24 @@ final class FairStall
         return BookStock::at($locationId, $bookIds);
     }
 
+    /**
+     * The copies of a stall, the same for the administrator and the seller: all that came, sold and still here; in all, Idea's own
+     * and the other publishers'. What came is what is here and what was sold, so books sent back are not in it.
+     *
+     * @return array{all: array, own: array, other: array}
+     */
+    public static function copies(Location $stall): array
+    {
+        return self::once('stall.copies.' . $stall->id, function () use ($stall) {
+            $here = array_filter(self::shelf($stall->id));
+            $sold = self::sold($stall->id, $stall->open_from ? substr((string) $stall->open_from, 0, 10) : null);
+            $own = array_flip(PosTerminal::whereOwn(\Modules\Book\Models\Book::withTrashed()->whereIn('id', array_keys($here + $sold)))->pluck('id')->all());
+            $sum = fn (array $a, array $b) => ['came' => array_sum($a) + array_sum($b), 'sold' => array_sum($b), 'here' => array_sum($a), 'titles' => count($a)];
+
+            return ['all' => $sum($here, $sold), 'own' => $sum(array_intersect_key($here, $own), array_intersect_key($sold, $own)), 'other' => $sum(array_diff_key($here, $own), array_diff_key($sold, $own))];
+        });
+    }
+
     /** Copies sold at a stall since a day: book id => copies, without cancelled bills and pre-orders still to be handed over. */
     public static function sold(int $locationId, ?string $since = null): array
     {

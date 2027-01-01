@@ -8,7 +8,8 @@
 @endsection
 
 @section('actions')
-    <div class="d-flex align-items-center gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        @if(auth()->user()->isAdmin())<a href="{{ route('admin.same-names') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3 shadow-xs">একই নাম মার্জ</a>@endif
         <button type="button" class="btn btn-outline-success btn-sm rounded-pill px-3 shadow-xs" onclick="exportPublishersToCSV()" title="CSV নামান">
             <i class="fa-solid fa-file-csv me-1"></i> CSV নামান
         </button>

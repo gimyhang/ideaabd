@@ -28,7 +28,7 @@
                 @if($pay['target_base'] >= $pay['target']) টার্গেট পূরণ হয়েছে।
                 @elseif($pay['met']) সবার মিলে টার্গেট পূরণ হয়েছে, তাই কমিশন জমা হচ্ছে।
                 @elseif($team) দুটির যেকোনো একটি পূরণ হলেই কমিশন জমা হবে।
-                @else টার্গেটে ধরা হয়েছে ৳{{ Bn::num($pay['target_base']) }}, আর ৳{{ Bn::num($pay['target'] - $pay['target_base']) }} হলে টার্গেট পূরণ হবে।@if($waits) তার আগে কমিশন যোগ হবে না। @endif
+                @else আর ৳{{ Bn::num($pay['target'] - $pay['target_base']) }} হলে টার্গেট পূরণ হবে।
                 @endif
             </div>
         </div>

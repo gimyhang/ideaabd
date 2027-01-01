@@ -16,6 +16,7 @@
 
 @section('actions')
     <div class="d-flex flex-wrap gap-2">
+        <a href="#stallBooks" class="s3d-btn s3d-btn--violet s3d-btn--sm">কপি পাঠান</a>
         @if($canPost && $stall->open_from && $stall->open_to)<a href="{{ route('admin.pos.stalls.settlement', $stall) }}" class="s3d-btn s3d-btn--green s3d-btn--sm">মেলার চূড়ান্ত হিসাব</a>@endif
         <a href="{{ route('admin.pos.stall-report', ['stall' => $registers->isNotEmpty() ? 'L' . $stall->id : null]) }}" class="s3d-btn s3d-btn--slate s3d-btn--sm">স্টলের হিসাব</a>
         <a href="{{ route('admin.pos.index') }}" class="s3d-btn s3d-btn--blue s3d-btn--sm">কাউন্টার</a>
@@ -28,6 +29,9 @@
         @if(session($k))<div class="alert alert-{{ $tone }} py-2"{{ $k === 'error' ? ' data-keep' : '' }}>{{ session($k) }}</div>@endif
     @endforeach
     @if($errors->any())<div class="alert alert-danger py-2" data-keep>{{ $errors->first() }}</div>@endif
+
+    @include('admin.pos.partials.stall-copies')
+    @if($handovers->isNotEmpty())@include('admin.pos.partials.handover-admin')@endif
 
     @if($team)
         <section class="s3d-card fs-team" style="--c: #b91c1c" id="team">
@@ -134,7 +138,7 @@
 
     <form method="POST" action="{{ route('admin.pos.stalls.books', $stall) }}" id="stallBooks">
         @csrf
-        @if($own->sum('here') + $books->sum('here') === 0)<div class="alert alert-warning py-2" data-keep>এই স্টলে এখনো কোনো কপি লেখা নেই। কপি না লিখলে সেলার শুধু প্রি-অর্ডার নিতে পারবেন।</div>@endif
+        @if($copies['all']['here'] === 0)<div class="alert alert-warning py-2" data-keep>স্টলে কোনো কপি নেই। সবুজ ঘরে কপি লিখে সংরক্ষণ করুন।</div>@endif
         @foreach(['own' => [$own, 'আইডিয়া প্রকাশন', '#1d4fc4'], 'other' => [$books, 'অন্য প্রকাশনী', '#047857']] as $kind => [$list, $name, $tone])
             <section class="s3d-card fs-list" style="--c: {{ $tone }}" id="{{ $kind }}Books" data-fs-list>
                 <div class="fs-bar">
@@ -144,7 +148,9 @@
                         <select class="form-select" data-fs-pub aria-label="প্রকাশনী"><option value="">সব প্রকাশনী</option>@foreach($pubs as $p)<option>{{ $p }}</option>@endforeach</select>
                     @endif
                     <label class="form-check mb-0"><input type="checkbox" class="form-check-input" data-fs-here> শুধু মেলায় আছে</label>
+                    @if($kind === 'other' && $receives)<a href="{{ route('admin.pos.stalls.receipts', $stall) }}" class="s3d-btn s3d-btn--green s3d-btn--sm">পরিবেশক হিসেবে বই নিন</a>@endif
                 </div>
+                @if($kind === 'own' && $unlisted->isNotEmpty())<details class="fs-gone"><summary>তালিকায় নেই @bn($unlisted->count())টি বই</summary>@foreach($unlisted as $u)<div><a href="{{ route('admin.content.edit', ['type' => 'books', 'id' => $u->id]) }}">{{ $u->title }}</a> · {{ $u->why }}</div>@endforeach</details>@endif
                 <div class="fs-scroll">
                     <table class="fs-table">
                         <thead><tr><th>বই</th><th class="fs-n">অনলাইন স্টক</th><th class="fs-n fs-fair">বইমেলায় স্টক</th><th class="fs-n">মেলায় বিক্রি</th></tr></thead>

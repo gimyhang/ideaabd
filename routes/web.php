@@ -505,6 +505,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::post('/authors/{id}/reset-password', [AdminController::class, 'resetAuthorPassword'])->name('authors.reset-password');
     Route::delete('/authors/{id}', [AdminController::class, 'destroyAuthor'])->name('authors.destroy');
     Route::post('/authors/bulk-action', [AdminController::class, 'bulkAuthorAction'])->name('authors.bulk-action');
+    // one publisher or category written more than once
+    Route::controller(\App\Http\Controllers\Admin\SameNameController::class)->prefix('same-names')->name('same-names')->group(function () {
+        Route::get('/', 'index');
+        Route::post('/', 'merge')->name('.merge');
+        Route::post('/{merge}/undo', 'undo')->whereNumber('merge')->name('.undo');
+    });
     Route::get('/publishers', [AdminController::class, 'publishers'])->name('publishers');
     Route::post('/publishers/quick-store', [AdminController::class, 'quickStorePublisher'])->name('publishers.quick-store');
     Route::get('/publishers/{id}', [AdminController::class, 'publisherShow'])->name('publishers.show');
@@ -1114,6 +1120,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         Route::post('/stall-report/return', [\App\Http\Controllers\Admin\StallReportController::class, 'returnStock'])->name('stall-report.return');
         // the seller's own stall: what it sold and what still lies there
         Route::get('/my-stall', [\App\Http\Controllers\Admin\StallReportController::class, 'mine'])->name('my-stall');
+        Route::post('/my-stall/take', [\App\Http\Controllers\Admin\StallReportController::class, 'take'])->middleware('throttle:30,1')->name('my-stall.take');
+        // books other publishers hand over at a stall for us to sell
+        Route::controller(\App\Http\Controllers\Admin\FairReceiptController::class)->prefix('stalls')->name('stalls.receipts')->group(function () {
+            Route::get('/{stall}/receipts', 'index')->whereNumber('stall');
+            Route::post('/{stall}/receipts', 'store')->whereNumber('stall')->name('.store');
+            Route::get('/{stall}/receipts/books', 'books')->whereNumber('stall')->name('.books');
+            Route::get('/receipts/{receipt}', 'show')->whereNumber('receipt')->name('.show');
+            Route::post('/receipts/{receipt}/return', 'giveBack')->whereNumber('receipt')->name('.return');
+            Route::post('/receipts/{receipt}/bill', 'bill')->whereNumber('receipt')->name('.bill');
+            Route::delete('/receipts/{receipt}', 'destroy')->whereNumber('receipt')->name('.destroy');
+        });
         // book-fair stalls: their books, and which seller stands where and when
         Route::controller(\App\Http\Controllers\Admin\FairStallController::class)->prefix('stalls')->name('stalls.')->group(function () {
             Route::get('/', 'index')->name('index');
@@ -1123,6 +1140,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
             Route::post('/{stall}/books', 'books')->whereNumber('stall')->name('books');
             Route::post('/{stall}/postings', 'post')->whereNumber('stall')->name('postings');
             Route::post('/{stall}/match', 'match')->whereNumber('stall')->middleware('throttle:60,1,stall-match')->name('match');
+            Route::post('/handover/{delivery}', 'handover')->whereNumber('delivery')->name('handover');
             Route::get('/{stall}/settlement', 'settlement')->whereNumber('stall')->name('settlement');
             Route::post('/postings/{posting}/start', 'startNow')->whereNumber('posting')->name('postings.start');
             Route::delete('/postings/{posting}', 'unpost')->whereNumber('posting')->name('postings.destroy');

@@ -29,6 +29,6 @@
     @if($p->notes)<p class="sl-hint mt-2">নোট: {{ $p->notes }}</p>@endif
     <div class="sl-foot">
         <a class="btn btn-primary" href="{{ route('admin.purchases.show', $p->id) }}">পুরো বিল ও প্রিন্ট</a>
-        @unless(isset(\App\Http\Controllers\Admin\ItemPurchaseController::TYPES[$p->purchase_category]))<a class="btn btn-light" href="{{ route('admin.purchases.edit', $p->id) }}">সংশোধন</a>@endunless
+        @unless($p->fair_receipt_id || isset(\App\Http\Controllers\Admin\ItemPurchaseController::TYPES[$p->purchase_category]))<a class="btn btn-light" href="{{ route('admin.purchases.edit', $p->id) }}">সংশোধন</a>@endunless
     </div>
 </div>

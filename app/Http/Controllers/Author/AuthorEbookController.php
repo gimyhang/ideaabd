@@ -80,7 +80,7 @@ class AuthorEbookController extends Controller
     public function quickStoreCategory(Request $request): \Illuminate\Http\JsonResponse
     {
         $name = trim($request->validate(['name' => 'required|string|max:100'], ['name.required' => 'বিষয়ের নাম দিন।'])['name']);
-        $category = Category::where('name', $name)->first()
+        $category = \App\Support\SameNames::find('category', $name)
             ?? Category::create(['name' => $name, 'slug' => (Str::slug($name) ?: 'cat') . '-' . Str::lower(Str::random(6)), 'is_active' => false]);
 
         return response()->json([

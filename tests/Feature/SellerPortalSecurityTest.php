@@ -83,9 +83,8 @@ class SellerPortalSecurityTest extends TestCase
         $seller = $this->seller(['reg_data' => ['shop_name' => 'Boi Ghor']]);   // approved, profile not complete
 
         $this->actingAs($seller)->get(route('subadmin.dashboard'))->assertOk()
-            ->assertSee('sd-features', false)
-            ->assertSee('ক্রেতার তালিকা')->assertSee('বকেয়া আদায়')->assertSee('বিল ডাউনলোড')
-            ->assertSee(route('subadmin.bills.export'), false)
+            ->assertSee('বিক্রেতার মেনু')->assertSee('বিল ও ক্রেতা')->assertSee('টাকা ও হিসাব')
+            ->assertDontSee('sd-features', false)   // every page is in the menu once, not again on the page
             ->assertSee('দোকানের প্রোফাইল সম্পূর্ণ করুন')
             ->assertSee('যাচাই করা');
 

@@ -108,7 +108,8 @@ class SiteMenu
         return Category::where('slug', $value)->first()
             ?? (ctype_digit($value) ? Category::find((int) $value) : null)
             ?? Category::where('name', $value)->first()
-            ?? self::all()->first(fn ($c) => self::key($c->name) === self::key($value) && self::key($value) !== '');
+            ?? self::all()->first(fn ($c) => self::key($c->name) === self::key($value) && self::key($value) !== '')
+            ?? SameNames::categoryOf($value);
     }
 
     /** Every category id whose books belong on the page of this subject: same subject, and everything under it. */

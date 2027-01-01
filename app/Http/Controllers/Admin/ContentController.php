@@ -135,6 +135,10 @@ class ContentController extends Controller
             $duplicateCandidate->assertCatalogEntryIsUnique();
         }
 
+        if (in_array($type, ['publishers', 'categories'], true) && ($same = \App\Support\SameNames::find($type === 'publishers' ? 'publisher' : 'category', (string) $request->input('name')))) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['name' => "‘{$same->name}’ নামে আগেই একটি আছে (নম্বর {$same->id})। সেটিই ব্যবহার করুন।"]);
+        }
+
         $attributes = $this->attributesFrom($request, $spec, $data, $record);
 
         // An address typed in the Slug field wins; otherwise it is made from the title (books then get
@@ -937,9 +941,7 @@ class ContentController extends Controller
             if ($name === 'publisher_id' && $request->filled('new_publisher_name')) {
                 $pubName = trim((string) $request->input('new_publisher_name'));
                 if ($pubName !== '') {
-                    $existingPub = DB::table('publishers')
-                        ->where('name', $pubName)
-                        ->first();
+                    $existingPub = \App\Support\SameNames::find('publisher', $pubName);
                         
                     if ($existingPub) {
                         $attributes['publisher_id'] = $existingPub->id;
@@ -1197,8 +1199,8 @@ class ContentController extends Controller
 
             if (($spec['key'] ?? '') === 'books' || ($spec['key'] ?? '') === 'ebooks') {
                 if (empty($attributes['publisher_id'])) {
-                    $ideaPubId = \Illuminate\Support\Facades\DB::table('publishers')->where('name', 'LIKE', '%আইডিয়া প্রকাশন%')->orWhere('slug', 'ideaprokashon')->value('id')
-                        ?: (\Illuminate\Support\Facades\DB::table('publishers')->where('id', 2)->exists() ? 2 : null);
+                    // the entry every list knows as Idea's own; another one of the same name would take the book out of them
+                    $ideaPubId = DB::table('publishers')->whereNull('deleted_at')->where('id', \App\Support\PosTerminal::OWN_PUBLISHER)->value('id');
                     // Never point at a publisher that does not exist: that used to fail the whole save with a raw SQL error.
                     if ($ideaPubId) {
                         $attributes['publisher_id'] = $ideaPubId;
