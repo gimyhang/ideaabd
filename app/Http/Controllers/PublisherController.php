@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Publisher\Models\Publisher;
@@ -12,6 +13,9 @@ use Illuminate\Support\Facades\DB;
 
 class PublisherController extends Controller
 {
+    /** ২, ৩, ৪ ও ৬ কলামের সব মাপেই পূর্ণ রো হয় (১২-র গুণিতক)। */
+    private const BOOKS_PER_PAGE = 36;
+
     /**
      * প্রকাশক ও প্রকাশনী ডিরেক্টরি ক্যাটালগ
      */
@@ -109,7 +113,7 @@ class PublisherController extends Controller
     /**
      * একক প্রকাশনীর প্রোফাইল ও প্রকাশিত বইসমূহ
      */
-    public function show(string $slug): View
+    public function show(string $slug): View|RedirectResponse
     {
         $decoded = urldecode($slug);
         
@@ -133,7 +137,13 @@ class PublisherController extends Controller
             ->with(['authors', 'category'])
             ->where('is_active', true)
             ->latest()
-            ->paginate(12, ['*'], 'books_page');
+            ->latest('id')
+            ->paginate(self::BOOKS_PER_PAGE, ['*'], 'books_page');
+
+        // পুরোনো লিংকের পাতা নম্বর এখন না থাকলে খালি পাতা নয়, শেষ পাতা
+        if ($books->isEmpty() && $books->currentPage() > 1) {
+            return redirect()->to($books->url($books->lastPage()));
+        }
 
         $ebooks = $publisher->ebooks()
             ->with(['author', 'category'])

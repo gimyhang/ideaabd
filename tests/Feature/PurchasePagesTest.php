@@ -234,7 +234,7 @@ class PurchasePagesTest extends TestCase
     public function test_stock_filters_follow_each_products_own_level(): void
     {
         $this->actingAs($this->admin());
-        $make = fn (string $t, array $o) => Product::create($o + ['type' => 'stationery', 'title' => $t, 'slug' => 's-' . $t, 'price' => 50, 'is_active' => true]);
+        $make = fn (string $t, array $o) => Product::create($o + ['type' => 'stationery', 'title' => $t, 'slug' => 's-' . $t, 'sku' => 'T-' . $t, 'price' => 50, 'is_active' => true]);
         $make('Pen', ['stock' => 20, 'reorder_level' => 30, 'cost_price' => 10]);
         $make('Ink', ['stock' => 4, 'reorder_level' => 1]);
         $make('Clip', ['stock' => 0]);
